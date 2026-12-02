@@ -939,6 +939,24 @@
 - **근거·테스트:** [UnsubscribeCard.tsx](../apps/web/src/app/%5Blng%5D/%28no-auth%29/unsubscribe/_components/UnsubscribeCard.tsx); 이벤트 전용 단위 검증 미확인.
 - **한계·이력:** 토큰 없이 페이지를 연 사용자의 의도는 측정할 수 없다. 수신 거부 성공이 메일 발송 실제 중단을 보장하지 않는다. 도입 버전·일자 미확인.
 
+### `blog_reading_sort_change`
+
+- **질문:** 정주행 목록에서 사용자가 정렬 방향을 바꾸는가, 어느 방향을 선호하는가?
+- **발생·제외:** useBlogReading의 handleSortChange가 호출될 때. BlogSourceFilter의 피드 블로그 필터 선택으로 인해 handleBlogFilterClick 내부에서 발생하는 자동 정렬 변경은 제외한다.
+- **속성:** 필수 `sort: TBlogReadingSort`=oldest/newest.
+- **단위·중복:** 사용자 정렬 변경 콜백당 1회. 사용자·방향별 중복 제거 없음.
+- **근거·테스트:** [useBlogReading.ts](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/blogs/_hooks/useBlogReading.ts); 이벤트 전용 단위 검증 미확인.
+- **한계·이력:** 추가된 작업: —. 도입 버전·일자 미확인.
+
+### `blog_source_filter_change`
+
+- **질문:** 정주행 목록에서 사용자가 특정 블로그 출처로 필터링하는가, 아니면 전체 보기를 유지하는가?
+- **발생·제외:** useBlogReading의 handleBlogFilterClick가 호출될 때. BlogSourceFilter의 출처 버튼(전체 또는 특정 블로그)을 클릭한 직후.
+- **속성:** 필수 `is_all: boolean`(전체 보기 선택이면 true, 특정 블로그 선택이면 false).
+- **단위·중복:** 필터 변경 콜백당 1회. 사용자·필터별 중복 제거 없음.
+- **근거·테스트:** [useBlogReading.ts](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/blogs/_hooks/useBlogReading.ts); 이벤트 전용 단위 검증 미확인.
+- **한계·이력:** 추가된 작업: —. 도입 버전·일자 미확인.
+
 ## 코드 반영과 운영 보급을 확인해야 할 항목
 
 - 이 문서는 위 기준 SHA의 AS-IS입니다. 코드에서 확인한 누락·오류 판정 공백을 바람직한 동작으로

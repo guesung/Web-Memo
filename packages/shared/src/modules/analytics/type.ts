@@ -380,6 +380,14 @@ export type TAnalyticsEvent =
 	| {
 			name: "highlight_bubble_position_change";
 			params: { position: "above" | "below" };
+	  }
+	| {
+			name: "blog_reading_sort_change";
+			params: { sort: TBlogReadingSort };
+	  }
+	| {
+			name: "blog_source_filter_change";
+			params: { is_all: boolean };
 	  };
 
 /** 이벤트 이름만 추린 유니온. */
@@ -486,4 +494,6 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	memo_candidate_select: "core_action",
 	plan_past_section_expand: "engagement",
 	highlight_bubble_position_change: "engagement",
+	blog_reading_sort_change: "engagement",
+	blog_source_filter_change: "engagement",
 };

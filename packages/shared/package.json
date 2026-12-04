@@ -84,6 +84,14 @@
 		"./types/blog-reading": {
 			"types": "./src/types/blogReading.ts",
 			"default": "./src/types/blogReading.ts"
+		},
+		"./hooks/billing": {
+			"types": "./src/hooks/billing/index.ts",
+			"default": "./src/hooks/billing/index.ts"
+		},
+		"./utils/memo-limit": {
+			"types": "./src/utils/memoLimit.ts",
+			"default": "./src/utils/memoLimit.ts"
 		}
 	},
 	"typesVersions": {
@@ -147,6 +155,12 @@
 			],
 			"types/blog-reading": [
 				"./src/types/blogReading.ts"
+			],
+			"hooks/billing": [
+				"./src/hooks/billing/index.ts"
+			],
+			"utils/memo-limit": [
+				"./src/utils/memoLimit.ts"
 			]
 		}
 	},

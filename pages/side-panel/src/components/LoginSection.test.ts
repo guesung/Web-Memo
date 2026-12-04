@@ -132,15 +132,61 @@ it("사용자 확인이 401로 거부됐으면 연결 안내가 아니라 로그
 	expect(container.textContent).toContain("login_google_button");
 });
 
-it("로그인 화면이 그려지면 로그인 풀림 보고를 시도한다", async () => {
+const SESSION_LOST_DELAY_MS = 2_000;
+
+const setLoggedOutUser = () =>
 	queryClient.setQueryData(QUERY_KEY.user(), {
 		data: { user: null },
 		error: null,
 	});
 
-	await renderLoginSection();
+it("로그인 화면이 2초 넘게 유지되면 로그인 풀림을 정확히 1건 보고한다", async () => {
+	vi.useFakeTimers();
+	setLoggedOutUser();
 
+	await renderLoginSection();
+	expect(reportSessionLost).not.toHaveBeenCalled();
+
+	await act(async () => {
+		vi.advanceTimersByTime(SESSION_LOST_DELAY_MS + 1);
+	});
+
+	expect(reportSessionLost).toHaveBeenCalledOnce();
 	expect(reportSessionLost).toHaveBeenCalledWith(queryClient);
+	vi.useRealTimers();
+});
+
+it("로그인 화면이 2초 안에 사라지면 로그인 풀림을 보고하지 않는다", async () => {
+	vi.useFakeTimers();
+	setLoggedOutUser();
+
+	await renderLoginSection();
+	await act(async () => root.unmount());
+	await act(async () => {
+		vi.advanceTimersByTime(SESSION_LOST_DELAY_MS * 2);
+	});
+
+	expect(reportSessionLost).not.toHaveBeenCalled();
+	vi.useRealTimers();
+	root = createRoot(container);
+});
+
+it("2초가 지난 시점에 사용자 쿼리가 재조회 중이면 보고하지 않는다", async () => {
+	vi.useFakeTimers();
+	setLoggedOutUser();
+	await renderLoginSection();
+	void queryClient.fetchQuery({
+		queryKey: QUERY_KEY.user(),
+		queryFn: () => new Promise(() => {}),
+		staleTime: 0,
+	});
+
+	await act(async () => {
+		vi.advanceTimersByTime(SESSION_LOST_DELAY_MS + 1);
+	});
+
+	expect(reportSessionLost).not.toHaveBeenCalled();
+	vi.useRealTimers();
 });
 
 it("연결 안내(일시 오류)가 그려질 때는 로그인 풀림을 보고하지 않는다", async () => {
@@ -309,7 +355,6 @@ it("일시 오류 뒤 사용자 확인을 다시 가져오는 동안에는 로�
 	await vi.waitFor(() =>
 		expect(container.textContent).toContain("login_google_button"),
 	);
-	expect(reportSessionLost).toHaveBeenCalledOnce();
 });
 
 it("처음부터 오프라인이라 클라이언트 쿼리가 실패했다면 online 직후 재조회 중에도 로그인 화면 없이 연결 안내를 유지한다", async () => {

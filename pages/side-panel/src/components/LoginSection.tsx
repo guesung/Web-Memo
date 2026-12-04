@@ -1,4 +1,5 @@
 import {
+	type QueryClient,
 	type QueryState,
 	useIsFetching,
 	useQueryClient,
@@ -39,23 +40,29 @@ export default function LoginSection() {
 	// 클라이언트·사용자 쿼리 진행 여부를 구독해, 재조회가 끝나는 순간 이 화면을 다시 그린다.
 	useIsFetching({ queryKey: QUERY_KEY.supabaseClient() });
 	useIsFetching({ queryKey: QUERY_KEY.user() });
-	const clientQueryState = queryClient.getQueryState(
-		QUERY_KEY.supabaseClient(),
-	);
-	const userQueryState = queryClient.getQueryState(QUERY_KEY.user());
 	const isNetworkUnavailable =
-		!isOnline ||
-		getIsUserCheckNetworkError(userQueryState) ||
-		getIsClientCheckTransientError(clientQueryState) ||
-		getIsCheckPending(clientQueryState) ||
-		getIsCheckPending(userQueryState);
+		!isOnline || getIsLoginCheckUnsettled(queryClient);
 
 	// 로그인돼 있던 패널이 로그인 화면으로 바뀐 경우만 보고한다. 연결 안내(일시 오류)는 로그인 화면이 아니다.
+	// 복귀 직후에는 재조회 결과가 나오기 전에 로그인 화면이 잠깐 그려질 수 있어, 일정 시간 뒤에도 같은
+	// 화면이 유지될 때만 표식을 소모하고 보낸다. 그 전에 사라지면 타이머를 취소해 표식을 남긴다.
 	useEffect(
 		function reportSessionLostOnLoginScreen() {
 			if (isNetworkUnavailable) return;
 
-			void reportSessionLost(queryClient);
+			const timer = setTimeout(() => {
+				if (
+					!navigator.onLine ||
+					getIsLoginCheckUnsettled(queryClient) ||
+					getIsLoginCheckFetching(queryClient)
+				) {
+					return;
+				}
+
+				void reportSessionLost(queryClient);
+			}, SESSION_LOST_REPORT_DELAY_MS);
+
+			return () => clearTimeout(timer);
 		},
 		[isNetworkUnavailable, queryClient],
 	);
@@ -269,6 +276,31 @@ const getIsUserCheckNetworkError = (
 ): boolean =>
 	isTransientAuthError(userQueryState?.error) ||
 	isTransientAuthError(getResultError(userQueryState?.data));
+
+/** 로그인 화면이 이 시간 넘게 유지돼야 session_lost를 보낸다. 온라인 복귀 직후의 일시적인 화면을 거른다. */
+const SESSION_LOST_REPORT_DELAY_MS = 2_000;
+
+/** 클라이언트·사용자 쿼리 중 하나라도 재조회 중인지(결과가 곧 바뀔 수 있는지) 본다. */
+const getIsLoginCheckFetching = (queryClient: QueryClient): boolean =>
+	queryClient.isFetching({ queryKey: QUERY_KEY.supabaseClient() }) > 0 ||
+	queryClient.isFetching({ queryKey: QUERY_KEY.user() }) > 0;
+
+/**
+ * 로그인 여부를 아직 단정할 수 없는지 본다. 클라이언트·사용자 쿼리가 일시 오류로 끝났거나 재조회 중이면 `true`.
+ */
+const getIsLoginCheckUnsettled = (queryClient: QueryClient): boolean => {
+	const clientQueryState = queryClient.getQueryState(
+		QUERY_KEY.supabaseClient(),
+	);
+	const userQueryState = queryClient.getQueryState(QUERY_KEY.user());
+
+	return (
+		getIsUserCheckNetworkError(userQueryState) ||
+		getIsClientCheckTransientError(clientQueryState) ||
+		getIsCheckPending(clientQueryState) ||
+		getIsCheckPending(userQueryState)
+	);
+};
 
 /**
  * 로그인 확인 쿼리(클라이언트·사용자)를 아직 끝내지 못한 채 재조회 중인지 본다.

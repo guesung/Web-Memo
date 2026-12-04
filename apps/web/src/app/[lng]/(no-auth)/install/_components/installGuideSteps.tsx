@@ -5,6 +5,7 @@ import type { Language } from "@src/modules/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { PATHS } from "@web-memo/shared/constants";
 import { memoQueryOptions } from "@web-memo/shared/hooks";
+import { analytics } from "@web-memo/shared/modules/analytics";
 import { getSupabaseClient } from "@web-memo/shared/utils/web";
 import { CheckIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -82,6 +83,14 @@ function MemoLink({
 	const [isSaved, setIsSaved] = useState(false);
 	const markSaved = useCallback(() => setIsSaved(true), []);
 	const handleMemoClick = () => {
+		void analytics
+			.trackEvent({ name: "install_guide_memos_click" })
+			.catch((error) =>
+				console.warn(
+					"[analytics] install_guide_memos_click 전송에 실패했습니다.",
+					error,
+				),
+			);
 		router.push(getLocalizedHref(lng, PATHS.memos) as string);
 	};
 

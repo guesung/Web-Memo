@@ -1,6 +1,7 @@
 "use client";
 
 import type { LanguageType } from "@src/modules/i18n";
+import useTranslation from "@src/modules/i18n/util.client";
 import {
 	getMemoNavigationId,
 	reportMemoLoadStage,
@@ -8,7 +9,7 @@ import {
 	type TMemoRoute,
 } from "@src/modules/observability/client";
 import { useMemosInfiniteQuery } from "@web-memo/shared/hooks";
-import { Skeleton } from "@web-memo/ui";
+import { Button, Skeleton } from "@web-memo/ui";
 import dynamic from "next/dynamic";
 import { Suspense, useEffect } from "react";
 import type { TMemoFilter } from "../../_types";
@@ -50,6 +51,7 @@ export default MemoView;
 
 /** 페이지 단위로 불러오는 메모 목록. 카드·작성일별·도메인별 보기를 전환한다. */
 const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
+	const { t } = useTranslation(lng);
 	useEffect(() => {
 		const path = window.location.pathname;
 		return () => cancelMemoReflow(path);
@@ -72,6 +74,8 @@ const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
 		hasNextPage,
 		isFetchingNextPage,
 		fetchNextPage,
+		refetch,
+		isRefetching,
 	} = useMemosInfiniteQuery(queryParams);
 	const loadOutcome: TMemoLoadOutcome = data.pages[0]?.error
 		? "error"
@@ -131,6 +135,24 @@ const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
 				isViewToggleVisible
 			>
 				{({ highlightsByUrl, sourcesByMemo }) => {
+					if (loadOutcome === "error") {
+						return (
+							<div
+								role="alert"
+								className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-start justify-center gap-4 px-4 py-12"
+							>
+								<p className="text-lg font-semibold">{t("error.500.title")}</p>
+								<Button
+									type="button"
+									disabled={isRefetching}
+									onClick={() => void refetch()}
+								>
+									{t("error.500.retry")}
+								</Button>
+							</div>
+						);
+					}
+
 					const listProps = {
 						lng,
 						memos,

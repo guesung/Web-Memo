@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 		| null,
 	config: null as import("driver.js").Config | null,
 	active: false,
+	highlightReady: false,
 	index: 0,
 	trackEvent: vi.fn(),
 	toast: vi.fn(),
@@ -45,20 +46,35 @@ vi.mock("driver.js", () => ({
 			getActiveIndex: () => (mocks.active ? mocks.index : undefined),
 			drive: () => {
 				mocks.active = true;
+				mocks.highlightReady = false;
 				mocks.index = 0;
 			},
 			moveTo: (index: number) => {
 				mocks.index = index;
 				mocks.moveTo(index);
 			},
-			destroy: () => {
+			destroy: (allowOnDestroyStarted = true) => {
 				if (!mocks.active) return;
+				if (allowOnDestroyStarted && config.onDestroyStarted) {
+					config.onDestroyStarted(
+						undefined,
+						config.steps?.[mocks.index] ?? {},
+						{
+							config,
+							state: {},
+							driver: driverObj as import("driver.js").Driver,
+						},
+					);
+					return;
+				}
 				mocks.active = false;
-				config.onDestroyed?.(undefined, config.steps?.[mocks.index] ?? {}, {
-					config,
-					state: {},
-					driver: {} as import("driver.js").Driver,
-				});
+				if (mocks.highlightReady) {
+					config.onDestroyed?.(undefined, config.steps?.[mocks.index] ?? {}, {
+						config,
+						state: {},
+						driver: driverObj as import("driver.js").Driver,
+					});
+				}
 			},
 		};
 		mocks.destroyTour = driverObj.destroy;
@@ -72,6 +88,7 @@ beforeEach(() => {
 	mocks.manifest = { name: "Web Memo" } as chrome.runtime.Manifest;
 	mocks.config = null;
 	mocks.active = false;
+	mocks.highlightReady = false;
 	mocks.index = 0;
 	mocks.destroyTour = () => {};
 });
@@ -147,6 +164,7 @@ describe("선택형 가이드", () => {
 				},
 			),
 		);
+		mocks.highlightReady = true;
 		const renderedPopover = popover();
 		await act(async () =>
 			mocks.config?.steps?.[1]?.popover?.onPopoverRender?.(
@@ -166,6 +184,29 @@ describe("선택형 가이드", () => {
 			name: "guide_finish",
 		});
 		expect(mocks.toast).not.toHaveBeenCalled();
+		await hook.unmount();
+	});
+
+	it("첫 하이라이트가 끝나기 전에 종료해도 거절을 기록한다", async () => {
+		const hook = await renderGuide();
+		await act(async () => hook.result().startGuide());
+		const renderedPopover = popover();
+		await act(async () =>
+			mocks.config?.steps?.[0]?.popover?.onPopoverRender?.(
+				renderedPopover,
+				hookOptions(),
+			),
+		);
+		await act(async () =>
+			renderedPopover.footerButtons.querySelector("button")?.click(),
+		);
+		expect(mocks.active).toBe(false);
+		expect(localStorage.getItem("guideDismissed")).toBe("true");
+		expect(localStorage.getItem("guide")).toBeNull();
+		expect(mocks.trackEvent).toHaveBeenCalledWith({
+			name: "guide_exit",
+			params: { step_name: "welcome" },
+		});
 		await hook.unmount();
 	});
 

@@ -90,7 +90,7 @@ test.describe("첫 메모 안내 경계 (Mocked)", () => {
 			await expect(
 				page.getByRole("button", { name: "View guide" }),
 			).toHaveCount(0);
-			await expect(page.locator("#driver-popover")).toHaveCount(0);
+			await expect(page.locator("#driver-popover-content")).toHaveCount(0);
 		});
 	}
 

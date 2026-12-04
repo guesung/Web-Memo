@@ -90,7 +90,7 @@ test.describe("가이드 기능", () => {
 			"Great! Now you can write memos. Don't worry, they save automatically.",
 		);
 		await page.locator(".driver-popover-next-btn").click();
-		await expect(page.locator("#driver-popover")).toBeHidden();
+		await expect(page.locator("#driver-popover-content")).toBeHidden();
 	});
 
 	test("처음에는 가이드를 자동으로 열지 않고 선택을 기다린다.", async ({
@@ -103,7 +103,7 @@ test.describe("가이드 기능", () => {
 		await expect(
 			page.getByRole("button", { name: "View guide" }),
 		).toBeVisible();
-		await expect(page.locator("#driver-popover")).toHaveCount(0);
+		await expect(page.locator("#driver-popover-content")).toHaveCount(0);
 		await expect(
 			page.getByText("Go to a page you want to remember"),
 		).toBeVisible();
@@ -141,7 +141,7 @@ test.describe("가이드 기능", () => {
 		await expect(page.getByRole("button", { name: "View guide" })).toHaveCount(
 			0,
 		);
-		await expect(page.locator("#driver-popover")).toHaveCount(0);
+		await expect(page.locator("#driver-popover-content")).toHaveCount(0);
 	});
 
 	test("가이드 중간의 그만 보기와 Escape는 완료로 기록하지 않는다.", async ({
@@ -153,7 +153,7 @@ test.describe("가이드 기능", () => {
 		await page.waitForURL(new RegExp(`/${LANGUAGE}${PATHS.memos}`));
 		await page.getByRole("button", { name: "View guide" }).click();
 		await page.getByRole("button", { name: "Stop guide" }).click();
-		await expect(page.locator("#driver-popover")).toBeHidden();
+		await expect(page.locator("#driver-popover-content")).toBeHidden();
 		await expect
 			.poll(() => page.evaluate(() => localStorage.getItem("guideDismissed")))
 			.toBe("true");
@@ -168,7 +168,7 @@ test.describe("가이드 기능", () => {
 		).toBeVisible();
 		await page.getByRole("button", { name: "View guide" }).click();
 		await page.keyboard.press("Escape");
-		await expect(page.locator("#driver-popover")).toBeHidden();
+		await expect(page.locator("#driver-popover-content")).toBeHidden();
 		await expect
 			.poll(() => page.evaluate(() => localStorage.getItem("guideDismissed")))
 			.toBe("true");
@@ -186,7 +186,7 @@ test.describe("가이드 기능", () => {
 		await page.waitForURL(new RegExp(`/${LANGUAGE}${PATHS.memos}`));
 		await page.getByRole("button", { name: "View guide" }).click();
 		await page.locator(".driver-popover-close-btn").click();
-		await expect(page.locator("#driver-popover")).toBeHidden();
+		await expect(page.locator("#driver-popover-content")).toBeHidden();
 		await expect
 			.poll(() => page.evaluate(() => localStorage.getItem("guideDismissed")))
 			.toBe("true");
@@ -200,7 +200,7 @@ test.describe("가이드 기능", () => {
 		await expect(
 			page.getByRole("button", { name: "View guide" }),
 		).toBeVisible();
-		await expect(page.locator("#driver-popover")).toHaveCount(0);
+		await expect(page.locator("#driver-popover-content")).toHaveCount(0);
 	});
 
 	test("가이드 중 라우트를 떠나면 완료와 거절을 저장하지 않는다.", async ({
@@ -211,7 +211,7 @@ test.describe("가이드 기능", () => {
 		await page.getByTestId("test-login-button").click();
 		await page.waitForURL(new RegExp(`/${LANGUAGE}${PATHS.memos}`));
 		await page.getByRole("button", { name: "View guide" }).click();
-		await expect(page.locator("#driver-popover")).toBeVisible();
+		await expect(page.locator("#driver-popover-content")).toBeVisible();
 		await page.goto(`/${LANGUAGE}${PATHS.memosSetting}`);
 		await expect(
 			await page.evaluate(() => ({
@@ -269,6 +269,6 @@ test.describe("가이드 기능", () => {
 
 		await page.locator("#refresh").click();
 
-		await expect(page.locator("#driver-popover")).toBeHidden();
+		await expect(page.locator("#driver-popover-content")).toBeHidden();
 	});
 });

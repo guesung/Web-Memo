@@ -65,6 +65,7 @@ export default function useGuide({ lng }: UseGuideProps) {
 
 		let isCleanedUp = false;
 		let isCompleted = false;
+		let isSettled = false;
 		let sidePanelPollingInterval: ReturnType<typeof setInterval> | undefined;
 
 		const stopSidePanelPolling = () => {
@@ -220,10 +221,15 @@ export default function useGuide({ lng }: UseGuideProps) {
 					params: { step_name: stepName },
 				});
 			},
-			onDestroyed: () => {
+			onDestroyStarted: () => {
+				if (isSettled) {
+					return;
+				}
+				isSettled = true;
 				stopSidePanelPolling();
-
 				guideRef.current = null;
+				// driver.js는 false로 종료 시작 훅의 재호출을 건너뛰지만 타입 선언에는 인자가 없다.
+				(driverObj.destroy as (runOnDestroyStarted: boolean) => void)(false);
 				if (isCleanedUp) {
 					return;
 				}

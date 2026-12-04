@@ -20,7 +20,7 @@ export const GA_TIER_LABELS = { 3: "상", 2: "중", 1: "하", 0: "없음" };
 export const buildGaTiers = (usageRows = []) => {
 	const ranked = usageRows
 		.filter((row) => row.users > 0)
-		.toSorted((left, right) => right.users - left.users);
+		.sort((left, right) => right.users - left.users);
 	const tiers = {};
 
 	ranked.forEach((row, index) => {
@@ -86,7 +86,7 @@ export const rankProposals = ({ matches, candidates, feedback, usageRows, compet
 			card: candidateById.get(match.pageId),
 			feedback: match.feedbackIds.map((id) => feedbackById.get(id)),
 		}))
-		.toSorted(
+		.sort(
 			(left, right) =>
 				right.score - left.score ||
 				right.feedbackIds.length - left.feedbackIds.length ||

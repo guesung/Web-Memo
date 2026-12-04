@@ -105,6 +105,13 @@ jobs:
             --allowedTools Read,Grep,Glob
             --json-schema '{"type":"object","additionalProperties":false,"properties":{"matches":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"pageId":{"type":"string"},"summary":{"type":"string"},"size":{"type":"string","enum":["작음","중간","큼"]},"scope":{"type":"string"},"feedbackIds":{"type":"array","items":{"type":"integer"}},"gaEvents":{"type":"array","items":{"type":"string"}},"competitors":{"type":"array","items":{"type":"string"}},"identityConflict":{"type":"boolean"},"alreadyDone":{"type":"boolean"},"excludeReason":{"type":"string"}},"required":["pageId","summary","size","scope","feedbackIds","gaEvents","competitors","identityConflict","alreadyDone","excludeReason"]}}},"required":["matches"]}'
 
+      # base-action 은 자기 단계 안에서 Node 18 을 설치하고 PATH 를 바꿔 둡니다. 다시 맞추지 않으면
+      # 아래 스크립트가 Node 18 로 돌아 최신 API 에서 실패합니다(첫 dry_run 에서 toSorted 로 확인).
+      - uses: actions/setup-node@v6
+        if: ${{ steps.match.outcome == 'success' }}
+        with:
+          node-version-file: ".nvmrc"
+
       - name: Post proposals
         if: ${{ steps.match.outcome == 'success' }}
         env:

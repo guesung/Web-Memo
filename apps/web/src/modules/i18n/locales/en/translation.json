@@ -47,6 +47,12 @@
 	"header": {
 		"login": "Sign in",
 		"logout": "Sign out",
+		"logoutPending": {
+			"title": "{{count}} memos haven't moved to your account yet",
+			"description": "They stay on this device after you sign out. Sign in again to pick up where it left off",
+			"cancel": "Cancel",
+			"confirm": "Sign out"
+		},
 		"introduce": "About",
 		"myMemos": "My memos"
 	},

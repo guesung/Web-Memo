@@ -9,6 +9,7 @@ import type {
 	GetHighlightsByUrlResponse,
 	IFCreateHighlightPayload,
 	IFEditHighlightPayload,
+	IFPendingGuestCountResponse,
 	IFSettingUpdatedPayload,
 	IFSyncLoginStatusPayload,
 	PageContentResponse,
@@ -45,6 +46,10 @@ export const bridge = createBridge({
 	),
 	/** 웹의 로그인 상태가 바뀌었다는 신호. 구버전 웹은 payload 없이 보내므로 수신 쪽은 `undefined`도 받는다. */
 	SYNC_LOGIN_STATUS: defineMessage<IFSyncLoginStatusPayload, void>(
+		"toExtension",
+	),
+	/** 웹 로그아웃 전에 이 기기에 계정으로 옮기지 못한 메모가 몇 개인지 묻는다. */
+	GET_PENDING_GUEST_COUNT: defineMessage<void, IFPendingGuestCountResponse>(
 		"toExtension",
 	),
 	CREATE_HIGHLIGHT: defineMessage<

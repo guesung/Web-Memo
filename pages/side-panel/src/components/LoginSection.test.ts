@@ -103,6 +103,30 @@ it("onLine이 true여도 사용자 확인이 네트워크 오류로 끝났으면
 	expect(container.querySelector("button")).toBeNull();
 });
 
+it("사용자 확인이 5xx 일시 오류로 끝났으면 로그인 버튼 대신 연결 안내를 보여준다", async () => {
+	queryClient.setQueryData(QUERY_KEY.user(), {
+		data: { user: null },
+		error: { name: "AuthApiError", message: "server error", status: 500 },
+	});
+
+	await renderLoginSection();
+
+	expect(container.textContent).toContain("login_network_unavailable");
+	expect(container.querySelector("button")).toBeNull();
+});
+
+it("사용자 확인이 401로 거부됐으면 연결 안내가 아니라 로그인 버튼을 보여준다", async () => {
+	queryClient.setQueryData(QUERY_KEY.user(), {
+		data: { user: null },
+		error: { name: "AuthApiError", message: "invalid JWT", status: 401 },
+	});
+
+	await renderLoginSection();
+
+	expect(container.textContent).not.toContain("login_network_unavailable");
+	expect(container.textContent).toContain("login_google_button");
+});
+
 it("연결 안내 중에 online 이벤트가 오면 다시 판단한다", async () => {
 	setOnLine(false);
 	await renderLoginSection();

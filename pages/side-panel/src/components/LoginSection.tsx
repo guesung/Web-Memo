@@ -2,7 +2,7 @@ import { type QueryState, useQueryClient } from "@tanstack/react-query";
 import { CONFIG } from "@web-memo/env";
 import { PATHS, QUERY_KEY } from "@web-memo/shared/constants";
 import { analytics } from "@web-memo/shared/modules/analytics";
-import { getResultError, isNetworkError } from "@web-memo/shared/utils";
+import { getResultError, isTransientAuthError } from "@web-memo/shared/utils";
 import { I18n, Identity, Tab } from "@web-memo/shared/utils/extension";
 import { Button, Loading } from "@web-memo/ui";
 import {
@@ -234,13 +234,13 @@ const LOGIN_BENEFITS = [
 ] as const;
 
 /**
- * 사용자 확인 쿼리가 네트워크 오류로 끝났는지 본다.
- * @description Supabase `getUser`는 요청 실패를 던지지 않고 `{ error }` 값으로 돌려주므로,
- * 던진 오류와 결과에 담긴 오류를 둘 다 확인한다. `navigator.onLine`이 true여도 DNS·서버에
+ * 사용자 확인 쿼리가 일시 오류(네트워크·5xx·429)로 끝났는지 본다.
+ * @description 사용자 쿼리는 일시 오류를 던지고 재시도하지만, 다른 경로는 `{ error }` 값으로 담을 수
+ * 있어 던진 오류와 결과에 담긴 오류를 둘 다 확인한다. `navigator.onLine`이 true여도 DNS·서버에
  * 닿지 못하는 경우를 여기서 잡는다.
  */
 const getIsUserCheckNetworkError = (
 	userQueryState: QueryState | undefined,
 ): boolean =>
-	isNetworkError(userQueryState?.error) ||
-	isNetworkError(getResultError(userQueryState?.data));
+	isTransientAuthError(userQueryState?.error) ||
+	isTransientAuthError(getResultError(userQueryState?.data));

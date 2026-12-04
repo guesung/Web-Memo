@@ -152,6 +152,34 @@ export const isNetworkError = (error: unknown): boolean => {
 };
 
 /**
+ * 인증 확인이 일시적으로 실패한 오류인지 판별한다.
+ *
+ * @description 로그아웃이 아니라 다시 시도하면 풀릴 수 있는 실패다. 네트워크 실패(`isNetworkError`),
+ * `AuthRetryableFetchError`, status 0·5xx·429가 해당한다. 4xx 거부(만료·무효 토큰)는 제외한다.
+ * `supabase-js` 의존을 피하려고 name·status로 덕타이핑한다.
+ */
+export const isTransientAuthError = (error: unknown): boolean => {
+	if (typeof error !== "object" || error === null) {
+		return false;
+	}
+
+	if (isNetworkError(error)) {
+		return true;
+	}
+
+	if ("name" in error && error.name === "AuthRetryableFetchError") {
+		return true;
+	}
+
+	const status = "status" in error ? error.status : undefined;
+
+	return (
+		typeof status === "number" &&
+		(status === 0 || status === 429 || status >= 500)
+	);
+};
+
+/**
  * 성공으로 끝난 쿼리·mutation의 결과(무한 쿼리는 페이지별 결과)에서 값으로 담긴 오류를 꺼낸다.
  *
  * @description Supabase는 네트워크·HTTP 실패를 던지지 않고 `{ data: null, error }`로 돌려주므로

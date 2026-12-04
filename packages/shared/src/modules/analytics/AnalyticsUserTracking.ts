@@ -10,6 +10,7 @@ import {
 } from "../../constants";
 import { supabaseClientQueryOptions } from "../../hooks/supabase/queries/useSupabaseClientQuery";
 import { userQueryOptions } from "../../hooks/supabase/queries/useSupabaseUserQuery";
+import { isTransientAuthError } from "../../utils/errorReporter";
 import { SupabaseSessionRequiredError } from "../../utils/extension";
 import { analytics } from "./Analytics";
 
@@ -31,6 +32,13 @@ const isSessionMissingError = (error: unknown): boolean =>
 
 /** 로그아웃은 예상된 상태라 삼키고, 그 밖의 오류만 ErrorBoundary로 던져 지금처럼 보고되게 한다. */
 const isUnexpectedError = (error: Error) => !isSessionMissingError(error);
+
+/**
+ * 사용자 쿼리용 판정. 사용자 쿼리가 던지는 일시 오류(네트워크·5xx·429)는 로그아웃이 아니므로
+ * 재시도에 맡기고, id만 비운 채 삼킨다.
+ */
+const isUnexpectedUserError = (error: Error) =>
+	isUnexpectedError(error) && !isTransientAuthError(error);
 
 /**
  * 로그인 사용자 id를 Suspense 없이 조회한다.
@@ -55,7 +63,7 @@ const useTrackedUserId = () => {
 		// 같은 사용자를 한 번 더 조회한다. id만 읽으면 되니 캐시가 있으면 쓰고, 비어 있을 때만 조회한다.
 		// 로그아웃의 invalidateQueries는 staleTime과 무관하게 다시 조회한다.
 		staleTime: Number.POSITIVE_INFINITY,
-		throwOnError: isUnexpectedError,
+		throwOnError: isUnexpectedUserError,
 	});
 
 	return {

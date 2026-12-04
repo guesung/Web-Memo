@@ -47,9 +47,10 @@ export type TSummaryRunSource = "empty_state" | "tab_trigger" | "disclosure";
 /**
  * 메모 카테고리를 바꾼 경로.
  * @description button은 사이드 패널의 칩·배지·해제 버튼, hash는 본문의 # 입력, ai는 AI 추천 자동
- * 적용입니다. "사람들이 #을 모른다"는 가정을 확인하려고 경로별 비율을 봅니다.
+ * 적용, shortcut은 카테고리 팝업에서 Alt/Option+숫자로 고른 경우입니다(팝업을 연 경로와 무관).
+ * "사람들이 #을 모른다"는 가정과 번호 단축키 사용 여부를 확인하려고 경로별 비율을 봅니다.
  */
-export type TCategoryChangeSource = "button" | "hash" | "ai";
+export type TCategoryChangeSource = "button" | "hash" | "ai" | "shortcut";
 
 /** 카테고리 추천을 수락한 방식. 클릭과 Cmd/Ctrl+Enter 단축키를 구분합니다. */
 export type TCategorySuggestionTrigger = "click" | "shortcut";

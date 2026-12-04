@@ -567,9 +567,11 @@
 		},
 		"view": {
 			"truncateContent": "Shorten memo content",
-			"unknownDate": "No creation date",
+			"unknownDate": "No date",
+			"createdOnTitle": "Created {{date}}",
+			"updatedOnTitle": "Modified {{date}}",
 			"label": "Memo view",
-			"byDate": "By created date",
+			"byDate": "By date",
 			"byDomain": "By domain",
 			"unknownDomain": "No domain",
 			"untitled": "Untitled memo",

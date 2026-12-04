@@ -241,7 +241,15 @@ function hookOptions() {
 
 function popover() {
 	return {
+		wrapper: document.createElement("div"),
+		arrow: document.createElement("div"),
+		title: document.createElement("div"),
+		description: document.createElement("div"),
+		footer: document.createElement("div"),
+		progress: document.createElement("div"),
+		previousButton: document.createElement("button"),
+		nextButton: document.createElement("button"),
 		closeButton: document.createElement("button"),
 		footerButtons: document.createElement("div"),
-	} as import("driver.js").PopoverDOM;
+	} satisfies import("driver.js").PopoverDOM;
 }

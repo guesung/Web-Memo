@@ -231,7 +231,9 @@ test.describe("메모 삭제 기능 (Mocked)", () => {
 
 		await page.getByText("Undo", { exact: true }).click();
 
-		await expect(page.getByText("You've used all 50 free memos")).toBeVisible();
+		await expect(
+			page.getByText("You've used all 50 free memos", { exact: true }),
+		).toBeVisible();
 		await page.getByRole("button", { name: "See subscription" }).click();
 		await expect(page).toHaveURL(new RegExp(PATHS.memosSetting));
 	});

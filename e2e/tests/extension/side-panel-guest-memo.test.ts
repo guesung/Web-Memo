@@ -2,6 +2,9 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "../fixtures/extension";
 import { findSidePanelPage, openSidePanel } from "../lib";
 
+// 비로그인 전제다. 기본값(true)이면 setup 인증 쿠키가 복사돼 확장이 로그인 상태로 뜬다.
+test.use({ reuseWebAuth: false });
+
 /**
  * 로그인하지 않아도 패널에서 메모를 쓸 수 있고, 메모는 이 기기에만 저장된다.
  * 로그인 안내 화면이 메모 화면을 막지 않고, 헤더 [로그인] 버튼이 로그인 방법 메뉴를 여는 진입점이다.

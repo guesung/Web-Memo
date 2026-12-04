@@ -3,9 +3,9 @@
 import { getLocalizedHref } from "@src/components/LocalizedLink/getLocalizedHref";
 import type { Language } from "@src/modules/i18n";
 import { useQuery } from "@tanstack/react-query";
-import { PATHS } from "@web-memo/shared/constants";
-import { memoQueryOptions } from "@web-memo/shared/hooks";
+import { PATHS, QUERY_KEY } from "@web-memo/shared/constants";
 import { analytics } from "@web-memo/shared/modules/analytics";
+import { getPageKey, MemoService } from "@web-memo/shared/utils";
 import { getSupabaseClient } from "@web-memo/shared/utils/web";
 import { CheckIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -125,10 +125,15 @@ function MemoStatusWatcher({
 	startedAt,
 	onSaved,
 }: MemoStatusWatcherProps) {
-	const [supabaseClient] = useState(getSupabaseClient);
+	const [memoService] = useState(() => new MemoService(getSupabaseClient()));
 	const baseline = useRef<Map<number, string> | undefined>(undefined);
 	const { data, isSuccess } = useQuery({
-		...memoQueryOptions({ supabaseClient, url }),
+		queryKey: QUERY_KEY.memo({ url: getPageKey(url) }),
+		queryFn: async () => {
+			const result = await memoService.getMemoByUrl(url);
+			if (result.error) throw result.error;
+			return result;
+		},
 		refetchInterval: 1_000,
 		refetchOnMount: "always",
 		retry: false,

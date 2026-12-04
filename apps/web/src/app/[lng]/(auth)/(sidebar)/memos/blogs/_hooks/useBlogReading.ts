@@ -110,6 +110,10 @@ export const useBlogReading = (lng: Language) => {
 	const handleSortChange = (nextSort: TBlogReadingSort) => {
 		setSort(nextSort);
 		setPageIndex(0);
+		analytics.trackEvent({
+			name: "blog_reading_sort_change",
+			params: { sort: nextSort },
+		});
 	};
 
 	const handleBlogFilterClick = (nextBlogFilter: TBlogId | null) => {
@@ -120,6 +124,10 @@ export const useBlogReading = (lng: Language) => {
 		if (nextBlogFilter !== null && isFeedBlog(nextBlogFilter)) {
 			setSort("newest");
 		}
+		analytics.trackEvent({
+			name: "blog_source_filter_change",
+			params: { is_all: nextBlogFilter === null },
+		});
 	};
 
 	const handlePrevClick = () => {

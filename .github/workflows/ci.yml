@@ -68,6 +68,10 @@ jobs:
       - name: Unit tests
         run: pnpm test:jest --run
 
+      # NestJS DI는 데코레이터 메타데이터가 필요해 SWC로 변환하는 api 전용 Vitest 설정으로 따로 돌린다.
+      - name: API tests
+        run: pnpm -F @web-memo/api test && pnpm -F @web-memo/api test:e2e
+
   changes:
     concurrency:
       group: changes-${{ github.ref == 'refs/heads/develop' && github.ref || github.run_id }}
@@ -82,6 +86,8 @@ jobs:
       app: ${{ steps.detect.outputs.app }}
       extension: ${{ steps.detect.outputs.extension }}
       web: ${{ steps.detect.outputs.web }}
+      oracle: ${{ steps.detect.outputs.oracle }}
+      api: ${{ steps.detect.outputs.api }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -182,6 +188,29 @@ jobs:
       # staged는 라이브를 바꾸지 않습니다. Slack의 웹 배포 버튼(release.yml)이 그 배포를 재빌드 없이
       # 승격합니다. PR은 검증 빌드만 합니다. (노션 「Slack에서 배포하기」(https://app.notion.com/p/40f89de02fde81f88baae972931fbc56))
       deploy_target: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/develop' && 'staging' || 'staged') || 'build-only' }}
+
+  # Oracle Cloud VM으로의 이전(노션 DB-1327) 동안 develop을 Vercel과 함께 VM staging에도 올립니다.
+  # 저장소 변수 ORACLE_DEPLOY_ENABLED가 "true"일 때만 돌고, 실패해도 Vercel 배포·알림에는 영향이 없습니다.
+  cd-web-oracle:
+    needs: [ci, changes]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.changes.outputs.oracle == 'true' && vars.ORACLE_DEPLOY_ENABLED == 'true' }}
+    uses: ./.github/workflows/cd-web-oracle.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: write
+
+  # API 서버(apps/api)를 같은 Oracle VM에 올립니다(노션 DB-1337). 운영 알림이 이 서버를 거치므로 master 푸시에서만 배포합니다.
+  # VM 구성(compose·Caddy·스크립트)은 보내지 않습니다. 구성은 develop의 웹 Oracle 배포가 보내고, 여기서는 이미지와 env만 바꿉니다.
+  # 두 워크플로는 같은 VM을 만지므로 같은 concurrency 그룹으로 줄 섭니다.
+  cd-api-oracle:
+    needs: [ci, changes]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.changes.outputs.api == 'true' && vars.ORACLE_DEPLOY_ENABLED == 'true' }}
+    uses: ./.github/workflows/cd-api-oracle.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: write
 
   # develop 푸시의 테섭 배포 결과를 머지 스레드에 댓글로 답니다.
   # cd-web만 기다리므로 앱 빌드(약 30분)와 무관하게 배포 직후 나갑니다.

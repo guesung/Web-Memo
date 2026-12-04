@@ -253,6 +253,11 @@ export type TAnalyticsEvent =
 			};
 	  }
 	| { name: "highlight_bubble_dismiss" }
+	| {
+			name: "highlight_delete";
+			params: { source: "web_list" | "extension_page" };
+	  }
+	| { name: "highlight_edit_open" }
 	| { name: "notice_view"; params: { notice_id: number } }
 	| {
 			name: "notice_return";
@@ -370,6 +375,19 @@ export type TAnalyticsEvent =
 	| {
 			name: "memo_candidate_select";
 			params: { action: "select" | "new"; candidate_count: number };
+	  }
+	| { name: "plan_past_section_expand"; params: { past_memo_count: number } }
+	| {
+			name: "highlight_bubble_position_change";
+			params: { position: "above" | "below" };
+	  }
+	| {
+			name: "blog_reading_sort_change";
+			params: { sort: TBlogReadingSort };
+	  }
+	| {
+			name: "blog_source_filter_change";
+			params: { is_all: boolean };
 	  };
 
 /** 이벤트 이름만 추린 유니온. */
@@ -447,6 +465,8 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	highlight_create: "core_action",
 	highlight_bubble_disable: "engagement",
 	highlight_bubble_dismiss: "engagement",
+	highlight_delete: "core_action",
+	highlight_edit_open: "engagement",
 	notice_view: "engagement",
 	notice_return: "engagement",
 	email_return: "engagement",
@@ -472,4 +492,8 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	blog_reading_page_move: "engagement",
 	email_unsubscribe: "engagement",
 	memo_candidate_select: "core_action",
+	plan_past_section_expand: "engagement",
+	highlight_bubble_position_change: "engagement",
+	blog_reading_sort_change: "engagement",
+	blog_source_filter_change: "engagement",
 };

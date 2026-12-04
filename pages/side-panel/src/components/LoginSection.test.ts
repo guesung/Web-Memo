@@ -287,3 +287,27 @@ it("로그인 창을 쓸 수 없는 브라우저에서는 같은 경로를 새 �
 	});
 	expect(Identity.launchWebAuthFlow).not.toHaveBeenCalled();
 });
+
+it("일시 오류 뒤 사용자 확인을 다시 가져오는 동안에는 로그인 화면·풀림 보고 없이 연결 안내를 유지한다", async () => {
+	let finishFetch: (value: unknown) => void = () => {};
+	const pendingUser = new Promise((resolve) => {
+		finishFetch = resolve;
+	});
+	void queryClient.fetchQuery({
+		queryKey: QUERY_KEY.user(),
+		queryFn: () => pendingUser,
+	});
+
+	await renderLoginSection();
+
+	expect(container.textContent).toContain("login_network_unavailable");
+	expect(container.querySelector("button")).toBeNull();
+	expect(reportSessionLost).not.toHaveBeenCalled();
+
+	await act(async () => finishFetch({ data: { user: null }, error: null }));
+
+	await vi.waitFor(() =>
+		expect(container.textContent).toContain("login_google_button"),
+	);
+	expect(reportSessionLost).toHaveBeenCalledOnce();
+});

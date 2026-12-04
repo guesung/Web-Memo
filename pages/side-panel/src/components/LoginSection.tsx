@@ -1,4 +1,8 @@
-import { type QueryState, useQueryClient } from "@tanstack/react-query";
+import {
+	type QueryState,
+	useIsFetching,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { CONFIG } from "@web-memo/env";
 import { PATHS, QUERY_KEY } from "@web-memo/shared/constants";
 import { analytics } from "@web-memo/shared/modules/analytics";
@@ -32,9 +36,13 @@ export default function LoginSection() {
 	const [pendingProviderId, setPendingProviderId] =
 		useState<TLoginProviderId | null>(null);
 	const [hasLoginError, setHasLoginError] = useState(false);
+	// 사용자 쿼리 진행 여부를 구독해, 재조회가 끝나는 순간 이 화면을 다시 그린다.
+	useIsFetching({ queryKey: QUERY_KEY.user() });
+	const userQueryState = queryClient.getQueryState(QUERY_KEY.user());
 	const isNetworkUnavailable =
 		!isOnline ||
-		getIsUserCheckNetworkError(queryClient.getQueryState(QUERY_KEY.user()));
+		getIsUserCheckNetworkError(userQueryState) ||
+		getIsUserCheckPending(userQueryState);
 
 	// 로그인돼 있던 패널이 로그인 화면으로 바뀐 경우만 보고한다. 연결 안내(일시 오류)는 로그인 화면이 아니다.
 	useEffect(
@@ -255,3 +263,15 @@ const getIsUserCheckNetworkError = (
 ): boolean =>
 	isTransientAuthError(userQueryState?.error) ||
 	isTransientAuthError(getResultError(userQueryState?.data));
+
+/**
+ * 사용자 확인을 아직 끝내지 못한 채 재조회 중인지 본다.
+ * @description 일시 오류 뒤 재조회가 시작되면 React Query가 오류를 비운 채 pending으로 돌려놓는다. 이때
+ * 결과를 모르는데 로그인 화면을 그리면 잠깐 깜빡이고 풀림으로 잘못 보고된다. 확인된 결과(데이터)가
+ * 있으면 재조회 중에도 그 결과대로 그린다.
+ */
+const getIsUserCheckPending = (
+	userQueryState: QueryState | undefined,
+): boolean =>
+	userQueryState?.fetchStatus === "fetching" &&
+	userQueryState.data === undefined;

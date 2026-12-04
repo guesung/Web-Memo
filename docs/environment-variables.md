@@ -53,7 +53,7 @@
 | `APP_ID` | GitHub App 토큰을 만들지 못해 미사용 파일 정리 PR과 Supabase 인벤토리 갱신 PR이 생기지 않고, 릴리스 배포 기록(deploy-log 브랜치)이 남지 않고 배포 뒤 다음 버전 PR이 열리지 않으며(릴리스 알림에는 "기록 실패"가 표시된다), 등록 현황 감사가 GitHub Secrets를 조회하지 못한다 | `.github/workflows/chore-cleanup-unused.yml`, `.github/workflows/audit-env-registry.yml`, `.github/workflows/chore-supabase-inventory.yml`, `.github/workflows/chore-ga-events.yml`, `.github/workflows/chore-sentry-triage.yml`, `.github/workflows/release-notify.yml`, `.github/workflows/release.yml`, `.github/workflows/chore-e2e-coverage.yml`, `.github/workflows/report-seo.yml` |
 | `APP_PRIVATE_KEY` | GitHub App 토큰을 만들지 못해 미사용 파일 정리 PR과 Supabase 인벤토리 갱신 PR이 생기지 않고, 릴리스 배포 기록(deploy-log 브랜치)이 남지 않고 배포 뒤 다음 버전 PR이 열리지 않으며(릴리스 알림에는 "기록 실패"가 표시된다), 등록 현황 감사가 GitHub Secrets를 조회하지 못한다 | `.github/workflows/chore-cleanup-unused.yml`, `.github/workflows/audit-env-registry.yml`, `.github/workflows/chore-supabase-inventory.yml`, `.github/workflows/chore-ga-events.yml`, `.github/workflows/chore-sentry-triage.yml`, `.github/workflows/release-notify.yml`, `.github/workflows/release.yml`, `.github/workflows/chore-e2e-coverage.yml`, `.github/workflows/report-seo.yml` |
 | `BLOG_CATALOG_INGEST_SECRET` | 블로그 정주행 카탈로그 수집이 멈춘다. GitHub에 없으면 수집기가 시작하지 못하고, Supabase에 없으면 수집 엔드포인트가 500으로 모든 요청을 거절해 토스·당근·긱뉴스의 새 글과 재개 요청이 반영되지 않는다(이미 수집된 글 조회는 그대로다) | `.github/workflows/chore-blog-catalog.yml`, `.github/scripts/blog-reading/collect.mjs`, `packages/supabase-edge-functions/supabase/functions/blog-catalog-ingest/index.ts` |
-| `CLAUDE_CODE_OAUTH_TOKEN` | 주간 리팩토링 점검과 SEO AI 리포트, GA 이벤트 점검, Sentry AI 분석, GA 리포트 AI 인사이트가 인증에 실패한다. 리팩토링 점검은 노션 카드와 Slack 알림이 오지 않고, SEO는 기존 기계 판정 알림으로 대신하며, GA 리포트는 본문만 나가고 인사이트 스레드 댓글이 빠진다. 구독 토큰이라 만료·한도 소진으로도 실패한다 | `.github/workflows/audit-refactor.yml`, `.github/workflows/report-seo.yml`, `.github/workflows/chore-ga-events.yml`, `.github/workflows/chore-sentry-triage.yml`, `.github/workflows/chore-e2e-coverage.yml`, `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml` |
+| `CLAUDE_CODE_OAUTH_TOKEN` | 주간 리팩토링 점검과 SEO AI 리포트, GA 이벤트 점검, Sentry AI 분석, GA 리포트 AI 인사이트가 인증에 실패한다. 리팩토링 점검은 노션 카드와 Slack 알림이 오지 않고, SEO는 기존 기계 판정 알림으로 대신하며, GA 리포트는 본문만 나가고 인사이트 스레드 댓글이 빠진다. 구독 토큰이라 만료·한도 소진으로도 실패한다 | `.github/workflows/audit-refactor.yml`, `.github/workflows/report-seo.yml`, `.github/workflows/chore-ga-events.yml`, `.github/workflows/chore-sentry-triage.yml`, `.github/workflows/chore-e2e-coverage.yml`, `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/workflows/propose-backlog.yml` |
 | `CLIENT_ID` | 크롬 웹스토어 API 인증이 실패해 확장 배포와 스토어 현황 조회가 멈춘다 | `.github/workflows/cd-extension.yml`, `.github/workflows/ci.yml`, `.github/workflows/versions.yml` |
 | `CLIENT_SECRET` | 크롬 웹스토어 API 인증이 실패해 확장 배포와 스토어 현황 조회가 멈춘다 | `.github/workflows/cd-extension.yml`, `.github/workflows/ci.yml`, `.github/workflows/versions.yml` |
 | `CLOUDFLARE_ACCOUNT_ID` (선택) | Access 앱을 적용하지 못한다 | `.github/workflows/cd-terraform.yml` |
@@ -65,7 +65,7 @@
 | `EXPO_TOKEN` | EAS 로그인이 실패해 앱 빌드가 멈춘다 | `.github/workflows/cd-app.yml` |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | develop 앱 빌드의 Firebase App Distribution(App Tester) 배포가 실패한다 | `.github/workflows/cd-app.yml` |
 | `GA_SHEET_ID` | 주간 GA 수치가 Google Sheets에 쌓이지 않는다(Slack 리포트는 그대로 가고 경고만 남는다) | `.github/workflows/report-ga-weekly.yml` |
-| `GA4_SERVICE_ACCOUNT_JSON` | GA 리포트와 SEO Sheets 적재가 동작하지 않는다 | `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/workflows/report-seo.yml` |
+| `GA4_SERVICE_ACCOUNT_JSON` | GA 리포트와 SEO Sheets 적재, 백로그 제안의 GA 근거가 동작하지 않는다 | `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/workflows/report-seo.yml`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/collect-context.mjs` |
 | `GRAFANA_CLOUD_LOKI_URL` (선택) | VM 컨테이너 로그가 Loki로 가지 않아 5xx 알림이 오지 않는다. 앱·배포에는 영향 없다 | `.github/workflows/cd-web-oracle.yml` |
 | `GRAFANA_CLOUD_LOKI_USER` (선택) | Loki 인증 실패로 로그 수집이 멈춘다 | `.github/workflows/cd-web-oracle.yml` |
 | `GRAFANA_CLOUD_PROM_URL` (선택) | VM 지표가 가지 않아 메모리·OOM·수집 끊김 알림이 오지 않는다 | `.github/workflows/cd-web-oracle.yml` |
@@ -78,7 +78,7 @@
 | `GRAFANA_TF_TOKEN` (선택) | 알림 규칙·연락처를 적용하지 못한다 | `.github/workflows/cd-terraform.yml` |
 | `GRAFANA_URL` (선택) | 알림 규칙을 Terraform으로 적용하지 못한다 | `.github/workflows/cd-terraform.yml` |
 | `GSC_SERVICE_ACCOUNT_JSON` (선택) | 없으면 공개 SEO 검사는 계속 실행되지만 Search Console 색인 상태와 주간 검색 성과 조회를 건너뛰고, 데일리 GA 리포트의 검색어 줄은 '연동 안 됨'으로 나간다 | `.github/workflows/report-seo.yml`, `.github/workflows/report-gsc-demand.yml`, `.github/workflows/report-ga-daily.yml` |
-| `NOTION_TOKEN` | 주간 리팩토링 점검 결과가 노션 작업 카드로 만들어지지 않는다 | `.github/workflows/audit-refactor.yml` |
+| `NOTION_TOKEN` | GitHub는 주간 리팩토링 점검 카드와 백로그 제안(자리 계산·카드 갱신)이, Vercel은 Slack 제안 버튼([만들자]·[보류]·[다신 제안 X])의 노션 카드 갱신이 동작하지 않는다 | `.github/workflows/audit-refactor.yml`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/collect-context.mjs`, `apps/web/src/modules/slack/config.ts` |
 | `OCI_CLI_FINGERPRINT` (선택) | Oracle API 인증에 실패해 VM 생성 재시도가 멈춘다 | `.github/workflows/chore-oracle-vm-retry.yml` |
 | `OCI_CLI_KEY_CONTENT` (선택) | Oracle API 인증에 실패해 VM 생성 재시도가 멈춘다 | `.github/workflows/chore-oracle-vm-retry.yml` |
 | `OCI_CLI_TENANCY` (선택) | Oracle API 인증과 컴파트먼트 조회가 실패해 VM 생성 재시도가 멈춘다 | `.github/workflows/chore-oracle-vm-retry.yml` |
@@ -93,17 +93,17 @@
 | `SENTRY_AUTH_TOKEN` | Sentry 소스맵 업로드가 조용히 실패한다. 빌드는 통과하므로 스택 트레이스가 난독화된 채 보여야 알게 된다 | `.github/workflows/cd-extension.yml`, `.github/workflows/cd-app.yml`, `apps/web/next.config.mjs`, `packages/vite-config/lib/withPageConfig.mjs` |
 | `SENTRY_TRIAGE_DAILY_LIMIT` (선택) | 없으면 Sentry 자동 분석이 하루(UTC) 3회까지만 돈다 | `.github/workflows/chore-sentry-triage.yml`, `.github/scripts/sentry/triage-guard.mjs` |
 | `SEO_SHEET_ID` (선택) | SEO·GSC 장기 이력이 Google Sheets에 쌓이지 않는다(공개 SEO 검사와 원본 아티팩트는 유지된다) | `.github/workflows/report-seo.yml` |
-| `SLACK_BOT_TOKEN` | GitHub는 머지 스레드 생성과 댓글이, Vercel은 Slack 배포 모달이 동작하지 않는다. GA 리포트는 웹훅 폴백으로 #ga-리포트 에 본문만 올라가고 AI 인사이트 댓글과 주간 채널 분리가 빠진다 | `.github/workflows/ci.yml`, `apps/web/src/modules/slack/config.ts`, `.github/workflows/report-seo.yml`, `.github/workflows/chore-sentry-triage.yml`, `.github/scripts/sentry/report-sentry-triage.mjs`, `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/scripts/ga/report-delivery.mjs`, `.github/scripts/ga/send-ga-insight.mjs` |
+| `SLACK_BOT_TOKEN` | GitHub는 머지 스레드 생성과 댓글이, Vercel은 Slack 배포 모달이 동작하지 않는다. GA 리포트는 웹훅 폴백으로 #ga-리포트 에 본문만 올라가고 AI 인사이트 댓글과 주간 채널 분리가 빠진다 | `.github/workflows/ci.yml`, `apps/web/src/modules/slack/config.ts`, `.github/workflows/report-seo.yml`, `.github/workflows/chore-sentry-triage.yml`, `.github/scripts/sentry/report-sentry-triage.mjs`, `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/scripts/ga/report-delivery.mjs`, `.github/scripts/ga/send-ga-insight.mjs`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/post-proposals.mjs` |
 | `SLACK_CHANNEL_ID` | 머지 스레드가 생기지 않고 웹훅 알림으로 폴백한다 | `.github/workflows/ci.yml` |
 | `SLACK_FEEDBACK_WEBHOOK_URL` | 피드백 Slack 알림이 오지 않는다. 없으면 API 배포가 env 작성 단계에서 멈춘다 | `apps/api/src/feedback/feedback.service.ts`, `.github/workflows/cd-api-oracle.yml` |
 | `SLACK_REPORT_CHANNEL_ID` | SEO AI 리포트를 스레드로 보내지 못하고 기존 기계 판정 알림으로 대신한다. 봇(SLACK_BOT_TOKEN)이 이 채널에 초대돼 있어야 한다 | `.github/workflows/report-seo.yml` |
 | `SLACK_REPORT_WEBHOOK_URL` | 주간 리팩토링 점검 결과, 주간 GA 이벤트 누락 점검 결과, 조치가 필요한 SEO 감사 결과가 전용 채널로 게시되지 않는다. GA 리포트는 봇(SLACK_BOT_TOKEN)으로 먼저 올리므로 이 값은 봇 게시가 실패했을 때의 폴백이며, 없으면 그날 리포트가 통째로 빠진다 | `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/workflows/audit-refactor.yml`, `.github/workflows/report-seo.yml`, `.github/workflows/chore-ga-events.yml` |
 | `SLACK_SIGNUP_WEBHOOK_URL` | 신규 가입 Slack 알림이 오지 않는다. 없으면 API 배포가 env 작성 단계에서 멈춘다 | `apps/api/src/signup/signup.service.ts`, `.github/workflows/cd-api-oracle.yml` |
-| `SLACK_WEBHOOK_URL` | 빌드, 배포, 릴리스 결과와 리포트 알림이 오지 않는다 | `.github/workflows/ci.yml`, `.github/workflows/cd-web.yml`, `.github/workflows/chore-ga-events.yml`, `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/workflows/audit-refactor.yml`, `.github/workflows/release-notify.yml`, `.github/workflows/versions.yml`, `.github/workflows/audit-env-registry.yml`, `.github/workflows/report-seo.yml`, `.github/workflows/audit-ga-cid-adoption.yml`, `.github/workflows/notify-extension-published.yml`, `.github/workflows/chore-e2e-coverage.yml`, `.github/workflows/chore-oracle-vm-retry.yml`, `.github/workflows/cd-terraform.yml` |
+| `SLACK_WEBHOOK_URL` | 빌드, 배포, 릴리스 결과와 리포트 알림이 오지 않는다 | `.github/workflows/ci.yml`, `.github/workflows/cd-web.yml`, `.github/workflows/chore-ga-events.yml`, `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/workflows/audit-refactor.yml`, `.github/workflows/release-notify.yml`, `.github/workflows/versions.yml`, `.github/workflows/audit-env-registry.yml`, `.github/workflows/report-seo.yml`, `.github/workflows/audit-ga-cid-adoption.yml`, `.github/workflows/notify-extension-published.yml`, `.github/workflows/chore-e2e-coverage.yml`, `.github/workflows/chore-oracle-vm-retry.yml`, `.github/workflows/cd-terraform.yml`, `.github/workflows/propose-backlog.yml` |
 | `STAGING_ACCESS_EMAILS` (선택) | Access 허용 정책을 만들지 못해 staging에 아무도 들어가지 못한다 | `.github/workflows/cd-terraform.yml` |
 | `STAGING_WEB_URL_WITHOUT_PROTOCOL` | 스테이징 배포에 alias 도메인이 붙지 않는다 | `.github/workflows/cd-web.yml` |
 | `SUPABASE_ACCESS_TOKEN` | 등록 현황 감사가 Supabase secrets를 조회하지 못하고 Supabase 인벤토리 문서가 갱신되지 않는다 | `.github/workflows/audit-env-registry.yml`, `.github/workflows/chore-supabase-inventory.yml` |
-| `SUPABASE_REPORT_SERVICE_ROLE_KEY` | 주간 GA 리포트에서 메모 리텐션 섹션과 시트의 리텐션 칸만 빠지고, 데일리 GA 일별 지표가 적재되지 않아 관리자 GA 그래프가 갱신되지 않는다(경고만 남고 나머지 리포트는 그대로 간다) | `.github/workflows/report-ga-weekly.yml`, `.github/scripts/ga/report-weekly-ga.mjs`, `.github/workflows/report-ga-daily.yml`, `.github/scripts/ga/report-daily-ga.mjs`, `.github/scripts/ga/ga-daily-snapshot.mjs` |
+| `SUPABASE_REPORT_SERVICE_ROLE_KEY` | 주간 GA 리포트에서 메모 리텐션 섹션과 시트의 리텐션 칸이, 백로그 제안에서 피드백 근거가 빠지고, 데일리 GA 일별 지표가 적재되지 않아 관리자 GA 그래프가 갱신되지 않는다(모두 경고만 남고 나머지는 그대로 돈다) | `.github/workflows/report-ga-weekly.yml`, `.github/scripts/ga/report-weekly-ga.mjs`, `.github/workflows/report-ga-daily.yml`, `.github/scripts/ga/report-daily-ga.mjs`, `.github/scripts/ga/ga-daily-snapshot.mjs`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/collect-context.mjs` |
 | `TF_STATE_ACCESS_KEY` (선택) | Terraform state 저장소 인증에 실패한다 | `.github/workflows/cd-terraform.yml` |
 | `TF_STATE_BUCKET` (선택) | Terraform state를 읽지 못해 plan·apply가 문법 확인만 하고 끝난다 | `.github/workflows/cd-terraform.yml` |
 | `TF_STATE_ENDPOINT` (선택) | Terraform state 저장소에 접속하지 못한다 | `.github/workflows/cd-terraform.yml` |
@@ -114,23 +114,24 @@
 | `VERCEL_TOKEN` | vercel pull, build, deploy, alias가 인증에 실패해 웹 배포가 멈추고, e2e가 웹 서버 환경 변수를 받지 못한다 | `.github/workflows/cd-web.yml`, `.github/workflows/e2e.yml`, `.github/workflows/audit-env-registry.yml`, `.github/workflows/chore-e2e-coverage.yml` |
 | `WEBHOOK_SECRET` | API 배포가 env 작성 단계에서 멈춘다. VM에 값이 없으면 API가 시작 검증에서 죽는다 | `apps/api/src/config/env.validation.ts`, `apps/api/src/webhook/webhook-secret.guard.ts`, `.github/workflows/cd-api-oracle.yml` |
 
-### Vercel 프로젝트 환경변수 (18개)
+### Vercel 프로젝트 환경변수 (19개)
 
 | 이름 | 환경 | 없으면 생기는 일 | 읽는 곳 |
 | --- | --- | --- | --- |
 | `BUILD_ENV` | production, preview | 대시보드에서 수동 재배포할 때 development로 구워져 운영에 localhost:3000이 실린다. tsup.config.ts의 가드가 빌드를 실패시켜 막는다 | `packages/env/src/config.ts`, `packages/env/tsup.config.ts`, `apps/web/next.config.mjs`, `packages/zipper/index.ts` |
 | `ENABLE_EXPERIMENTAL_COREPACK` | 전체 | corepack이 꺼져 packageManager의 pnpm 버전이 무시된다 | 코드 밖 |
-| `GITHUB_DISPATCH_TOKEN` | 전체 | Slack에서 release.yml과 versions.yml을 실행하지 못하고, Sentry AI 분석 워크플로(chore-sentry-triage.yml)를 디스패치하지 못한다 | `apps/web/src/modules/slack/config.ts` |
+| `GITHUB_DISPATCH_TOKEN` | 전체 | Slack에서 release.yml과 versions.yml을 실행하지 못하고, Sentry AI 분석 워크플로(chore-sentry-triage.yml)와 백로그 제안 워크플로(propose-backlog.yml)를 디스패치하지 못한다 | `apps/web/src/modules/slack/config.ts` |
 | `GRAFANA_OTLP_AUTHORIZATION` (선택) | 전체 | 메모 경로의 Next.js 서버 요청 span 인증이 되지 않아 Grafana Tempo에 전송되지 않는다 | `apps/web/src/modules/observability/serverTracing.ts` |
 | `GRAFANA_OTLP_ENDPOINT` (선택) | 전체 | 메모 경로의 Next.js 서버 요청 span이 Grafana Tempo에 전송되지 않는다 | `apps/web/src/modules/observability/serverTracing.ts` |
 | `NEXT_PUBLIC_CHANNEL_TALK_PLUGIN_KEY` | 전체 | 채널톡 위젯이 뜨지 않는다 | `apps/web/src/components/ChannelTalk/index.tsx` |
 | `NEXT_PUBLIC_FARO_URL` (선택) | 전체 | 메모 화면의 브라우저 지연 측정값이 Grafana Faro에 전송되지 않는다 | `apps/web/src/modules/observability/client.ts` |
+| `NOTION_TOKEN` | 전체 | GitHub는 주간 리팩토링 점검 카드와 백로그 제안(자리 계산·카드 갱신)이, Vercel은 Slack 제안 버튼([만들자]·[보류]·[다신 제안 X])의 노션 카드 갱신이 동작하지 않는다 | `.github/workflows/audit-refactor.yml`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/collect-context.mjs`, `apps/web/src/modules/slack/config.ts` |
 | `OPENAI_API_KEY` | 전체 | AI 기능 전체가 실패한다 | `apps/web/src/app/api/openai/config.ts` |
 | `SENTRY_AI_TRIAGE_ENABLED` (선택) | 전체 | 값이 \"true\"가 아니면 Sentry AI 분석 워크플로(chore-sentry-triage.yml)를 디스패치하지 않는다. 알림 릴레이는 그대로다 | `apps/web/src/modules/sentry/config.ts` |
 | `SENTRY_API_TOKEN` (선택) | 전체 | Sentry 알림에 대표 이벤트 상세(환경·릴리스·브라우저·스택·breadcrumb)가 빠지고, AI 분석이 웹훅 입력만으로 진행된다 | `apps/web/src/modules/sentry/config.ts`, `.github/workflows/chore-sentry-triage.yml`, `.github/scripts/sentry/fetch-sentry-context.mjs` |
 | `SENTRY_AUTH_TOKEN` | 전체 | Sentry 소스맵 업로드가 조용히 실패한다. 빌드는 통과하므로 스택 트레이스가 난독화된 채 보여야 알게 된다 | `.github/workflows/cd-extension.yml`, `.github/workflows/cd-app.yml`, `apps/web/next.config.mjs`, `packages/vite-config/lib/withPageConfig.mjs` |
 | `SENTRY_WEBHOOK_SECRET` | production | Sentry 웹훅의 서명을 검증하지 못해 에러 알림이 Slack으로 릴레이되지 않는다 | `apps/web/src/modules/sentry/config.ts` |
-| `SLACK_BOT_TOKEN` | 전체 | GitHub는 머지 스레드 생성과 댓글이, Vercel은 Slack 배포 모달이 동작하지 않는다. GA 리포트는 웹훅 폴백으로 #ga-리포트 에 본문만 올라가고 AI 인사이트 댓글과 주간 채널 분리가 빠진다 | `.github/workflows/ci.yml`, `apps/web/src/modules/slack/config.ts`, `.github/workflows/report-seo.yml`, `.github/workflows/chore-sentry-triage.yml`, `.github/scripts/sentry/report-sentry-triage.mjs`, `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/scripts/ga/report-delivery.mjs`, `.github/scripts/ga/send-ga-insight.mjs` |
+| `SLACK_BOT_TOKEN` | 전체 | GitHub는 머지 스레드 생성과 댓글이, Vercel은 Slack 배포 모달이 동작하지 않는다. GA 리포트는 웹훅 폴백으로 #ga-리포트 에 본문만 올라가고 AI 인사이트 댓글과 주간 채널 분리가 빠진다 | `.github/workflows/ci.yml`, `apps/web/src/modules/slack/config.ts`, `.github/workflows/report-seo.yml`, `.github/workflows/chore-sentry-triage.yml`, `.github/scripts/sentry/report-sentry-triage.mjs`, `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/scripts/ga/report-delivery.mjs`, `.github/scripts/ga/send-ga-insight.mjs`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/post-proposals.mjs` |
 | `SLACK_SENTRY_ALERT_CHANNEL` | 전체 | Sentry 알림을 보낼 채널을 몰라 릴레이가 실패한다 | `apps/web/src/modules/sentry/config.ts` |
 | `SLACK_SIGNING_SECRET` | 전체 | Slack 요청 서명을 검증하지 못해 배포 버튼과 슬래시 커맨드가 실패한다 | `apps/web/src/modules/slack/config.ts` |
 | `TYPESAFE_API_KEY` | 전체 | Jev 카테고리 판정을 건너뛰고 기존 OpenAI 추천으로 대체하고, 과거 메모 판정(POST /api/past-memo)의 jev 판정이 조용히 꺼진다 | `apps/web/src/app/api/openai/category/route.ts`, `apps/web/src/modules/pastMemo/findPastMemo.ts` |
@@ -338,10 +339,10 @@ Vercel 프로젝트 환경변수에 두고 서버에서만 읽습니다.
 
 ## 2. 웹 전용 서버 시크릿 — Vercel이 원천, 로컬은 pull
 
-웹의 서버 시크릿(`OPENAI_API_KEY`, `UPSTASH_*`, Slack·GitHub 토큰 등)은
+웹의 서버 시크릿(`OPENAI_API_KEY`, `UPSTASH_*`, `GA4_SERVICE_ACCOUNT_JSON`, Slack·GitHub 토큰 등)은
 **Vercel 프로젝트 환경변수가 유일한 원천**입니다. 로컬 파일을 따로 관리하지 않습니다. 키 목록과 용도는 위
-[전체 목록](#전체-목록)의 Vercel 표가 원천입니다. 웹은 GA를 직접 조회하지 않으므로 `GA4_*` 값을 읽지 않습니다.
-관리자 대시보드의 GA 지표는 데일리 리포트가 Supabase에 적재한 스냅샷을 읽습니다.
+[전체 목록](#전체-목록)의 Vercel 표가 원천입니다. 웹의 `GA4_PROPERTY_ID`는 비밀이 아니고 환경마다 다르지 않아
+환경변수가 아니라 코드 상수(`apps/web/src/modules/ga/config.ts`)입니다.
 
 로컬에서 실행할 때는 development 환경 값을 받아 씁니다.
 
@@ -361,6 +362,10 @@ pnpm env:pull                        # 저장소 루트에서 실행. apps/web/.
 - **development 값은 프로젝트 접근 권한이 있는 사람이 읽을 수 있습니다.** production·preview 값은 sensitive라
   pull로 받을 수 없지만, Vercel은 development 대상을 sensitive로 만들 수 없기 때문입니다. 세 환경을 같게
   두면 production 값도 development 등록본으로 읽을 수 있다는 뜻이니 접근 권한 범위를 그렇게 다루세요.
+- **`GA4_SERVICE_ACCOUNT_JSON`은** 서비스 계정 키 JSON 전문을 한 줄로 넣습니다. 같은 이름의 값이
+  GitHub Secrets에도 있지만(§5, `report-ga-daily.yml`이 읽습니다) 서로 다른 곳이라 **양쪽에 각각
+  등록해야 합니다.** 값이 없으면 실패하지 않고 `/api/admin/ga/active-users`가 `connected: false`를
+  돌려주며, 대시보드는 그래프 대신 "연결 없음"을 그립니다.
 - **e2e도 같은 방식입니다.** `e2e.yml`이 `VERCEL_TOKEN`으로 development 값을 받아
   `apps/web/.env.local`에 씁니다(토큰이 없으면 경고만 하고 넘어갑니다).
 

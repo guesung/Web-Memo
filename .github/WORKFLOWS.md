@@ -40,6 +40,7 @@ GitHub Actions는 `.github/workflows/` 아래 하위 폴더를 인식하지 않�
 | `audit-env-registry.yml` | pull_request, schedule, workflow_dispatch | 매일 07:30 KST, PR 이벤트 또는 수동 실행마다 | `env/audit-env-registry.mjs` |
 | `audit-ga-cid-adoption.yml` | schedule, workflow_dispatch | 매주 월요일 09:13 KST 또는 수동 실행마다 | 없음 (Playwright, `e2e/probes/`) |
 | `audit-refactor.yml` | schedule, workflow_dispatch | 매주 토요일 10:17 KST 또는 수동 실행마다 | `refactor/report-refactor-audit.mjs` |
+| `propose-backlog.yml` | schedule, workflow_dispatch | 매일 09:41 KST, Slack 제안 버튼([보류]·[다신 제안 X])이 자리를 비울 때 웹 서버가 디스패치하거나 수동 실행할 때마다. 업무 로그 DB의 웹 메모 백로그를 근거(피드백·GA·경쟁사) 점수로 골라 `#제안`에 빈자리(최대 5)만큼 올립니다 | `propose/collect-context.mjs` · `propose/post-proposals.mjs` |
 | `report-ga-daily.yml` | schedule, workflow_dispatch | 매일 06:23 KST 또는 수동 실행마다. `#ga-리포트`에 봇으로 게시하고 AI 인사이트를 스레드 댓글로 답니다 | `ga/report-daily-ga.mjs` · `ga/gsc-daily.mjs` (Search Console 상위 검색어) · `ga/query-ga-insight.mjs` (Claude 단계의 추가 조회) · `ga/send-ga-insight.mjs` |
 | `report-ga-weekly.yml` | schedule, workflow_dispatch | 매주 토요일 07:23 KST 또는 수동 실행마다. `#ga-주간-리포트`에 봇으로 게시하고 AI 인사이트를 스레드 댓글로 답니다(백필 제외) | `ga/report-weekly-ga.mjs` · `ga/query-ga-insight.mjs` (Claude 단계의 추가 조회) · `ga/send-ga-insight.mjs` |
 | `report-seo.yml` | schedule, workflow_dispatch | 매일 09:17 KST 또는 수동 실행마다 | `pnpm seo:check`·`seo:gsc`·`seo:sheets` · `seo/find-previous-seo-report.mjs` · `seo/build-seo-ai-context.mjs` · `seo/send-seo-ai-report.mjs` · `seo/seo-fix.mjs` · `seo/notify-seo-slack.mjs` · `shared/previous-pull-requests.mjs` |

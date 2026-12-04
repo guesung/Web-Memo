@@ -86,6 +86,29 @@ export const dispatchVersionReport = async ({
 	}
 };
 
+/**
+ * propose-backlog.yml을 실행해 비운 제안 자리를 바로 채우게 합니다.
+ *
+ * @description 워크플로가 자리를 다시 세므로 여러 번 불러도 5개를 넘지 않습니다
+ * (워크플로의 concurrency 그룹이 실행을 줄 세웁니다).
+ */
+export const dispatchProposal = async (): Promise<void> => {
+	const response = await fetch(
+		`${GITHUB_API_ORIGIN}/repos/${GITHUB_REPOSITORY}/actions/workflows/propose-backlog.yml/dispatches`,
+		{
+			method: "POST",
+			headers: buildHeaders(),
+			body: JSON.stringify({ ref: GITHUB_DEFAULT_BRANCH }),
+		},
+	);
+
+	if (!response.ok) {
+		throw new Error(
+			`propose-backlog.yml 실행 실패: ${response.status} ${await response.text()}`,
+		);
+	}
+};
+
 /** 모달의 ref 드롭다운에 채울 선택지 하나. */
 interface IFRefOption {
 	/** 사람이 읽는 라벨 (커밋 요약) */

@@ -139,3 +139,40 @@ describe("/api/slack/interactivity 버전 올려 배포 분기", () => {
 		expect(fake.calls.some((call) => call.method === "PUT")).toBe(false);
 	});
 });
+
+describe("/api/slack/interactivity 제안 버튼 분기", () => {
+	beforeEach(() => {
+		vi.stubEnv("NOTION_TOKEN", "ntn_test");
+		vi.stubEnv("GITHUB_DISPATCH_TOKEN", "test-token");
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.unstubAllEnvs();
+	});
+
+	// value가 JSON이 아닌 페이지 id라, 배포 경로로 빠지면 JSON.parse에서 터져 "배포를 시작하지 못했습니다"가 뜬다
+	it("propose_* 는 배포 경로로 빠지지 않고 200으로 ack한다", async () => {
+		const urls: string[] = [];
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (url: string) => {
+				urls.push(url);
+
+				return new Response("ok");
+			}),
+		);
+
+		const response = await post({
+			type: "block_actions",
+			response_url: RESPONSE_URL,
+			user: { id: "U_SOMEONE" },
+			message: { blocks: [] },
+			actions: [{ action_id: "propose_build", value: "page-id" }],
+		});
+
+		expect(response.status).toBe(200);
+		expect(urls.some((url) => url.includes("release.yml"))).toBe(false);
+		expect(urls).toEqual([RESPONSE_URL]);
+	});
+});

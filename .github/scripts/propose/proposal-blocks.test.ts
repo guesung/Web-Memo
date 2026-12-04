@@ -46,13 +46,14 @@ describe("buildProposalMessage", () => {
 		expect(texts).toContain("<https://www.notion.so/page-1|DB-1348>");
 	});
 
-	it("세 버튼은 action_id 가 propose_* 이고 value 는 페이지 id 다", () => {
+	it("네 버튼은 action_id 가 propose_* 이고 value 는 페이지 id 다", () => {
 		const actions = message.blocks.find((block) => block.type === "actions") as {
 			elements: Array<{ action_id: string; value: string }>;
 		};
 
 		expect(actions.elements.map((element) => element.action_id)).toEqual([
 			"propose_build",
+			"propose_build_codex",
 			"propose_snooze",
 			"propose_never",
 		]);

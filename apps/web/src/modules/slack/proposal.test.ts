@@ -101,6 +101,7 @@ const run = (actionId: string, userId = SLACK_APPROVER_USER_ID) =>
 describe("parseProposalDecision", () => {
 	it("세 버튼만 알아본다", () => {
 		expect(parseProposalDecision("propose_build")).toBe("build");
+		expect(parseProposalDecision("propose_build_codex")).toBe("buildCodex");
 		expect(parseProposalDecision("propose_snooze")).toBe("snooze");
 		expect(parseProposalDecision("propose_never")).toBe("never");
 		expect(parseProposalDecision("propose_other")).toBeNull();
@@ -144,6 +145,23 @@ describe("handleProposalAction", () => {
 			"section",
 			"context",
 		]);
+	});
+
+	it("Codex로 만들자는 에이전트만 Codex 로 적고 Mac 은 기본값을 따른다. 기본값이 자동이어도 된다", async () => {
+		const fake = installFetch({ orcaAgent: "자동" });
+
+		await run("propose_build_codex");
+
+		expect(fake.notionPatches()).toHaveLength(1);
+		expect(fake.notionPatches()[0].body).toEqual({
+			properties: {
+				"제안 상태": { select: { name: "진행 중" } },
+				"시작 단계": { select: { name: "기획" } },
+				"실행 에이전트": { select: { name: "Codex" } },
+				"실행할 Mac": { select: { name: "개인 맥(구)" } },
+				"실행 상태": { select: { name: "요청됨" } },
+			},
+		});
 	});
 
 	// 러너는 빈 에이전트를 INVALID_AGENT 로 거절한다. 서버가 「자동」을 대신 고르지도 않는다

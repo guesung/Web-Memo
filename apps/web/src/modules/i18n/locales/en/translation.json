@@ -413,9 +413,14 @@
 				"description": "Press Sign in in the panel to start with your Google or Kakao account."
 			},
 			"save": {
-				"title": "Highlight, then jot it down",
-				"description": "Drag a sentence to highlight it, then write down what comes to mind right away."
+				"title": "Write a memo while browsing",
+				"description": "Write your thoughts beside the page you're reading. Your memo saves automatically."
 			}
+		},
+		"memoLink": {
+			"cta": "View my memos",
+			"pending": "Write your first memo to view it here.",
+			"saved": "Your memo has been saved."
 		},
 		"openPanel": {
 			"cta": "Open side panel",

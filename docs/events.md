@@ -831,6 +831,15 @@
 - **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28no-auth%29/install/_components/openSidePanelCTA.tsx); [관련 테스트](../e2e/tests/web/installGuide.test.ts).
 - **한계·이력:** 확장 API 완료 대리 지표이며 편집 준비·메모 저장을 뜻하지 않음. 툴바/단축키로 연 것은 이 클릭에 포함하지 않는다. DB-1230. 도입 버전·일자 미확인.
 
+### `install_guide_memos_click`
+
+- **질문:** 새 메모의 서버 저장이 확인된 뒤 가이드에서 내 메모 목록으로 이어지는가?
+- **발생·제외:** 설치 가이드의 활성화된 ‘내 메모 보기’ 버튼을 사용자가 클릭할 때, 언어별 메모 목록 이동 직전에 전송한다. 비활성 버튼·조회/저장 상태 변화·기존 메모 최초 조회는 제외한다.
+- **속성:** 추가 속성 없음. 메모 본문·ID·URL은 전송하지 않는다.
+- **단위·중복:** 활성 클릭당 1회 시도. 자동 조회는 클릭 수에 포함하지 않는다.
+- **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28no-auth%29/install/_components/installGuideSteps.tsx); [관련 테스트](../e2e/tests/web/installGuide.test.ts).
+- **한계·이력:** 목록 도착/열람 성공을 뜻하지 않는다. DB-1346 메모 중심 3단계·저장 후 목록 CTA 추가.
+
 ### `notice_view`
 
 - **질문:** 표시 가능한 공지가 패널에 노출됐는가?

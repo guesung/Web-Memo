@@ -1,0 +1,143 @@
+name: Propose backlog
+
+# 백로그 카드를 근거(피드백·GA·경쟁사)로 골라 Slack #제안 채널에 "이거 만들까요?"를 먼저 묻습니다.
+# 설계: 개인 업무 로그 DB-1347 (결정 1~11, 1단계 설계서).
+#
+# 자리 규칙: 노션 카드 `제안 상태`가 제안됨·진행 중인 카드가 5개를 넘지 않게, 빈자리만큼만 제안합니다.
+# 하루 1회 정기 점검 외에, Slack [보류]·[다신 제안 X] 버튼이 자리를 비우면 웹 서버
+# (apps/web/src/modules/slack/proposal.ts)가 이 워크플로를 바로 실행합니다.
+#
+# 흐름: ① collect — 자리 정리·계산, 후보 카드·근거를 파일로 모읍니다(빈자리나 후보가 없으면 여기서 끝).
+#       ② match — Claude 가 카드마다 해당하는 피드백·GA 이벤트·경쟁사를 고릅니다(읽기 전용).
+#       ③ post — 스크립트가 점수를 다시 세고 Slack 게시·노션 갱신을 합니다.
+#
+# 매칭은 Claude Code 구독(CLAUDE_CODE_OAUTH_TOKEN)으로 돌립니다. report-ga-weekly.yml 과 같은 이유로
+# base-action 을 씁니다 — GitHub 에 아무것도 쓰지 않아 App 토큰이 필요 없습니다.
+#
+# 수동 실행의 dry_run 은 노션·Slack 에 쓰지 않고 정리할 자리와 보낼 메시지만 로그에 찍습니다.
+on:
+  schedule:
+    # 매일 00:41 UTC (KST 09:41). 정시를 피해 스케줄 몰림을 줄입니다.
+    - cron: "41 0 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "노션·Slack 에 쓰지 않고 제안할 목록만 로그로 확인합니다"
+        type: boolean
+        default: false
+
+# 버튼 여러 개가 거의 동시에 이 워크플로를 불러도 차례로 돕니다. 각 실행이 자리를 다시 세므로
+# 줄을 세우기만 하면 5개를 넘지 않습니다. 대기 중인 실행을 취소하지 않습니다.
+concurrency:
+  group: propose-backlog
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  propose:
+    name: 백로그 제안
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env:
+      DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+      PROPOSE_CONTEXT_PATH: artifacts/propose/context.json
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: ".nvmrc"
+
+      # 스크립트는 의존성이 없습니다(fetch + node 내장). pnpm install 을 건너뜁니다.
+      # dry_run 에서도 노션 토큰을 넘깁니다 — 읽기는 해야 자리와 후보를 셀 수 있습니다. 쓰기는 DRY_RUN 이 막습니다.
+      - name: Collect candidates
+        id: collect
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          SUPABASE_REPORT_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_REPORT_SERVICE_ROLE_KEY }}
+          GA4_SERVICE_ACCOUNT_JSON: ${{ secrets.GA4_SERVICE_ACCOUNT_JSON }}
+          # 속성 ID는 비밀이 아닙니다(report-ga-weekly.yml 과 같은 값).
+          GA4_PROPERTY_ID: "471860782"
+        run: node .github/scripts/propose/collect-context.mjs
+
+      # Claude 에게는 Read·Grep·Glob 만 줍니다. 노션·Slack 쓰기는 다음 단계 스크립트가 결정적으로 맡습니다.
+      - name: Match evidence
+        id: match
+        if: ${{ steps.collect.outputs.free_slots != '0' && steps.collect.outputs.candidate_count != '0' }}
+        timeout-minutes: 20
+        uses: anthropics/claude-code-action/base-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Web Memo(크롬 메모 확장) 백로그 카드마다, 그 카드를 만들어야 할 근거를 골라 주세요.
+
+            입력: artifacts/propose/context.json
+            - candidates: 후보 카드(pageId·cardId·title·text). text 는 카드 본문 앞부분입니다.
+            - feedback: 사용자 피드백(id·source·date·text). source=uninstall 은 확장을 지운 사람이 남긴 말입니다.
+            - usageRows: GA 이벤트별 최근 4주 사용자 수(eventName·users).
+            - competitorKeys: 비교 페이지에 있는 경쟁 제품 키.
+
+            함께 읽을 문서:
+            - docs/project-identity.md — 특히 「하지 않을 것」 섹션
+            - apps/web/src/app/[lng]/(no-auth)/compare/chrome-memo-extensions/_constants/comparison.ts
+              — 경쟁 제품별로 어떤 기능(기준)을 지원하는지 적혀 있습니다.
+
+            카드마다 고를 것:
+            - feedbackIds: 그 카드가 해결하는 불만·요청을 직접 말한 피드백 id. 주제가 같을 때만 넣고, 막연히 비슷한 것은 넣지 마세요.
+            - gaEvents: 그 카드가 바꾸는 화면·기능의 GA 이벤트 이름(usageRows 에 있는 이름만).
+            - competitors: comparison.ts 기준으로 그 카드의 기능을 이미 지원하는 경쟁 제품 키(competitorKeys 에 있는 것만).
+            - summary: 사용자 입장의 문제를 한 줄로(카드 제목을 반복하지 말 것).
+            - size: 작음·중간·큼 중 하나, scope: 영향 범위를 짧게(예: "웹·확장 UI", "API·DB").
+            - identityConflict: 「하지 않을 것」에 걸리면 true, excludeReason 에 이유.
+            - alreadyDone: 카드 본문이나 코드로 이미 구현된 것이 분명하면 true, excludeReason 에 근거(file:line).
+              확신이 없으면 false 로 두세요. 코드는 필요한 만큼만 Grep 으로 확인합니다.
+
+            규칙:
+            - 근거가 하나도 없고 제외 사유도 없는 카드는 matches 에서 빼도 됩니다.
+            - 입력에 없는 id·이벤트·키를 지어내지 마세요. 지어낸 값은 다음 단계에서 버려집니다.
+            - 파일을 수정하지 마세요. 결과는 지정된 JSON 스키마로만 냅니다.
+          claude_args: |
+            --model claude-sonnet-5
+            --max-turns 60
+            --permission-mode default
+            --allowedTools Read,Grep,Glob
+            --json-schema '{"type":"object","additionalProperties":false,"properties":{"matches":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"pageId":{"type":"string"},"summary":{"type":"string"},"size":{"type":"string","enum":["작음","중간","큼"]},"scope":{"type":"string"},"feedbackIds":{"type":"array","items":{"type":"integer"}},"gaEvents":{"type":"array","items":{"type":"string"}},"competitors":{"type":"array","items":{"type":"string"}},"identityConflict":{"type":"boolean"},"alreadyDone":{"type":"boolean"},"excludeReason":{"type":"string"}},"required":["pageId","summary","size","scope","feedbackIds","gaEvents","competitors","identityConflict","alreadyDone","excludeReason"]}}},"required":["matches"]}'
+
+      - name: Post proposals
+        if: ${{ steps.match.outcome == 'success' }}
+        env:
+          MATCH_RESULT: ${{ steps.match.outputs.structured_output }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          # #제안 (웹 메모 Slack). 채널 ID는 비밀이 아니라 상수로 둡니다(report-ga-weekly.yml 과 같은 이유).
+          # 봇(web_memo_ci)이 이 채널에 초대돼 있어야 합니다.
+          SLACK_CHANNEL_ID: "C0CQA5E84AC"
+        run: node .github/scripts/propose/post-proposals.mjs
+
+      # 무엇을 보고 골랐는지 되짚을 수 있게 입력을 남깁니다.
+      - name: Upload context
+        if: ${{ !cancelled() && steps.collect.outputs.candidate_count != '0' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: propose-context-${{ github.run_id }}
+          path: artifacts/propose/context.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # 매일 도는 무인 잡이라 실패가 "제안할 게 없는 날"과 구분되지 않습니다. 실패는 CI 채널로 알립니다.
+      - name: Notify failure
+        if: ${{ failure() }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then
+            echo "::warning::SLACK_WEBHOOK_URL 이 없어 실패 알림을 건너뜁니다"
+            exit 0
+          fi
+          curl --silent --show-error --fail-with-body \
+            --header "content-type: application/json" \
+            --data "{\"text\":\"❌ 백로그 제안 실패 — <$RUN_URL|실행 로그 보기>\"}" \
+            "$SLACK_WEBHOOK_URL"

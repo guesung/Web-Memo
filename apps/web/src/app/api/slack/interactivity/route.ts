@@ -11,8 +11,10 @@ import {
 	fetchVersionForBump,
 	GITHUB_REPOSITORY,
 	handleBumpDeploy,
+	handleProposalAction,
 	notifySlackSafely,
 	openSlackModal,
+	PROPOSAL_ACTION_ID_PREFIX,
 	parseBumpSelection,
 	readVerifiedSlackForm,
 	rejectVersionInput,
@@ -479,6 +481,22 @@ export async function POST(request: NextRequest) {
 		}
 
 		const action = payload.actions?.[0];
+
+		// 백로그 제안 버튼([만들자]·[보류]·[다신 제안 X]). value가 노션 페이지 id(JSON 아님)라
+		// 아래 배포 경로의 JSON.parse에 닿기 전에 가릅니다. 노션 갱신은 3초를 넘길 수 있어 응답 뒤로 넘깁니다.
+		if (String(action?.action_id).startsWith(PROPOSAL_ACTION_ID_PREFIX)) {
+			await runAfterResponse(() =>
+				handleProposalAction({
+					actionId: action.action_id,
+					pageId: String(action.value ?? ""),
+					userId: payload.user?.id ?? "",
+					responseUrl: payload.response_url,
+					messageBlocks: payload.message?.blocks ?? [],
+				}),
+			);
+
+			return new NextResponse(null, { status: 200 });
+		}
 
 		// "버전 올려 배포" 메뉴. static_select라 value가 action이 아니라 selected_option에 있고,
 		// 아래 "그 밖의 action_id는 즉시 배포" 경로로 빠지면 버전을 올리지 않고 배포해 버리므로 먼저 가릅니다.

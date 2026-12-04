@@ -9,6 +9,7 @@ import {
 	generateRandomPastelColor,
 	getCursorPosition,
 } from "@web-memo/shared/utils";
+import type { TCategorySelectTrigger } from "@web-memo/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 
@@ -177,9 +178,12 @@ export default function useMemoCategory({
 		openCategoryPopup("button");
 	};
 
-	const handleCategorySelect = (category: CategoryRow) => {
+	const handleCategorySelect = (
+		category: CategoryRow,
+		trigger?: TCategorySelectTrigger,
+	) => {
 		if (categoryPopupOpenSource === "button") {
-			selectCategoryFromButton(category);
+			selectCategoryFromButton(category, trigger);
 			return;
 		}
 
@@ -194,19 +198,22 @@ export default function useMemoCategory({
 			);
 		}
 
-		onCategoryChange(category.id, "hash");
+		onCategoryChange(category.id, trigger ?? "hash");
 		restoreFocus();
 	};
 
 	/**
 	 * 버튼 경로의 선택. 본문은 건드리지 않고, 포커스는 새로 그려질 배지 본문으로 보낸다.
 	 */
-	const selectCategoryFromButton = (category: CategoryRow) => {
+	const selectCategoryFromButton = (
+		category: CategoryRow,
+		trigger?: TCategorySelectTrigger,
+	) => {
 		setCategoryPopupOpenSource(null);
 
 		const isCurrentCategory = getValues("categoryId") === category.id;
 		if (!isCurrentCategory) {
-			onCategoryChange(category.id, "button");
+			onCategoryChange(category.id, trigger ?? "button");
 		}
 
 		// 칩에서 골랐다면 칩은 사라지고 배지가 새로 그려지므로, 렌더가 끝난 뒤에 포커스한다.

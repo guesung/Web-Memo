@@ -549,7 +549,8 @@
 			"empty": "아직 카테고리가 없어요",
 			"emptyHint": "이름을 입력하면 바로 만들 수 있어요",
 			"createNamed": "'{{name}}' 만들기",
-			"remove": "카테고리 해제"
+			"remove": "카테고리 해제",
+			"shortcut": "단축키 {{key}}"
 		},
 		"tooltip": {
 			"wishAdd": "위시리스트에 추가",

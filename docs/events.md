@@ -228,10 +228,10 @@
 
 - **질문:** 카테고리 변경과 입력 경로가 사용되는가?
 - **발생·제외:** 공용 patch 성공 뒤 category_id 키가 있으면 발생(source 전달 가능). upsert 수정은 변경값만 전달. 웹 일괄 MemoOption은 mutation 호출 전에 params 없이 별도 기록한다.
-- **속성:** params 자체 선택; 존재하면 필수 `action: "set"|"clear"`, 선택 `source: "button"|"hash"|"ai"`(TCategoryChangeSource). 공용 해석은 category_id=null일 때 clear.
+- **속성:** params 자체 선택; 존재하면 필수 `action: "set"|"clear"`, 선택 `source: "button"|"hash"|"ai"|"shortcut"`(TCategoryChangeSource; shortcut은 카테고리 팝업의 Alt/Option+숫자 선택). 공용 해석은 category_id=null일 때 clear.
 - **단위·중복:** 공용 변경 해석당 1회 또는 웹 일괄 조작당 1회. 일괄 경로는 메모 수만큼 발화하지 않음.
 - **근거·테스트:** [memoUpdateEvents.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.ts) · [useMemoPatchMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts) · [MemoOption.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoCardFooter/MemoOption.tsx); 테스트: [memoUpdateEvents.test.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.test.ts).
-- **한계·이력:** params 없는 행을 경로/성공으로 추정하지 않는다. 모든 행이 서버 성공 뒤 발생하는 이벤트가 아니다. DB-1158. 운영 도입 버전·일자 미확인.
+- **한계·이력:** params 없는 행을 경로/성공으로 추정하지 않는다. 모든 행이 서버 성공 뒤 발생하는 이벤트가 아니다. DB-1158. source `shortcut` 추가: DB-1353. 운영 도입 버전·일자 미확인.
 
 ### `memo_undo`
 

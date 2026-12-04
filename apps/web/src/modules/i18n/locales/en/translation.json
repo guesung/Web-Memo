@@ -554,7 +554,8 @@
 			"empty": "No categories yet",
 			"emptyHint": "Type a name to create one",
 			"createNamed": "Create '{{name}}'",
-			"remove": "Remove category"
+			"remove": "Remove category",
+			"shortcut": "Shortcut {{key}}"
 		},
 		"tooltip": {
 			"wishAdd": "Add to wishlist",

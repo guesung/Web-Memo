@@ -605,6 +605,16 @@
 	"past_memo_dismiss": {
 		"message": "Dismiss"
 	},
+	"category_shortcut_hint": {
+		"message": "Shortcut $KEY$",
+		"description": "Number shortcut hint for a popup item (screen readers)",
+		"placeholders": {
+			"key": {
+				"content": "$1",
+				"example": "Option 2"
+			}
+		}
+	},
 	"category_create_named": {
 		"message": "Create \"$NAME$\"",
 		"description": "Create a new category from the search text in the popup",

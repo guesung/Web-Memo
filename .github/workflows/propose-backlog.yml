@@ -39,7 +39,7 @@ jobs:
   propose:
     name: 백로그 제안
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
       PROPOSE_CONTEXT_PATH: artifacts/propose/context.json
@@ -63,10 +63,12 @@ jobs:
         run: node .github/scripts/propose/collect-context.mjs
 
       # Claude 에게는 Read·Grep·Glob 만 줍니다. 노션·Slack 쓰기는 다음 단계 스크립트가 결정적으로 맡습니다.
+      # 턴 상한은 후보 수에 맞춥니다. 후보 63장에서 "이미 구현됨" 확인에 Grep 을 많이 써 60턴을 넘겼습니다(첫 실제 실행).
+      # 상한을 넘기면 결과가 있어도 단계가 실패로 끝나 제안이 하나도 나가지 않습니다. 60턴에 약 10분이 걸려 단계 제한을 45분으로 둡니다.
       - name: Match evidence
         id: match
         if: ${{ steps.collect.outputs.free_slots != '0' && steps.collect.outputs.candidate_count != '0' }}
-        timeout-minutes: 20
+        timeout-minutes: 45
         uses: anthropics/claude-code-action/base-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -100,7 +102,7 @@ jobs:
             - 파일을 수정하지 마세요. 결과는 지정된 JSON 스키마로만 냅니다.
           claude_args: |
             --model claude-sonnet-5
-            --max-turns 60
+            --max-turns 150
             --permission-mode default
             --allowedTools Read,Grep,Glob
             --json-schema '{"type":"object","additionalProperties":false,"properties":{"matches":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"pageId":{"type":"string"},"summary":{"type":"string"},"size":{"type":"string","enum":["작음","중간","큼"]},"scope":{"type":"string"},"feedbackIds":{"type":"array","items":{"type":"integer"}},"gaEvents":{"type":"array","items":{"type":"string"}},"competitors":{"type":"array","items":{"type":"string"}},"identityConflict":{"type":"boolean"},"alreadyDone":{"type":"boolean"},"excludeReason":{"type":"string"}},"required":["pageId","summary","size","scope","feedbackIds","gaEvents","competitors","identityConflict","alreadyDone","excludeReason"]}}},"required":["matches"]}'

@@ -837,6 +837,15 @@
 			}
 		}
 	},
+	"migration_running_one": {
+		"message": "Moving $count$ memo to your account",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "10"
+			}
+		}
+	},
 	"migration_done": {
 		"message": "Moved $count$ memos to your account",
 		"placeholders": {
@@ -846,8 +855,26 @@
 			}
 		}
 	},
+	"migration_done_one": {
+		"message": "Moved $count$ memo to your account",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "10"
+			}
+		}
+	},
 	"migration_partial": {
 		"message": "Couldn't move $count$ memos. Try again to continue where it left off",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "10"
+			}
+		}
+	},
+	"migration_partial_one": {
+		"message": "Couldn't move $count$ memo. Try again to continue where it left off",
 		"placeholders": {
 			"count": {
 				"content": "$1",

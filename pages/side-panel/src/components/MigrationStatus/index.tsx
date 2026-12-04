@@ -92,15 +92,19 @@ const StatusIcon = ({ phase }: { phase: TMigrationStatus["phase"] }) => {
 	);
 };
 
+// chrome.i18n에는 복수형 규칙이 없어 1개일 때만 `_one` 키로 단수형 문구를 고른다.
+const getCountMessage = (key: string, count: number) =>
+	I18n.get(count === 1 ? `${key}_one` : key, String(count));
+
 const getMessage = (status: Exclude<TMigrationStatus, { phase: "idle" }>) => {
 	switch (status.phase) {
 		case "running":
-			return I18n.get("migration_running", String(status.memoCount));
+			return getCountMessage("migration_running", status.memoCount);
 		case "done":
-			return I18n.get("migration_done", String(status.migratedMemoCount));
+			return getCountMessage("migration_done", status.migratedMemoCount);
 		case "partial":
 			return status.failedMemoCount > 0
-				? I18n.get("migration_partial", String(status.failedMemoCount))
+				? getCountMessage("migration_partial", status.failedMemoCount)
 				: I18n.get("migration_partial_generic");
 	}
 };

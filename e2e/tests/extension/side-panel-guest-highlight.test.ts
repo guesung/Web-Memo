@@ -2,6 +2,9 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/extension";
 import { findSidePanelPage, openSidePanel } from "../lib";
 
+// 비로그인 전제다. 기본값(true)이면 setup 인증 쿠키가 복사돼 확장이 로그인 상태로 뜬다.
+test.use({ reuseWebAuth: false });
+
 const URL = "https://example.com/guest-highlight";
 const TEST_TEXT = "First selectable passage and second selectable passage.";
 const QUOTE = TEST_TEXT.slice(0, 24);

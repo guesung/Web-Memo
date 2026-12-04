@@ -1,6 +1,11 @@
+import {
+	analytics,
+	type TPaywallGate,
+} from "@web-memo/shared/modules/analytics";
 import { I18n, Tab } from "@web-memo/shared/utils/extension";
 import { Alert, AlertDescription, AlertTitle, Button } from "@web-memo/ui";
 import { SparklesIcon } from "lucide-react";
+import { useEffect } from "react";
 import { useSidePanelSubscription } from "../hooks";
 import type { IFAiLock } from "../utils/aiLock";
 import { formatMonthDay } from "../utils/formatMonthDay";
@@ -18,6 +23,22 @@ export default function AiLockedState({ lock }: { lock: IFAiLock }) {
 		I18n.getMessageLocale(),
 	);
 	const canSubscribe = lock.reason !== "exhausted";
+	const gate = lock.reason === "exhausted" ? null : PAYWALL_GATES[lock.reason];
+
+	useEffect(() => {
+		if (!gate) return;
+		analytics.trackEvent({ name: "paywall_shown", params: { gate } });
+	}, [gate]);
+
+	const openSubscribe = () => {
+		if (gate) {
+			analytics.trackEvent({
+				name: "subscribe_cta_clicked",
+				params: { gate },
+			});
+		}
+		void Tab.create({ url: getSettingUrl() });
+	};
 
 	return (
 		<Alert data-testid="ai-locked-state" data-reason={lock.reason}>
@@ -36,11 +57,7 @@ export default function AiLockedState({ lock }: { lock: IFAiLock }) {
 				)}
 				{canSubscribe && <p>{I18n.get("ai_lock_subscribe_pitch")}</p>}
 				{canSubscribe && (
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={() => void Tab.create({ url: getSettingUrl() })}
-					>
+					<Button variant="outline" size="sm" onClick={openSubscribe}>
 						{I18n.get("billing_subscribe")}
 					</Button>
 				)}
@@ -54,3 +71,8 @@ const TITLE_KEYS = {
 	paymentRequired: "ai_lock_payment_title",
 	exhausted: "ai_lock_exhausted_title",
 } as const;
+
+const PAYWALL_GATES = {
+	trialExhausted: "ai_trial_exhausted",
+	paymentRequired: "ai_payment_required",
+} as const satisfies Record<string, TPaywallGate>;

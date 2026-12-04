@@ -1,6 +1,8 @@
+import { analytics } from "@web-memo/shared/modules/analytics";
 import { I18n, Tab } from "@web-memo/shared/utils/extension";
 import { Alert, AlertDescription, Button } from "@web-memo/ui";
 import { ExternalLinkIcon, InfoIcon } from "lucide-react";
+import { useEffect } from "react";
 import { getSettingUrl, getTrashUrl } from "../../../../../utils/Url";
 
 /**
@@ -10,6 +12,21 @@ import { getSettingUrl, getTrashUrl } from "../../../../../utils/Url";
  * 사용처: MemoForm/index.tsx
  */
 export default function MemoLimitNotice({ limit }: { limit: number }) {
+	useEffect(() => {
+		analytics.trackEvent({
+			name: "paywall_shown",
+			params: { gate: "memo_limit" },
+		});
+	}, []);
+
+	const openSubscribe = () => {
+		analytics.trackEvent({
+			name: "subscribe_cta_clicked",
+			params: { gate: "memo_limit" },
+		});
+		void Tab.create({ url: getSettingUrl() });
+	};
+
 	return (
 		<Alert
 			data-testid="memo-limit-notice"
@@ -23,7 +40,7 @@ export default function MemoLimitNotice({ limit }: { limit: number }) {
 						type="button"
 						variant="outline"
 						size="sm"
-						onClick={() => void Tab.create({ url: getSettingUrl() })}
+						onClick={openSubscribe}
 					>
 						{I18n.get("billing_subscribe")}
 						<ExternalLinkIcon className="size-3" aria-hidden="true" />

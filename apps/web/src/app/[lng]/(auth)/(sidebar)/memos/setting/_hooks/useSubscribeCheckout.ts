@@ -5,6 +5,7 @@ import {
 	billingQueryKey,
 	requestBilling,
 } from "@web-memo/shared/hooks/billing";
+import { analytics } from "@web-memo/shared/modules/analytics";
 import { useState } from "react";
 
 import {
@@ -52,6 +53,10 @@ export default function useSubscribeCheckout(lng: Language) {
 				},
 			});
 			const tossPayments = await loadTossPayments(session.clientKey);
+			analytics.trackEvent({
+				name: "checkout_started",
+				params: { entry: "setting" },
+			});
 			await tossPayments
 				.payment({ customerKey: session.customerKey })
 				.requestBillingAuth({

@@ -3,6 +3,10 @@ import { useMemoUpsertMutation } from "./useMemoMutation";
 
 const mocks = vi.hoisted(() => ({
 	mutationFn: undefined as ((input: never) => Promise<unknown>) | undefined,
+	onError: undefined as
+		| ((error: unknown, variables: never) => void)
+		| undefined,
+	notifyIfMemoLimit: vi.fn(),
 	getMemoByUrl: vi.fn(),
 	insertMemo: vi.fn(),
 	updateMemo: vi.fn(),
@@ -11,8 +15,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@tanstack/react-query", () => ({
 	useMutation: (options: {
 		mutationFn: (input: never) => Promise<unknown>;
+		onError?: (error: unknown, variables: never) => void;
 	}) => {
 		mocks.mutationFn = options.mutationFn;
+		mocks.onError = options.onError;
 		return {};
 	},
 	useQueryClient: () => ({ invalidateQueries: vi.fn() }),
@@ -22,6 +28,9 @@ vi.mock("@/lib/analytics/appAnalytics", () => ({
 }));
 vi.mock("@/lib/analytics/analyticsCore", () => ({
 	buildMemoWriteFields: vi.fn(),
+}));
+vi.mock("@/lib/memoLimitNotice", () => ({
+	notifyIfMemoLimit: mocks.notifyIfMemoLimit,
 }));
 vi.mock("@/lib/supabase/client", () => ({
 	memoService: mocks,
@@ -92,4 +101,16 @@ it("명시적으로 별도 저장을 선택하면 기존 후보와 분리해 생
 		createSeparate: true,
 	} as never);
 	expect(mocks.insertMemo).toHaveBeenCalled();
+});
+
+it("클라우드 저장 한도 거절은 오류를 던져 호출부가 로컬 입력을 지우지 않게 하고 안내를 띄운다", async () => {
+	const limitError = { code: "PT402", message: "MEMO_LIMIT" };
+	mocks.insertMemo.mockResolvedValue({ data: null, error: limitError });
+
+	await expect(
+		mocks.mutationFn?.({ url: "https://example.com", memo: "edit" } as never),
+	).rejects.toBe(limitError);
+
+	mocks.onError?.(limitError, { url: "https://example.com" } as never);
+	expect(mocks.notifyIfMemoLimit).toHaveBeenCalledWith(limitError);
 });

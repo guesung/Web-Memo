@@ -4,6 +4,7 @@ import type { MemoRow, MemoTable } from "@web-memo/shared/types";
 import { getPageKey } from "@web-memo/shared/utils/url";
 import { buildMemoWriteFields } from "@/lib/analytics/analyticsCore";
 import { trackAppEvent } from "@/lib/analytics/appAnalytics";
+import { notifyIfMemoLimit } from "@/lib/memoLimitNotice";
 import { memoService, supabase } from "@/lib/supabase/client";
 
 /** 페이지 후보 중 명시적으로 선택된 메모 또는 유일한 메모를 반환한다. */
@@ -108,8 +109,10 @@ export function useMemoUpsertMutation() {
 				void trackAppEvent({ name: "memo_first_write" });
 			}
 		},
-		onError: (_error, variables) =>
-			invalidateMemoPage(queryClient, variables.url),
+		onError: (error, variables) => {
+			invalidateMemoPage(queryClient, variables.url);
+			notifyIfMemoLimit(error);
+		},
 	});
 }
 
@@ -183,6 +186,7 @@ export function useMemoWishToggleMutation() {
 			invalidateMemoPage(queryClient, variables.url);
 			trackStatusToggle("wish", data.enabled);
 		},
+		onError: notifyIfMemoLimit,
 	});
 }
 
@@ -197,6 +201,7 @@ export function useMemoReadingToggleMutation() {
 			invalidateMemoPage(queryClient, variables.url);
 			trackStatusToggle("reading", data.enabled);
 		},
+		onError: notifyIfMemoLimit,
 	});
 }
 
@@ -211,5 +216,6 @@ export function useMemoStarToggleMutation() {
 			invalidateMemoPage(queryClient, variables.url);
 			trackStatusToggle("star", data.enabled);
 		},
+		onError: notifyIfMemoLimit,
 	});
 }

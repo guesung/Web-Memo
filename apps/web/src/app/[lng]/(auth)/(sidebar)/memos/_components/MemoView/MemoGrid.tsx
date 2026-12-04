@@ -36,6 +36,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useMemoSaveErrorToast } from "../../_hooks";
 import {
 	useDragSelection,
 	useMemoSelection,
@@ -99,8 +100,9 @@ export default function MemoGrid({
 	const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
 	const queryClient = useQueryClient();
+	const notifyMemoSaveError = useMemoSaveErrorToast(lng);
 	const { mutate: mutateDeleteMemo } = useDeleteMemosMutation();
-	const { mutate: mutateUpsertMemo } = useMemosUpsertMutation();
+	const { mutateAsync: upsertMemos } = useMemosUpsertMutation();
 	const { showImpression, showActionItem, truncateMemoContent } =
 		useMemoSettings();
 
@@ -136,7 +138,8 @@ export default function MemoGrid({
 		mutateDeleteMemo(selectedMemos.map((memo) => memo.id));
 
 		const handleToastActionClick = () => {
-			mutateUpsertMemo(selectedMemos);
+			// 되살리기도 보유 수에 들어가므로 한도에 걸려 거절될 수 있다
+			upsertMemos(selectedMemos).catch(notifyMemoSaveError);
 			queryClient.invalidateQueries({ queryKey: QUERY_KEY.memos() });
 		};
 
@@ -158,7 +161,8 @@ export default function MemoGrid({
 	}, [
 		selectedMemos,
 		mutateDeleteMemo,
-		mutateUpsertMemo,
+		upsertMemos,
+		notifyMemoSaveError,
 		queryClient,
 		t,
 		closeMemoOption,

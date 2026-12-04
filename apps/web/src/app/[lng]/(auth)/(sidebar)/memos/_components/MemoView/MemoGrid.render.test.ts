@@ -24,7 +24,7 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 vi.mock("@web-memo/shared/hooks", () => ({
 	useDeleteMemosMutation: () => ({ mutate: vi.fn() }),
-	useMemosUpsertMutation: () => ({ mutate: vi.fn() }),
+	useMemosUpsertMutation: () => ({ mutate: vi.fn(), mutateAsync: vi.fn() }),
 	useKeyboardBind: vi.fn(),
 }));
 vi.mock("@web-memo/shared/modules/search-params", () => ({

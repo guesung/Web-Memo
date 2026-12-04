@@ -639,6 +639,12 @@
 			},
 			"toSettings": "설정으로",
 			"retry": "설정에서 다시 시도"
+		},
+		"memoLimit": {
+			"title": "무료 메모 {{limit}}개를 모두 채웠어요",
+			"description": "휴지통을 비우거나 구독해 주세요",
+			"action": "구독 알아보기",
+			"failed": "메모를 저장하지 못했어요. 잠시 후 다시 시도해 주세요"
 		}
 	},
 	"guide": {

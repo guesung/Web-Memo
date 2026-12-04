@@ -644,6 +644,12 @@
 			},
 			"toSettings": "Go to settings",
 			"retry": "Try again in settings"
+		},
+		"memoLimit": {
+			"title": "You've used all {{limit}} free memos",
+			"description": "Empty the trash or subscribe",
+			"action": "See subscription",
+			"failed": "Couldn't save the memo. Please try again in a moment."
 		}
 	},
 	"guide": {

@@ -19,6 +19,7 @@ import {
 } from "./_hooks";
 import MemoGrid from "./MemoGrid";
 import { MemoListSkeleton } from "./MemoListSkeleton";
+import MemoSortSelect from "./MemoSortSelect";
 import MemoViewFrame from "./MemoViewFrame";
 import { cancelMemoReflow, captureMemoReflow } from "./memoReflow";
 import PlanMemoView from "./PlanMemoView";
@@ -130,6 +131,7 @@ const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
 						/>
 					</Suspense>
 				}
+				sortSelect={<MemoSortSelect lng={lng} />}
 				isViewToggleVisible
 			>
 				{({ highlightsByUrl, sourcesByMemo }) => {

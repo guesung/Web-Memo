@@ -418,3 +418,78 @@ test.describe("날짜별 메모 그리드 페이지 연결 (Mocked)", () => {
 		await expect(page.getByTestId("memo-list-item")).toHaveCount(PAGE_SIZE);
 	});
 });
+
+test.describe("메모 정렬 선택 (Mocked)", () => {
+	let store: MockSupabaseStore;
+	test.beforeEach(async ({ page }) => {
+		resetMockIds();
+		store = new MockSupabaseStore();
+		const updatedAt = new Date(2026, 0, 20, 12, 0).toISOString();
+
+		// 작성일은 서로 다른 날이지만 수정일은 같은 날이다.
+		for (let day = 1; day <= 3; day++) {
+			store.addMemo(
+				createMockMemo({
+					title: `정렬 메모 ${day}`,
+					created_at: new Date(2026, 0, day, 12, 0).toISOString(),
+					updated_at: updatedAt,
+				}),
+			);
+		}
+
+		await setupSupabaseMocks(page, store);
+	});
+
+	test("정렬을 고르면 URL의 sort만 바뀌고 보기는 유지된다.", async ({
+		page,
+	}) => {
+		await gotoSafely({
+			page,
+			url: `${LANGUAGE}${PATHS.memos}?view=list`,
+			regexp: /\/memos\?view=list/,
+		});
+		const sortSelect = page.getByRole("combobox", { name: "Sort by" });
+		await expect(sortSelect).toHaveText("Date created");
+
+		await sortSelect.click();
+		await page.getByRole("option", { name: "Last modified" }).click();
+
+		await expect(page).toHaveURL(/sort=updated_at/);
+		await expect(page).toHaveURL(/view=list/);
+		await expect(sortSelect).toHaveText("Last modified");
+	});
+
+	test("?sort=created_at로 열고 새로고침해도 정렬이 유지된다.", async ({
+		page,
+	}) => {
+		await gotoSafely({
+			page,
+			url: `${LANGUAGE}${PATHS.memos}?sort=created_at`,
+			regexp: /\/memos\?sort=created_at/,
+		});
+		const sortSelect = page.getByRole("combobox", { name: "Sort by" });
+		await expect(sortSelect).toHaveText("Date created");
+
+		await page.reload();
+
+		await expect(page).toHaveURL(/sort=created_at/);
+		await expect(sortSelect).toHaveText("Date created");
+		await expect(page.getByTestId("memo-title").first()).toHaveText(
+			"정렬 메모 3",
+		);
+	});
+
+	test("날짜별 보기를 수정순으로 보면 같은 날짜 묶음 헤더가 중복되지 않는다.", async ({
+		page,
+	}) => {
+		await gotoSafely({
+			page,
+			url: `${LANGUAGE}${PATHS.memos}?view=list&sort=updated_at`,
+			regexp: /\/memos\?view=list&sort=updated_at/,
+		});
+
+		await expect(page.getByTestId("memo-list-item")).toHaveCount(3);
+		await expect(page.getByTestId("memo-date-group")).toHaveCount(1);
+		await expect(page.getByTestId("memo-date-label")).toHaveCount(1);
+	});
+});

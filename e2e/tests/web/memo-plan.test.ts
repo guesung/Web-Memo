@@ -55,17 +55,13 @@ test.describe("읽을 계획 탭 (Mocked)", () => {
 			url: `${LANGUAGE}${PATHS.memos}`,
 			regexp: new RegExp(PATHS.memos),
 		});
-		await expect(
-			page.getByRole("button", { name: "By date" }),
-		).toBeVisible();
+		await expect(page.getByRole("button", { name: "By date" })).toBeVisible();
 
 		await page.getByRole("link", { name: "Reading plan", exact: true }).click();
 
 		await expect(page).toHaveURL(new RegExp(`${PATHS.memosPlan}$`));
 		await expect(page.getByTestId("plan-list")).toBeVisible();
-		await expect(
-			page.getByRole("button", { name: "By date" }),
-		).toHaveCount(0);
+		await expect(page.getByRole("button", { name: "By date" })).toHaveCount(0);
 	});
 
 	test("지난 계획·오늘·다가오는 날로 나누고, 지난 계획은 접힌 채 시작한다.", async ({

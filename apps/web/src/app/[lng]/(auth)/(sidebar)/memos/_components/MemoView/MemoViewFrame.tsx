@@ -16,6 +16,7 @@ import { type ReactNode, Suspense } from "react";
 import MemoDialog from "../MemoDialog";
 import { useMemoDialog } from "./_hooks";
 import { useMemoHighlights } from "./_hooks/useMemoHighlights";
+import GuideChoice from "./GuideChoice";
 import MemoViewToggle from "./MemoViewToggle";
 
 /** 브라우저에서 설정을 읽는 토글을 지연 로딩한다. 인증 준비를 위한 Suspense는 유지한다. */
@@ -56,7 +57,8 @@ const MemoViewFrame = ({
 		(sources.data ?? []).map((source) => [source.memo_id, source]),
 	);
 
-	const { moveNextGuideStep } = useGuide({ lng });
+	const { moveNextGuideStep, isChoiceVisible, startGuide, skipGuide } =
+		useGuide({ lng });
 	useDidMount(async () => {
 		try {
 			// 로그인한 사용자만 이 화면을 보므로 패널도 로그인돼 있어야 한다고 알린다.
@@ -89,6 +91,10 @@ const MemoViewFrame = ({
 					</div>
 				</div>
 			</div>
+
+			{isChoiceVisible && (
+				<GuideChoice lng={lng} onStart={startGuide} onSkip={skipGuide} />
+			)}
 
 			{isHighlightLoadError && (
 				<div

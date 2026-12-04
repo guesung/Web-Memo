@@ -511,6 +511,14 @@
 		"saveFailed": "Couldn't save"
 	},
 	"guide": {
+		"close": "Close guide",
+		"exit": "Stop guide",
+		"choice": {
+			"title": "Want a quick guide to writing memos?",
+			"description": "See how to open the side panel and write your first memo.",
+			"start": "View guide",
+			"skip": "Skip for now"
+		},
 		"next": "Next",
 		"prev": "Previous",
 		"done": "Done",
@@ -575,8 +583,20 @@
 			"loadMore": "Load more"
 		},
 		"emptyState": {
-			"title": "Create your first memo",
-			"message": "No memos yet. Open the side panel to start writing memos.",
+			"step1": {
+				"title": "Go to a page you want to remember",
+				"description": "Start with the article or video you were reading."
+			},
+			"step2": {
+				"title": "Open the side panel with {{key}} + S",
+				"description": "You can also click the extension icon."
+			},
+			"step3": {
+				"title": "Write a memo and check its save status",
+				"description": "Your writing saves automatically. Check the save status in the panel."
+			},
+			"title": "Write your first memo",
+			"message": "Capture a thought right beside the page you are reading.",
 			"description": "Press '{{key}} + S' to open the side panel",
 			"installExtension": "Install Extension",
 			"learnHow": "Learn How to Use",

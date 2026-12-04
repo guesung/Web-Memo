@@ -13,6 +13,10 @@ const LOGIN_INTRO = /Take notes while you read|읽으면서 바로 메모하세�
 const NETWORK_UNAVAILABLE = /You're offline|인터넷에 연결되어 있지 않아요/;
 /** 재시도(최대 3회, 1·2·4초 백오프)가 끝나고 안내가 그려질 때까지의 여유 */
 const RETRY_EXHAUSTED_TIMEOUT = 20_000;
+/** 최초 1회 + 재시도 3회 */
+const MAX_USER_REQUESTS_PER_REFETCH = 4;
+/** 재시도 백오프(1+2+4초)가 모두 끝난 뒤의 요청 수를 세기 위한 대기 */
+const RETRY_BACKOFF_SETTLE_MS = 9_000;
 
 /** 오프라인→온라인 전환으로 패널의 사용자 재조회(`online` 신호)를 일으킨다. */
 const triggerUserRefetch = async (context: BrowserContext) => {
@@ -61,6 +65,10 @@ test("사용자 확인이 5xx여도 이미 열린 메모 화면은 유지된다"
 	await expect(sidePanelPage.locator("#memo-textarea")).toHaveValue(
 		"열려 있던 메모",
 	);
+
+	// online 신호 한 번에 재시도 체인이 겹쳐 돌면 요청이 4회를 넘는다.
+	await sidePanelPage.waitForTimeout(RETRY_BACKOFF_SETTLE_MS);
+	expect(userRequestCount).toBeLessThanOrEqual(MAX_USER_REQUESTS_PER_REFETCH);
 });
 
 test("사용자 확인이 401로 거부되면 로그인 화면을 보여준다", async ({

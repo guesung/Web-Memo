@@ -300,19 +300,20 @@
 - name: CLAUDE_CODE_OAUTH_TOKEN
   kind: secret
   stores: [github]
-  consumers: [.github/workflows/audit-refactor.yml, .github/workflows/report-seo.yml, .github/workflows/chore-ga-events.yml, .github/workflows/chore-sentry-triage.yml, .github/workflows/chore-e2e-coverage.yml, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml]
+  consumers: [.github/workflows/audit-refactor.yml, .github/workflows/report-seo.yml, .github/workflows/chore-ga-events.yml, .github/workflows/chore-sentry-triage.yml, .github/workflows/chore-e2e-coverage.yml, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/propose-backlog.yml]
   impact: "주간 리팩토링 점검과 SEO AI 리포트, GA 이벤트 점검, Sentry AI 분석, GA 리포트 AI 인사이트가 인증에 실패한다. 리팩토링 점검은 노션 카드와 Slack 알림이 오지 않고, SEO는 기존 기계 판정 알림으로 대신하며, GA 리포트는 본문만 나가고 인사이트 스레드 댓글이 빠진다. 구독 토큰이라 만료·한도 소진으로도 실패한다"
 
 - name: NOTION_TOKEN
   kind: secret
-  stores: [github]
-  consumers: [.github/workflows/audit-refactor.yml]
-  impact: "주간 리팩토링 점검 결과가 노션 작업 카드로 만들어지지 않는다"
+  stores: [github, vercel]
+  consumers: [.github/workflows/audit-refactor.yml, .github/workflows/propose-backlog.yml, .github/scripts/propose/collect-context.mjs, apps/web/src/modules/slack/config.ts]
+  impact: "GitHub는 주간 리팩토링 점검 카드와 백로그 제안(자리 계산·카드 갱신)이, Vercel은 Slack 제안 버튼([만들자]·[보류]·[다신 제안 X])의 노션 카드 갱신이 동작하지 않는다"
+  note: "개인 업무 로그 DB에 연결된 노션 내부 통합 토큰이다. GitHub와 Vercel은 서로 읽지 못해 같은 값을 따로 등록한다"
 
 - name: SLACK_WEBHOOK_URL
   kind: secret
   stores: [github]
-  consumers: [.github/workflows/ci.yml, .github/workflows/cd-web.yml, .github/workflows/chore-ga-events.yml, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/audit-refactor.yml, .github/workflows/release-notify.yml, .github/workflows/versions.yml, .github/workflows/audit-env-registry.yml, .github/workflows/report-seo.yml, .github/workflows/audit-ga-cid-adoption.yml, .github/workflows/notify-extension-published.yml, .github/workflows/chore-e2e-coverage.yml, .github/workflows/chore-oracle-vm-retry.yml, .github/workflows/cd-terraform.yml]
+  consumers: [.github/workflows/ci.yml, .github/workflows/cd-web.yml, .github/workflows/chore-ga-events.yml, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/audit-refactor.yml, .github/workflows/release-notify.yml, .github/workflows/versions.yml, .github/workflows/audit-env-registry.yml, .github/workflows/report-seo.yml, .github/workflows/audit-ga-cid-adoption.yml, .github/workflows/notify-extension-published.yml, .github/workflows/chore-e2e-coverage.yml, .github/workflows/chore-oracle-vm-retry.yml, .github/workflows/cd-terraform.yml, .github/workflows/propose-backlog.yml]
   impact: "빌드, 배포, 릴리스 결과와 리포트 알림이 오지 않는다"
 
 - name: OCI_CLI_USER
@@ -425,9 +426,9 @@
 - name: SLACK_BOT_TOKEN
   kind: secret
   stores: [github, vercel]
-  consumers: [.github/workflows/ci.yml, apps/web/src/modules/slack/config.ts, .github/workflows/report-seo.yml, .github/workflows/chore-sentry-triage.yml, .github/scripts/sentry/report-sentry-triage.mjs, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/scripts/ga/report-delivery.mjs, .github/scripts/ga/send-ga-insight.mjs]
+  consumers: [.github/workflows/ci.yml, apps/web/src/modules/slack/config.ts, .github/workflows/report-seo.yml, .github/workflows/chore-sentry-triage.yml, .github/scripts/sentry/report-sentry-triage.mjs, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/scripts/ga/report-delivery.mjs, .github/scripts/ga/send-ga-insight.mjs, .github/workflows/propose-backlog.yml, .github/scripts/propose/post-proposals.mjs]
   impact: "GitHub는 머지 스레드 생성과 댓글이, Vercel은 Slack 배포 모달이 동작하지 않는다. GA 리포트는 웹훅 폴백으로 #ga-리포트 에 본문만 올라가고 AI 인사이트 댓글과 주간 채널 분리가 빠진다"
-  note: "같은 값이어야 하지만 서로 읽지 못해 따로 등록한다. 봇(Web Memo CI)이 #ga-리포트(C0C19MXDLKD)와 #ga-주간-리포트(C0CJ1031UAV)에 초대돼 있어야 GA 리포트를 올린다"
+  note: "같은 값이어야 하지만 서로 읽지 못해 따로 등록한다. 봇(Web Memo CI)이 #ga-리포트(C0C19MXDLKD)와 #ga-주간-리포트(C0CJ1031UAV)에 초대돼 있어야 GA 리포트를, #제안(C0CQA5E84AC)에 초대돼 있어야 백로그 제안을 올린다"
 
 - name: BLOG_CATALOG_INGEST_SECRET
   kind: secret
@@ -439,7 +440,7 @@
 - name: GA4_SERVICE_ACCOUNT_JSON
   kind: secret
   stores: [github, vercel]
-  consumers: [.github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/report-seo.yml, apps/web/src/modules/ga/config.ts]
+  consumers: [.github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/report-seo.yml, apps/web/src/modules/ga/config.ts, .github/workflows/propose-backlog.yml, .github/scripts/propose/collect-context.mjs]
   impact: "GitHub는 GA 리포트와 SEO Sheets 적재가, Vercel은 관리자 대시보드 활성 사용자 그래프가 동작하지 않는다(연결 없음으로 표시)"
   note: "GA 리포트 워크플로는 AI 인사이트 단계에도 이 값을 넘긴다. Claude가 query-ga-insight.mjs 로 읽기 전용 추가 조회를 할 때 쓴다"
 
@@ -454,9 +455,9 @@
 - name: SUPABASE_REPORT_SERVICE_ROLE_KEY
   kind: secret
   stores: [github]
-  consumers: [.github/workflows/report-ga-weekly.yml, .github/scripts/ga/report-weekly-ga.mjs]
-  impact: "주간 GA 리포트에서 메모 리텐션 섹션과 시트의 리텐션 칸만 빠진다(경고만 남고 나머지 리포트는 그대로 간다)"
-  note: "Supabase 대시보드의 Project Settings > API Keys에서 service_role 키를 복사한다. 이 워크플로는 집계 함수 memo.weekly_creation_retention 하나만 호출한다. Edge Function에 플랫폼이 주입하는 SUPABASE_SERVICE_ROLE_KEY와 이름을 나눈다. 번들·Vercel에 넣지 않는다"
+  consumers: [.github/workflows/report-ga-weekly.yml, .github/scripts/ga/report-weekly-ga.mjs, .github/workflows/propose-backlog.yml, .github/scripts/propose/collect-context.mjs]
+  impact: "주간 GA 리포트에서 메모 리텐션 섹션과 시트의 리텐션 칸이, 백로그 제안에서 피드백 근거가 빠진다(둘 다 경고만 남고 나머지는 그대로 돈다)"
+  note: "Supabase 대시보드의 Project Settings > API Keys에서 service_role 키를 복사한다. 주간 GA 리포트는 집계 함수 memo.weekly_creation_retention 을, 백로그 제안은 feedback.feedbacks 읽기만 한다. Edge Function에 플랫폼이 주입하는 SUPABASE_SERVICE_ROLE_KEY와 이름을 나눈다. 번들·Vercel에 넣지 않는다"
 
 - name: SEO_SHEET_ID
   kind: secret
@@ -536,7 +537,7 @@
   kind: secret
   stores: [vercel]
   consumers: [apps/web/src/modules/slack/config.ts]
-  impact: "Slack에서 release.yml과 versions.yml을 실행하지 못하고, Sentry AI 분석 워크플로(chore-sentry-triage.yml)를 디스패치하지 못한다"
+  impact: "Slack에서 release.yml과 versions.yml을 실행하지 못하고, Sentry AI 분석 워크플로(chore-sentry-triage.yml)와 백로그 제안 워크플로(propose-backlog.yml)를 디스패치하지 못한다"
   note: "Vercel 서버에서 workflow_dispatch에만 쓴다. AI가 도는 워크플로에는 전달하지 않는다"
 
 - name: SENTRY_WEBHOOK_SECRET

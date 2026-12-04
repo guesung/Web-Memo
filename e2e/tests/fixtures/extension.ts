@@ -70,8 +70,11 @@ export const test = base.extend<ExtensionFixture>({
 });
 export const expect = test.expect;
 
-/** setup 프로젝트가 만든 웹 인증 쿠키만 새 확장 컨텍스트에 복사한다. 프로필과 확장 저장소는 공유하지 않는다. */
-const restoreWebAuthCookies = async (context: BrowserContext) => {
+/**
+ * setup 프로젝트가 만든 웹 인증 쿠키만 새 확장 컨텍스트에 복사한다. 프로필과 확장 저장소는 공유하지 않는다.
+ * @description `reuseWebAuth: false`로 비로그인으로 시작한 테스트가 중간에 로그인하는 장면을 만들 때도 쓴다.
+ */
+export const restoreWebAuthCookies = async (context: BrowserContext) => {
 	const state = JSON.parse(
 		await readFile(AUTH_STORAGE_STATE_PATH, "utf8"),
 	) as Awaited<ReturnType<BrowserContext["storageState"]>>;

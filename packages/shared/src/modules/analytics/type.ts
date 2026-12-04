@@ -209,6 +209,8 @@ export type TAnalyticsEvent =
 			};
 	  }
 	| { name: "guide_open"; params: { from: "context_menu" } }
+	| { name: "guide_choice"; params: { action: "start" | "skip" } }
+	| { name: "guide_exit"; params: { step_name: string } }
 	| { name: "install_guide_view" }
 	/** 확장 백그라운드가 설치 직후 가이드 탭을 연 결과. 광고 차단기에 막히지 않는 경로입니다. */
 	| { name: "install_guide_tab_opened"; params: { is_success: boolean } }
@@ -450,6 +452,8 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	extension_install_dismiss: "engagement",
 	open_web_from_extension: "engagement",
 	guide_open: "engagement",
+	guide_choice: "engagement",
+	guide_exit: "engagement",
 	install_guide_view: "engagement",
 	install_guide_tab_opened: "engagement",
 	install_guide_load: "engagement",

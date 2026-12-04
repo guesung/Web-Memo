@@ -89,11 +89,16 @@ describe("선택형 가이드", () => {
 		expect(hook.result().isChoiceVisible).toBe(false);
 		expect(mocks.config).toBeNull();
 		await hook.unmount();
+		expect(mocks.trackEvent).not.toHaveBeenCalled();
 	});
 
 	it("마지막 단계까지 진행한 경우에만 완료 이벤트를 한 번 보낸다", async () => {
 		const hook = await renderGuide();
 		await act(async () => hook.result().startGuide());
+		expect(mocks.trackEvent).toHaveBeenCalledWith({
+			name: "guide_choice",
+			params: { action: "start" },
+		});
 		await act(async () =>
 			mocks.config?.onNextClick?.(undefined, {}, hookOptions()),
 		);
@@ -102,9 +107,65 @@ describe("선택형 가이드", () => {
 		);
 		expect(localStorage.getItem("guide")).toBe("true");
 		expect(localStorage.getItem("guideDismissed")).toBeNull();
-		expect(mocks.trackEvent).toHaveBeenCalledTimes(1);
+		expect(mocks.trackEvent).toHaveBeenCalledTimes(2);
 		expect(mocks.trackEvent).toHaveBeenCalledWith({ name: "guide_finish" });
+		expect(mocks.trackEvent).not.toHaveBeenCalledWith({
+			name: "guide_exit",
+			params: { step_name: "save" },
+		});
 		expect(mocks.toast).toHaveBeenCalledTimes(1);
+		await hook.unmount();
+	});
+
+	it("건너뛰기는 선택과 거절을 한 번씩 기록하고 driver를 만들지 않는다", async () => {
+		const hook = await renderGuide();
+		await act(async () => hook.result().skipGuide());
+		expect(mocks.trackEvent).toHaveBeenCalledTimes(1);
+		expect(mocks.trackEvent).toHaveBeenCalledWith({
+			name: "guide_choice",
+			params: { action: "skip" },
+		});
+		expect(mocks.config).toBeNull();
+		expect(localStorage.getItem("guideDismissed")).toBe("true");
+		expect(localStorage.getItem("guide")).toBeNull();
+		await hook.unmount();
+	});
+
+	it("그만 보기로 종료하면 마지막으로 표시한 단계를 기록한다", async () => {
+		const hook = await renderGuide();
+		await act(async () => hook.result().startGuide());
+		await act(async () =>
+			mocks.config?.onNextClick?.(undefined, {}, hookOptions()),
+		);
+		await act(async () =>
+			mocks.config?.onHighlighted?.(
+				undefined,
+				{},
+				{
+					...hookOptions(),
+					state: { activeIndex: 1 },
+				},
+			),
+		);
+		const renderedPopover = popover();
+		await act(async () =>
+			mocks.config?.steps?.[1]?.popover?.onPopoverRender?.(
+				renderedPopover,
+				hookOptions(),
+			),
+		);
+		await act(async () =>
+			renderedPopover.footerButtons.querySelector("button")?.click(),
+		);
+		expect(mocks.trackEvent).toHaveBeenCalledWith({
+			name: "guide_exit",
+			params: { step_name: "save" },
+		});
+		expect(mocks.trackEvent).toHaveBeenCalledTimes(3);
+		expect(mocks.trackEvent).not.toHaveBeenCalledWith({
+			name: "guide_finish",
+		});
+		expect(mocks.toast).not.toHaveBeenCalled();
 		await hook.unmount();
 	});
 
@@ -132,9 +193,19 @@ describe("선택형 가이드", () => {
 			if (closure === "exit") {
 				await act(async () => mocks.destroyTour());
 				expect(localStorage.getItem("guideDismissed")).toBe("true");
+				expect(mocks.trackEvent).toHaveBeenCalledTimes(2);
+				expect(mocks.trackEvent).toHaveBeenCalledWith({
+					name: "guide_exit",
+					params: { step_name: "welcome" },
+				});
 			} else {
 				await hook.unmount();
 				expect(localStorage.getItem("guideDismissed")).toBeNull();
+				expect(mocks.trackEvent).toHaveBeenCalledTimes(1);
+				expect(mocks.trackEvent).not.toHaveBeenCalledWith({
+					name: "guide_exit",
+					params: { step_name: "welcome" },
+				});
 			}
 			await act(async () => resolvePanel(true));
 			expect(mocks.moveTo).not.toHaveBeenCalled();

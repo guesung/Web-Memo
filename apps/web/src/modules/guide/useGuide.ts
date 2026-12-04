@@ -40,11 +40,13 @@ export default function useGuide({ lng }: UseGuideProps) {
 	}, [manifest]);
 
 	const startGuide = () => {
+		analytics.trackEvent({ name: "guide_choice", params: { action: "start" } });
 		setIsChoiceVisible(false);
 		setIsGuideStarted(true);
 	};
 
 	const skipGuide = () => {
+		analytics.trackEvent({ name: "guide_choice", params: { action: "skip" } });
 		setLocalStorageTrue("guideDismissed");
 		setIsChoiceVisible(false);
 	};
@@ -149,6 +151,7 @@ export default function useGuide({ lng }: UseGuideProps) {
 			localStorage.getItem("installGuideVisited") !== null
 				? allGuideSteps.slice(0, 2)
 				: allGuideSteps;
+		let lastDisplayedStepName = guideSteps[0].name;
 
 		/**
 		 * 대상 요소가 DOM에 있는 다음 단계로 넘어가고, 없으면 가이드를 끝낸다.
@@ -210,6 +213,7 @@ export default function useGuide({ lng }: UseGuideProps) {
 				if (!stepName) {
 					return;
 				}
+				lastDisplayedStepName = stepName;
 
 				analytics.trackEvent({
 					name: "guide_step",
@@ -226,6 +230,10 @@ export default function useGuide({ lng }: UseGuideProps) {
 
 				setIsGuideStarted(false);
 				if (!isCompleted) {
+					analytics.trackEvent({
+						name: "guide_exit",
+						params: { step_name: lastDisplayedStepName },
+					});
 					setLocalStorageTrue("guideDismissed");
 					return;
 				}

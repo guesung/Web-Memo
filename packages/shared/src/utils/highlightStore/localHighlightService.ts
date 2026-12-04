@@ -83,8 +83,38 @@ export class LocalHighlightService implements IFHighlightStore {
 			return result;
 		});
 
-	/** 기기에 있는 하이라이트 전체. 로그인 때 계정으로 옮길 대상이다. */
+	/** 기기에 있는 하이라이트 전체. */
 	getAllHighlights = async () => (await this.read()).highlights;
+
+	/**
+	 * 기기 하이라이트를 로그인한 계정의 것으로 귀속한다. 이미 귀속된 하이라이트는 건드리지 않는다.
+	 * @description 귀속된 하이라이트는 비로그인 화면에서 숨겨지고, 같은 계정이 다시 로그인하면 이어서 이전된다.
+	 */
+	claimForUser = (userId: string) =>
+		withStorageLock(async () => {
+			const storage = await this.read();
+			const unclaimed = storage.highlights.filter(
+				(highlight) => !highlight.user_id,
+			);
+			if (unclaimed.length === 0) return 0;
+			storage.highlights = storage.highlights.map((highlight) =>
+				highlight.user_id ? highlight : { ...highlight, user_id: userId },
+			);
+			await this.write(storage);
+			return unclaimed.length;
+		});
+
+	/** 이 계정으로 이전될 기기 하이라이트 개수. 아직 귀속되지 않은 비로그인 하이라이트도 센다. */
+	countPendingFor = async (userId: string) =>
+		(await this.read()).highlights.filter(
+			(highlight) => !highlight.user_id || highlight.user_id === userId,
+		).length;
+
+	/** 이 계정으로 귀속돼 이전을 기다리는 하이라이트. */
+	getHighlightsClaimedBy = async (userId: string) =>
+		(await this.read()).highlights.filter(
+			(highlight) => highlight.user_id === userId,
+		);
 
 	getHighlightsByUrl = async (
 		url: string,

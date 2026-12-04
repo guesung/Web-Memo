@@ -16,10 +16,14 @@ const installFetch = ({
 	proposalState = "제안됨",
 	notionPatchStatus = 200,
 	dispatchStatus = 204,
+	orcaAgent = "Claude Code",
+	orcaRows = 1,
 }: {
 	proposalState?: string;
 	notionPatchStatus?: number;
 	dispatchStatus?: number;
+	orcaAgent?: string;
+	orcaRows?: number;
 } = {}) => {
 	const calls: IFCall[] = [];
 
@@ -42,6 +46,20 @@ const installFetch = ({
 							select: proposalState ? { name: proposalState } : null,
 						},
 					},
+				});
+			}
+
+			if (url.includes("/databases/") && url.endsWith("/query")) {
+				return Response.json({
+					results: Array.from({ length: orcaRows }, () => ({
+						url: "",
+						properties: {
+							"실행할 Mac": { select: { name: "개인 맥(구)" } },
+							"실행 에이전트": {
+								select: orcaAgent ? { name: orcaAgent } : null,
+							},
+						},
+					})),
 				});
 			}
 
@@ -100,7 +118,7 @@ describe("handleProposalAction", () => {
 		vi.unstubAllEnvs();
 	});
 
-	it("만들자는 카드를 진행 중·기획·요청됨으로 바꾸고 워크플로를 부르지 않는다", async () => {
+	it("만들자는 Orca 기본값의 에이전트·Mac을 함께 적어 진행 중·기획·요청됨으로 바꾸고 워크플로를 부르지 않는다", async () => {
 		const fake = installFetch();
 
 		await run("propose_build");
@@ -110,6 +128,8 @@ describe("handleProposalAction", () => {
 			properties: {
 				"제안 상태": { select: { name: "진행 중" } },
 				"시작 단계": { select: { name: "기획" } },
+				"실행 에이전트": { select: { name: "Claude Code" } },
+				"실행할 Mac": { select: { name: "개인 맥(구)" } },
 				"실행 상태": { select: { name: "요청됨" } },
 			},
 		});
@@ -124,6 +144,24 @@ describe("handleProposalAction", () => {
 			"section",
 			"context",
 		]);
+	});
+
+	// 러너는 빈 에이전트를 INVALID_AGENT 로 거절한다. 서버가 「자동」을 대신 고르지도 않는다
+	it("Orca 기본값의 에이전트가 자동이거나 행이 하나가 아니면 요청하지 않고 사유를 알린다", async () => {
+		for (const options of [
+			{ orcaAgent: "자동" },
+			{ orcaAgent: "" },
+			{ orcaRows: 0 },
+			{ orcaRows: 2 },
+		]) {
+			const fake = installFetch(options);
+
+			await run("propose_build");
+
+			expect(fake.notionPatches()).toHaveLength(0);
+			expect(fake.slack().at(-1)?.body?.response_type).toBe("ephemeral");
+			vi.unstubAllGlobals();
+		}
 	});
 
 	it("보류는 제안일을 남기고 자리를 채우러 워크플로를 실행한다", async () => {

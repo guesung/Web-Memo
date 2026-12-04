@@ -1,6 +1,6 @@
-import { SUPABASE } from "@web-memo/shared/constants";
+import { API_SERVER } from "@web-memo/shared/constants";
 
-const UNSUBSCRIBE_ENDPOINT = `${SUPABASE.url}/functions/v1/weekly-report-unsubscribe`;
+const UNSUBSCRIBE_ENDPOINT = `${API_SERVER.url}/weekly-report/unsubscribe`;
 
 /** 수신 거부 요청의 결과입니다. */
 export type TUnsubscribeResult = "ok" | "invalidToken" | "failed";

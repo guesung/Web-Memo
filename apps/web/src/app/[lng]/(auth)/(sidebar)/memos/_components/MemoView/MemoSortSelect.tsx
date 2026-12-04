@@ -2,6 +2,7 @@
 
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
+import { analytics } from "@web-memo/shared/modules/analytics";
 import {
 	Select,
 	SelectContent,
@@ -28,15 +29,23 @@ const SORT_OPTIONS: TMemoListSort[] = ["created_at", "updated_at"];
 const MemoSortSelect = ({ lng }: LanguageType) => {
 	const { t } = useTranslation(lng);
 	const searchParams = useSearchParams();
-	const sort = getMemoListSort(
-		getMemoListView(searchParams.get("view")),
-		searchParams.get("sort"),
-	);
+	const view = getMemoListView(searchParams.get("view"));
+	const sort = getMemoListSort(view, searchParams.get("sort"));
 
 	const handleSortChange = (nextSort: string) => {
 		const nextUrl = new URL(window.location.href);
 		nextUrl.searchParams.set("sort", nextSort);
 		window.history.pushState(null, "", nextUrl);
+
+		const trackedSort = SORT_OPTIONS.find((option) => option === nextSort);
+		if (!trackedSort) {
+			return;
+		}
+
+		analytics.trackEvent({
+			name: "memo_sort_change",
+			params: { sort: trackedSort, view },
+		});
 	};
 
 	return (

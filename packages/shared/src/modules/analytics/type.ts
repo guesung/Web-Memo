@@ -230,6 +230,13 @@ export type TAnalyticsEvent =
 	| { name: "export_run"; params: { format: ExportFormat } }
 	| { name: "search_no_result"; params: { has_domain_filter: boolean } }
 	| {
+			name: "memo_sort_change";
+			params: {
+				sort: "created_at" | "updated_at";
+				view: "grid" | "list" | "domain";
+			};
+	  }
+	| {
 			name: "memo_domain_filter_change";
 			params: {
 				action: "select" | "clear";
@@ -462,6 +469,7 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	export_run: "core_action",
 	search_no_result: "engagement",
 	memo_domain_filter_change: "engagement",
+	memo_sort_change: "engagement",
 	highlight_create: "core_action",
 	highlight_bubble_disable: "engagement",
 	highlight_bubble_dismiss: "engagement",

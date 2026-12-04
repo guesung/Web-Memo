@@ -1,6 +1,10 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/web";
-import { MockSupabaseStore, setupSupabaseMocks } from "../lib/mocks";
+import {
+	createMockMemo,
+	MockSupabaseStore,
+	setupSupabaseMocks,
+} from "../lib/mocks";
 import { restoreWebAuthCookies } from "../lib/restoreWebAuthCookies";
 
 /**
@@ -41,8 +45,11 @@ test.use({
 });
 
 test.describe("비로그인 설치 가이드", () => {
+	let store: MockSupabaseStore;
+
 	test.beforeEach(async ({ page }) => {
-		await setupSupabaseMocks(page, new MockSupabaseStore());
+		store = new MockSupabaseStore();
+		await setupSupabaseMocks(page, store);
 	});
 
 	test("로그인 없이 설치 가이드의 패널 열기 버튼과 세 단계를 볼 수 있다.", async ({
@@ -68,10 +75,15 @@ test.describe("비로그인 설치 가이드", () => {
 		await page.goto("/ko/install");
 
 		// 웹 E2E 브라우저에는 확장이 없어 패널 열기 요청이 실패한다.
-		await expect(page.getByRole("status")).toHaveCount(0);
+		const panelFeedback = page
+			.getByRole("button", { name: "사이드 패널 열기" })
+			.locator("..")
+			.locator("..")
+			.getByRole("status");
+		await expect(panelFeedback).toHaveCount(0);
 		await page.getByRole("button", { name: "사이드 패널 열기" }).click();
 
-		await expect(page.getByRole("status")).toContainText("퍼즐 아이콘");
+		await expect(panelFeedback).toContainText("퍼즐 아이콘");
 	});
 
 	test("버튼으로 패널을 열면 1단계를 완료로 바꾸고 2단계를 강조한다.", async ({
@@ -87,7 +99,13 @@ test.describe("비로그인 설치 가이드", () => {
 
 		await expect(steps.nth(1)).toHaveAttribute("aria-current", "step");
 		await expect(steps.nth(0).getByLabel("완료")).toBeVisible();
-		await expect(page.getByRole("status")).toHaveCount(0);
+		await expect(
+			page
+				.getByRole("button", { name: "사이드 패널 열기" })
+				.locator("..")
+				.locator("..")
+				.getByRole("status"),
+		).toHaveCount(0);
 	});
 
 	test("툴바 아이콘 등 버튼 밖에서 패널을 열어도 2단계로 넘어간다.", async ({
@@ -123,6 +141,77 @@ test.describe("비로그인 설치 가이드", () => {
 		await expect(steps.nth(0).getByLabel("완료")).toBeVisible();
 		await expect(steps.nth(1).getByLabel("완료")).toBeVisible();
 	});
+
+	for (const copy of [
+		{
+			lng: "ko",
+			openPanel: "사이드 패널 열기",
+			stepTitle: "웹페이지를 보면서 메모를 작성해요",
+			memoButton: "내 메모 보기",
+			pending: "첫 메모를 작성하면 확인할 수 있어요.",
+			saved: "메모가 저장됐어요.",
+		},
+		{
+			lng: "en",
+			openPanel: "Open side panel",
+			stepTitle: "Write a memo while browsing",
+			memoButton: "View my memos",
+			pending: "Write your first memo to view it here.",
+			saved: "Your memo has been saved.",
+		},
+	] as const) {
+		test(`${copy.lng}: 현재 페이지에 본문 있는 메모가 저장되면 메모 목록으로 이동할 수 있다.`, async ({
+			page,
+		}) => {
+			await stubExtensionBridge(page, { panelOpenOnClick: true });
+			await page.goto(`/${copy.lng}/install`);
+			const url = page.url();
+			store.addMemo(
+				createMockMemo({
+					url,
+					memo: "예전에 작성한 메모",
+					created_at: "2026-01-01T00:00:00.000Z",
+					updated_at: "2026-01-01T00:00:00.000Z",
+				}),
+			);
+			store.addMemo(
+				createMockMemo({ url: `${url}/other`, memo: "다른 페이지의 메모" }),
+			);
+			await page.getByRole("button", { name: copy.openPanel }).click();
+			await restoreWebAuthCookies(page.context());
+
+			const step = page.locator("main ol > li").nth(2);
+			const memoButton = page.getByRole("button", { name: copy.memoButton });
+			await expect(step).toHaveAttribute("aria-current", "step");
+			await expect(step).toContainText(copy.stepTitle);
+			await expect(memoButton).toBeDisabled();
+			await expect(
+				page.locator("main ol + div").getByRole("status"),
+			).toHaveText(copy.pending);
+
+			const emptyMemo = store.addMemo(
+				createMockMemo({
+					url,
+					memo: "  ",
+					created_at: new Date().toISOString(),
+					updated_at: new Date().toISOString(),
+				}),
+			);
+			await page.waitForTimeout(1_200);
+			await expect(memoButton).toBeDisabled();
+
+			store.updateMemo(emptyMemo.id, { memo: "첫 메모를 작성했어요" });
+			await expect(
+				page.locator("main ol + div").getByRole("status"),
+			).toHaveText(copy.saved);
+			await expect(memoButton).toBeEnabled();
+			await expect(page).toHaveURL(new RegExp(`/${copy.lng}/install$`));
+			await memoButton.click();
+			await expect
+				.poll(() => page.url(), { timeout: 15_000 })
+				.toMatch(new RegExp(`/${copy.lng}/memos(?:[/?]|$)`));
+		});
+	}
 
 	test("패널이 닫혀 있으면 다른 창에서 로그인해도 1단계를 유지한다.", async ({
 		page,

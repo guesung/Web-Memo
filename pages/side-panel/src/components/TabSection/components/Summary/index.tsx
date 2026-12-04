@@ -1,5 +1,7 @@
+import AiLockedState from "@src/components/AiLockedState";
 import LoginSection from "@src/components/LoginSection";
 import { usePageContentContext } from "@src/components/PageContentProvider";
+import { useAiLock } from "@src/hooks";
 import { useSupabaseUserQuery, useTabQuery } from "@web-memo/shared/hooks";
 import { I18n } from "@web-memo/shared/utils/extension";
 import { Button, ErrorBoundary, TextShimmer } from "@web-memo/ui";
@@ -69,10 +71,17 @@ export default function Summary({
 
 function AuthenticatedSummary() {
 	const { user } = useSupabaseUserQuery();
-	const { summary, errorMessage, isSummaryLoading, generateSummary } =
-		useSummaryContext();
+	const {
+		summary,
+		errorMessage,
+		isSummaryLoading,
+		isSigninRequired,
+		generateSummary,
+	} = useSummaryContext();
+	const aiLock = useAiLock();
 
-	if (!user?.data.user) {
+	// 세션이 만료돼 서버가 401로 거절한 경우도 로그인 폴백으로 돌린다.
+	if (!user?.data.user || isSigninRequired) {
 		return <LoginSection />;
 	}
 
@@ -97,6 +106,14 @@ function AuthenticatedSummary() {
 				<TextShimmer className="text-sm">
 					{I18n.get("summary_loading_message")}
 				</TextShimmer>
+			</div>
+		);
+	}
+
+	if (!summary && !isSummaryLoading && aiLock) {
+		return (
+			<div className="pt-4">
+				<AiLockedState lock={aiLock} />
 			</div>
 		);
 	}

@@ -16,6 +16,25 @@ import {
 	setupSupabaseMocks,
 } from "../lib/mocks";
 
+/** 무료 체험 10회를 모두 쓴 계정의 구독 조회 응답. */
+const EXHAUSTED_FREE_SUBSCRIPTION = {
+	plan: "free",
+	status: "free",
+	paidThrough: null,
+	nextBillingAt: null,
+	cancelAtPeriodEnd: false,
+	memoCount: 3,
+	memoLimit: 50,
+	memoLimitGraceUntil: null,
+	aiUsed: 0,
+	aiLimit: 0,
+	aiAvailable: false,
+	aiFreeUsed: 10,
+	aiFreeLimit: 10,
+	aiResetAt: "2099-01-01T00:00:00+09:00",
+	cardMasked: null,
+};
+
 const SUMMARY_CHUNKS = ["E2E mock summary: ", "the key point of this page."];
 
 test.describe("사이드 패널 - 페이지 요약", () => {
@@ -248,6 +267,71 @@ test.describe("사이드 패널 - 페이지 요약", () => {
 			sidePanelPage.getByText(SUMMARY_CHUNKS.join("")),
 		).toBeVisible();
 		expect(requestCount).toBe(2);
+	});
+
+	test("무료 AI 체험을 다 쓰면(403) 잠금 안내를 보이고 잠긴 동안 요약 API를 다시 부르지 않는다", async ({
+		page,
+		context,
+	}) => {
+		let requestCount = 0;
+		await context.route("**/api/openai", async (route) => {
+			requestCount += 1;
+			await route.fulfill({
+				status: 403,
+				contentType: "application/json",
+				body: JSON.stringify({
+					error: "PAYMENT_REQUIRED",
+					message: "free trial exhausted",
+					code: "PAYMENT_REQUIRED",
+					reason: "trial_exhausted",
+					resetAt: "2099-01-01T00:00:00+09:00",
+				}),
+			});
+		});
+		// 구독 조회가 실서버 계정 상태로 잠금을 풀지 않도록 소진 상태로 고정한다.
+		await context.route("**/api/billing/subscription", (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify(EXHAUSTED_FREE_SUBSCRIPTION),
+			}),
+		);
+		const sidePanelPage = await findSidePanelPage(page);
+		const hideLabel = await getExtensionMessage({
+			sidePanelPage,
+			key: "summary_hide_label",
+		});
+		const title = await getExtensionMessage({
+			sidePanelPage,
+			key: "ai_lock_trial_title",
+		});
+		const subscribe = await getExtensionMessage({
+			sidePanelPage,
+			key: "billing_subscribe",
+		});
+
+		await openSummary(sidePanelPage);
+		const lockedState = sidePanelPage.getByTestId("ai-locked-state");
+		await expect(lockedState).toBeVisible();
+		await expect(lockedState).toContainText(title);
+		await expect(
+			lockedState.getByRole("button", { name: subscribe }),
+		).toBeVisible();
+		// 실패 오류 문구·다시 시도 버튼 대신 잠금 안내만 보인다.
+		const retryLabel = await getExtensionMessage({
+			sidePanelPage,
+			key: "summary_retry_label",
+		});
+		await expect(
+			sidePanelPage.getByRole("button", { name: retryLabel, exact: true }),
+		).toHaveCount(0);
+
+		await sidePanelPage
+			.getByRole("button", { name: hideLabel, exact: true })
+			.click();
+		await openSummary(sidePanelPage);
+		await expect(lockedState).toBeVisible();
+		expect(requestCount).toBe(1);
 	});
 
 	test("생성 요청 중에는 재실행할 수 없어 중복 요청하지 않는다", async ({

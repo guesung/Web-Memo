@@ -44,3 +44,9 @@ export const getMemoWishListUrl = (id?: number) => {
 
 	return `${CONFIG.webUrl}${PATHS.memos}${searchParams.getSearchParams()}`;
 };
+
+/** 구독을 알아볼 수 있는 웹 설정 URL. 로그인한 웹이 언어 접두사를 붙여 연다. */
+export const getSettingUrl = () => `${CONFIG.webUrl}${PATHS.memosSetting}`;
+
+/** 휴지통을 비울 수 있는 웹 휴지통 URL. */
+export const getTrashUrl = () => `${CONFIG.webUrl}${PATHS.memosTrash}`;

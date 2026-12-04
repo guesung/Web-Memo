@@ -830,5 +830,47 @@
 	},
 	"review_prompt_close": {
 		"message": "닫기"
+	},
+	"billing_subscribe": {
+		"message": "구독 알아보기"
+	},
+	"ai_lock_trial_title": {
+		"message": "이번 달 무료 AI를 다 썼어요"
+	},
+	"ai_lock_trial_reset": {
+		"message": "$date$에 다시 무료 AI가 생겨요.",
+		"placeholders": {
+			"date": {
+				"content": "$1",
+				"example": "1월 1일"
+			}
+		}
+	},
+	"ai_lock_subscribe_pitch": {
+		"message": "구독하면 월 500원으로 AI를 더 쓰고 메모를 개수 제한 없이 저장해요."
+	},
+	"ai_lock_payment_title": {
+		"message": "AI는 구독하면 쓸 수 있어요"
+	},
+	"ai_lock_exhausted_title": {
+		"message": "이번 기간 AI 이용량을 다 썼어요"
+	},
+	"ai_lock_exhausted_reset": {
+		"message": "$date$부터 다시 쓸 수 있어요.",
+		"placeholders": {
+			"date": {
+				"content": "$1",
+				"example": "1월 4일"
+			}
+		}
+	},
+	"ai_error_busy": {
+		"message": "잠시 후 다시 시도해 주세요"
+	},
+	"ai_error_unavailable": {
+		"message": "AI를 일시적으로 쓸 수 없어요. 잠시 후 다시 시도해 주세요"
+	},
+	"ai_error_signin": {
+		"message": "AI를 쓰려면 먼저 로그인해 주세요"
 	}
 }

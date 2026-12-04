@@ -2,10 +2,13 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { clearAiLock, getAiLock } from "../../../../../utils/aiLock";
+import { AiRequestError } from "../../../../../utils/aiRequest";
 import { useCategorySuggestion } from "./useCategorySuggestion";
 
 const mocks = vi.hoisted(() => ({
 	request: vi.fn(),
+	captureException: vi.fn(),
 	trackEvent: vi.fn(),
 	toast: vi.fn(),
 	getTabInfo: vi.fn(),
@@ -37,7 +40,10 @@ vi.mock("@web-memo/shared/utils/extension", () => ({
 	getTabInfo: mocks.getTabInfo,
 	I18n: { get: (key: string) => key },
 }));
-vi.mock("@sentry/react", () => ({ captureException: vi.fn() }));
+vi.mock("@sentry/react", () => ({ captureException: mocks.captureException }));
+vi.mock("@web-memo/env", () => ({
+	CONFIG: { webUrl: "https://web.example.com" },
+}));
 vi.mock("react-hook-form", () => ({
 	useFormContext: () => ({
 		getValues: mocks.getValues,
@@ -80,6 +86,8 @@ beforeEach(() => {
 	mocks.siblingCategoryId = null;
 	mocks.tab = { url: "https://example.com/a", title: "Article" };
 	mocks.request.mockReset();
+	mocks.captureException.mockReset();
+	clearAiLock();
 	mocks.trackEvent.mockReset();
 	mocks.toast.mockReset();
 	mocks.getTabInfo.mockReset().mockImplementation(async () => mocks.tab);
@@ -375,4 +383,43 @@ it("형제 카테고리가 사용자 카테고리 목록에 없으면 기존대�
 	await act(async () => suggestion.triggerSuggestion("memo"));
 	expect(mocks.request).toHaveBeenCalledTimes(1);
 	expect(suggestion.suggestion?.source).toBe("jev");
+});
+
+it("무료 체험 소진은 오류 보고 없이 조용히 건너뛰고 풀릴 때까지 요청하지 않는다", async () => {
+	mocks.request.mockRejectedValue(
+		new AiRequestError(403, {
+			code: "PAYMENT_REQUIRED",
+			reason: "trial_exhausted",
+			resetAt: "2099-01-01T00:00:00+09:00",
+		}),
+	);
+	await render();
+	await act(async () => suggestion.triggerSuggestion("memo"));
+
+	expect(getAiLock()?.reason).toBe("trialExhausted");
+	expect(suggestion.suggestion).toBeNull();
+	expect(mocks.captureException).not.toHaveBeenCalled();
+	expect(mocks.toast).not.toHaveBeenCalled();
+
+	// 다른 URL·다른 메모여도 잠겨 있는 동안은 서버를 부르지 않는다.
+	mocks.tab = { url: "https://example.com/b", title: "Other" };
+	mocks.currentMemoId = 2;
+	await render();
+	await act(async () => suggestion.triggerSuggestion("memo"));
+	expect(mocks.request).toHaveBeenCalledTimes(1);
+
+	// 잠금이 풀리면 같은 메모도 다시 시도할 수 있다.
+	clearAiLock();
+	mocks.request.mockResolvedValue(jevSuggestion);
+	await act(async () => suggestion.triggerSuggestion("memo"));
+	expect(mocks.request).toHaveBeenCalledTimes(2);
+});
+
+it("한도와 무관한 요청 예외는 계속 오류로 보고한다", async () => {
+	mocks.request.mockRejectedValue(new Error("boom"));
+	await render();
+	await act(async () => suggestion.triggerSuggestion("memo"));
+
+	expect(mocks.captureException).toHaveBeenCalledTimes(1);
+	expect(getAiLock()).toBeNull();
 });

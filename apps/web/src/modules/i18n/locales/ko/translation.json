@@ -561,9 +561,11 @@
 		},
 		"view": {
 			"truncateContent": "메모 내용 줄여 보기",
-			"unknownDate": "작성일 없음",
+			"unknownDate": "날짜 없음",
+			"createdOnTitle": "{{date}} 작성",
+			"updatedOnTitle": "{{date}} 수정",
 			"label": "메모 보기",
-			"byDate": "작성일별 보기",
+			"byDate": "날짜별 보기",
 			"byDomain": "도메인별 보기",
 			"unknownDomain": "도메인 없음",
 			"untitled": "제목 없는 메모",

@@ -12,7 +12,7 @@ import { Skeleton } from "@web-memo/ui";
 import dynamic from "next/dynamic";
 import { Suspense, useEffect } from "react";
 import type { TMemoFilter } from "../../_types";
-import { getMemoListQueryParams } from "../../_utils";
+import { getMemoListQueryParams, getMemoListSort } from "../../_utils";
 import {
 	useMemoListKeyboardNavigation,
 	useMemoSearchConditions,
@@ -64,7 +64,8 @@ const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
 		sortParam,
 		searchQuery,
 	});
-	const { domain, sortBy, isWish, isStar, isReading } = queryParams;
+	const { domain, isWish, isStar, isReading } = queryParams;
+	const sort = getMemoListSort(view, sortParam);
 
 	const {
 		data,
@@ -100,7 +101,7 @@ const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
 	 * 검색어와 id(메모 다이얼로그)는 넣지 않는다. 넣으면 글자를 칠 때마다,
 	 * 다이얼로그를 여닫을 때마다 그리드가 통째로 다시 그려진다.
 	 */
-	const tabKey = `${category}|${filter}|${view}|${sortBy}|${domain ?? ""}`;
+	const tabKey = `${category}|${filter}|${view}|${sort}|${domain ?? ""}`;
 
 	return (
 		<div
@@ -136,6 +137,7 @@ const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
 						lng,
 						memos,
 						filterKey: tabKey,
+						dateField: sort,
 						highlightsByUrl,
 						sourcesByMemo,
 						searchQuery,

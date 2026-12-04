@@ -43,7 +43,7 @@ test.describe("읽을 계획 탭 (Mocked)", () => {
 		await setupSupabaseMocks(page, store);
 	});
 
-	test("사이드바의 읽을 계획 항목으로 이동하고, 작성일별 보기 전환은 숨긴다.", async ({
+	test("사이드바의 읽을 계획 항목으로 이동하고, 날짜별 보기 전환은 숨긴다.", async ({
 		page,
 	}) => {
 		store.addMemo(
@@ -56,7 +56,7 @@ test.describe("읽을 계획 탭 (Mocked)", () => {
 			regexp: new RegExp(PATHS.memos),
 		});
 		await expect(
-			page.getByRole("button", { name: "By created date" }),
+			page.getByRole("button", { name: "By date" }),
 		).toBeVisible();
 
 		await page.getByRole("link", { name: "Reading plan", exact: true }).click();
@@ -64,7 +64,7 @@ test.describe("읽을 계획 탭 (Mocked)", () => {
 		await expect(page).toHaveURL(new RegExp(`${PATHS.memosPlan}$`));
 		await expect(page.getByTestId("plan-list")).toBeVisible();
 		await expect(
-			page.getByRole("button", { name: "By created date" }),
+			page.getByRole("button", { name: "By date" }),
 		).toHaveCount(0);
 	});
 

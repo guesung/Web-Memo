@@ -1,5 +1,5 @@
-import { CONFIG } from "@web-memo/env";
 import { bridge } from "@web-memo/shared/modules/extension-bridge";
+import { requestAi } from "../../../../../utils/aiRequest";
 
 const API_TIMEOUT = 10000;
 const PAGE_CONTENT_SAMPLE_LENGTH = 500;
@@ -33,22 +33,18 @@ export const requestCategorySuggestion = async ({
 		abortController.abort();
 	}, API_TIMEOUT);
 	try {
-		const response = await fetch(`${CONFIG.webUrl}/api/openai/category`, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({
+		const response = await requestAi({
+			path: "/category",
+			body: {
 				pageTitle,
 				pageUrl,
 				pageContent,
 				memoText,
 				existingCategories: existingCategoryOptions,
 				pageLanguage,
-			}),
+			},
 			signal: abortController.signal,
 		});
-		if (!response.ok) {
-			throw new Error(`HTTP error: ${response.status}`);
-		}
 		const data: IFCategorySuggestionResponse = await response.json();
 
 		return data.suggestion;

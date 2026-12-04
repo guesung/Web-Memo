@@ -1,5 +1,4 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { CONFIG } from "@web-memo/env";
 import { QUERY_KEY } from "@web-memo/shared/constants";
 import {
 	supabaseClientQueryOptions,
@@ -14,6 +13,7 @@ import { I18n } from "@web-memo/shared/utils/extension";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePageContentContext } from "../../components/PageContentProvider";
 import { reportPageFeatureError } from "../../utils";
+import { AiRequestError, requestAi } from "../../utils/aiRequest";
 import { getSummaryPrompt, processStreamingResponse } from "./util";
 
 const reportSummaryFailure = (error: unknown, stage: string) => {
@@ -127,31 +127,13 @@ export default function useSummary(): UseSummaryReturn {
 				const messages = await getSummaryPrompt(content, category);
 				if (!isCurrentRequest()) return;
 
-				const response = await fetch(`${CONFIG.webUrl}/api/openai`, {
-					method: "POST",
+				const response = await requestAi({
+					path: "",
+					body: { messages },
 					signal: controller.signal,
-					headers: {
-						"Content-Type": "application/json",
-					},
-					body: JSON.stringify({ messages }),
+					supabaseClient,
 				});
 				if (!isCurrentRequest()) return;
-
-				if (!response.ok) {
-					reportSummaryFailure(
-						new Error(`요약 API 응답 실패: ${response.status}`),
-						"fetch",
-					);
-					analytics.trackEvent({
-						name: "summary_fail",
-						params: { reason: `http_${response.status}` },
-					});
-					setState((prev) => ({
-						...prev,
-						errorMessage: I18n.get("error_get_summary"),
-					}));
-					return;
-				}
 
 				let hasStreamError = false;
 
@@ -193,7 +175,12 @@ export default function useSummary(): UseSummaryReturn {
 					analytics.trackEvent({
 						name: "summary_fail",
 						params: {
-							reason: error instanceof Error ? error.message : "unknown",
+							reason:
+								error instanceof AiRequestError
+									? `http_${error.status}`
+									: error instanceof Error
+										? error.message
+										: "unknown",
 						},
 					});
 					reportSummaryFailure(error, "general");
@@ -215,6 +202,7 @@ export default function useSummary(): UseSummaryReturn {
 			isPageContentLoading,
 			pageContentError,
 			pageKey,
+			supabaseClient,
 			userResponse,
 		],
 	);

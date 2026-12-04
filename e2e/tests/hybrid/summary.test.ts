@@ -61,6 +61,7 @@ test.describe("사이드 패널 - 페이지 요약", () => {
 			sidePanelPage.getByRole("button", { name: generateLabel, exact: true }),
 		).toHaveCount(0);
 		expect(summaryApi.getSummaryRequestCount()).toBe(1);
+		expect(summaryApi.getSummaryAuthorizations()[0]).toMatch(/^Bearer .+/);
 	});
 
 	test("요약 열기와 접기는 GA 이벤트를 각각 한 번 기록하고 페이지 전환은 기록하지 않는다", async ({

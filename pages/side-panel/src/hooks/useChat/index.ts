@@ -1,10 +1,10 @@
-import { CONFIG } from "@web-memo/env";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import { STORAGE_KEYS } from "@web-memo/shared/modules/chrome-storage";
 import { isAbortError } from "@web-memo/shared/utils";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePageContentContext } from "../../components/PageContentProvider";
 import { reportPageFeatureError } from "../../utils";
+import { requestAi } from "../../utils/aiRequest";
 import { processStreamingResponse } from "../useSummary/util";
 
 const reportChatFailure = (error: unknown, stage: string) => {
@@ -113,28 +113,15 @@ export default function useChat(): UseChatReturn {
 					content: msg.content,
 				}));
 
-				const response = await fetch(`${CONFIG.webUrl}/api/openai/chat`, {
-					method: "POST",
-					headers: {
-						"Content-Type": "application/json",
-					},
-					body: JSON.stringify({
+				const response = await requestAi({
+					path: "/chat",
+					body: {
 						messages: chatMessages,
 						context: {
 							pageContent,
 						},
-					}),
+					},
 				});
-
-				if (!response.ok) {
-					reportChatFailure(
-						new Error(`채팅 API 응답 실패: ${response.status}`),
-						"fetch",
-					);
-					setError(`HTTP error! status: ${response.status}`);
-					setMessages((prev) => prev.slice(0, -1));
-					return;
-				}
 
 				await processStreamingResponse(
 					response,

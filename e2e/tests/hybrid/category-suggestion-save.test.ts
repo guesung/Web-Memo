@@ -127,8 +127,10 @@ test.describe("카테고리 추천 - Jev 제안 수락과 페이지 전환", () 
 
 		// 1. 카테고리 API 즉시 응답 모킹 (페이지 전환 없이)
 		let categoryRequestCount = 0;
+		const categoryAuthorizations: Array<string | undefined> = [];
 		await sidePanelPage.route("**/api/openai/category", async (route) => {
 			categoryRequestCount += 1;
+			categoryAuthorizations.push(route.request().headers().authorization);
 			await route.fulfill({
 				status: 200,
 				contentType: "application/json",
@@ -177,6 +179,11 @@ test.describe("카테고리 추천 - Jev 제안 수락과 페이지 전환", () 
 			sidePanelPage.getByTestId("category-suggestion"),
 		).toContainText(CATEGORY_NAME);
 		expect(categoryRequestCount).toBe(2);
+		// 서버가 사용자를 알 수 있도록 로그인 세션의 Bearer 토큰을 매 요청에 붙인다.
+		expect(categoryAuthorizations).toEqual([
+			expect.stringMatching(/^Bearer .+/),
+			expect.stringMatching(/^Bearer .+/),
+		]);
 	});
 
 	test("메모 입력에 포커스가 있어도 Cmd/Ctrl+Enter로 추천을 수락한다", async ({

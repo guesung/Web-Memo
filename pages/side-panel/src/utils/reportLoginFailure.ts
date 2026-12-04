@@ -78,6 +78,13 @@ const getUserAfterSync = async (queryClient: QueryClient) => {
 		};
 	}
 
+	const userState = queryClient.getQueryState(QUERY_KEY.user());
+
+	// 일시 오류로 끝난 사용자 쿼리를 ensureQueryData가 다시 가져오면 재시도 체인이 한 번 더 돈다.
+	if (userState?.status === "error") {
+		return { hasUser: false, userErrorMessage: getMessage(userState.error) };
+	}
+
 	try {
 		// 로그아웃 상태에서 열린 패널은 사용자 쿼리가 아직 없어 refetch로 채워지지 않는다. 없으면 여기서 가져온다.
 		const user = await queryClient.ensureQueryData(

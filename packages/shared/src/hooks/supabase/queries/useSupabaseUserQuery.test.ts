@@ -4,7 +4,7 @@ vi.mock("@web-memo/env", () => ({ CONFIG: { webUrl: "https://example.com" } }));
 
 import { describe, expect, it, vi } from "vitest";
 import type { MemoSupabaseClient } from "../../../types";
-import { userQueryOptions } from "./useSupabaseUserQuery";
+import { USER_QUERY_POLICY, userQueryOptions } from "./useSupabaseUserQuery";
 
 const createClient = (userResponse: unknown) => {
 	const getUser = vi.fn().mockResolvedValue(userResponse);
@@ -74,6 +74,13 @@ describe("userQueryOptions", () => {
 		expect(
 			retry(0, { name: "AuthApiError", status: 401 } as unknown as Error),
 		).toBe(false);
+	});
+
+	it("online 복귀 재조회는 구독자가 아니라 패널의 로그인 신호 처리가 맡는다", () => {
+		const { client } = createClient({});
+
+		expect(userQueryOptions(client).refetchOnReconnect).toBe(false);
+		expect(USER_QUERY_POLICY.refetchOnReconnect).toBe(false);
 	});
 
 	it("일시 오류가 계속되면 이전 데이터를 유지한 채 오류로 끝난다", async () => {

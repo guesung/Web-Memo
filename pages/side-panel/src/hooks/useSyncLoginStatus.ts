@@ -47,15 +47,22 @@ export default function useSyncLoginStatus(
 		await queryClient.refetchQueries({ queryKey: QUERY_KEY.user() });
 		// 오프라인에서 실패한 설정·메모 조회가 오류로 남아 있으면, 경계를 리셋해도 Suspense 조회가 같은
 		// 오류를 곧바로 다시 던져 로그인 화면(경계 폴백)으로 돌아간다. 리셋 전에 먼저 다시 가져온다.
+		// 사용자 쿼리는 위에서 이미 다시 가져왔다. 오류로 남았다면 여기서 또 가져와 재시도 체인을 겹치지 않는다.
 		await queryClient.refetchQueries({
-			predicate: (query) => query.state.status === "error",
+			predicate: (query) =>
+				query.state.status === "error" &&
+				query.queryKey[0] !== QUERY_KEY.user()[0],
 		});
 
 		if (isLoggedInExpected === true) {
 			await reportLoginSyncMismatch(queryClient);
 		}
 
-		loginBoundaryRef.current?.resetErrorBoundary();
+		// 사용자 확인이 일시 오류로 끝났으면 경계를 리셋해도 같은 오류로 돌아온다. 리셋하면 Suspense 조회가
+		// 재시도 체인을 한 번 더 돌리므로, 기존 연결 안내를 그대로 두고 다음 신호를 기다린다.
+		if (queryClient.getQueryState(QUERY_KEY.user())?.status !== "error") {
+			loginBoundaryRef.current?.resetErrorBoundary();
+		}
 	};
 
 	useDidMount(() => {

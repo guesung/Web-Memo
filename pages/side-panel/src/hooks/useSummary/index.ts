@@ -3,6 +3,7 @@ import { CONFIG } from "@web-memo/env";
 import { QUERY_KEY } from "@web-memo/shared/constants";
 import {
 	supabaseClientQueryOptions,
+	USER_QUERY_POLICY,
 	userQueryOptions,
 } from "@web-memo/shared/hooks";
 import {
@@ -63,7 +64,7 @@ export default function useSummary(): UseSummaryReturn {
 		queryFn: supabaseClient
 			? userQueryOptions(supabaseClient).queryFn
 			: skipToken,
-		retry: false,
+		...USER_QUERY_POLICY,
 	});
 	const userResponse = userQuery.data;
 

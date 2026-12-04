@@ -30,11 +30,14 @@ const describeFeedback = (feedback) => {
 		return null;
 	}
 
-	const bySource = Object.entries(
-		Object.groupBy(feedback, (item) => SOURCE_LABELS[item.source] ?? item.source),
-	)
-		.map(([label, items]) => `${label} ${items.length}`)
-		.join(", ");
+	const counts = new Map();
+
+	for (const item of feedback) {
+		const label = SOURCE_LABELS[item.source] ?? item.source;
+		counts.set(label, (counts.get(label) ?? 0) + 1);
+	}
+
+	const bySource = [...counts].map(([label, count]) => `${label} ${count}`).join(", ");
 	const links = feedback
 		.slice(0, MAX_FEEDBACK_LINKS)
 		.map((item) => `<${FEEDBACK_ADMIN_URL}?id=${item.id}|#${item.id}>`)

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/web";
 import { MockSupabaseStore, setupSupabaseMocks } from "../lib/mocks";
+import { restoreWebAuthCookies } from "../lib/restoreWebAuthCookies";
 
 /**
  * 확장이 설치된 것처럼 웹→확장 메시지에 답한다.
@@ -103,6 +104,36 @@ test.describe("비로그인 설치 가이드", () => {
 		});
 
 		await expect(steps.nth(1)).toHaveAttribute("aria-current", "step");
+	});
+
+	test("패널을 연 뒤 다른 창에서 로그인하면 3단계가 활성화되고 앞 단계가 완료된다.", async ({
+		page,
+	}) => {
+		await stubExtensionBridge(page, { panelOpenOnClick: false });
+		await page.goto("/ko/install");
+		await page.evaluate(() => {
+			(window as unknown as { __panelOpen: boolean }).__panelOpen = true;
+		});
+
+		const steps = page.locator("main ol > li");
+		await expect(steps.nth(1)).toHaveAttribute("aria-current", "step");
+		await restoreWebAuthCookies(page.context());
+
+		await expect(steps.nth(2)).toHaveAttribute("aria-current", "step");
+		await expect(steps.nth(0).getByLabel("완료")).toBeVisible();
+		await expect(steps.nth(1).getByLabel("완료")).toBeVisible();
+	});
+
+	test("패널이 닫혀 있으면 다른 창에서 로그인해도 1단계를 유지한다.", async ({
+		page,
+	}) => {
+		await page.goto("/ko/install");
+		await restoreWebAuthCookies(page.context());
+		await page.waitForTimeout(1_200);
+
+		const steps = page.locator("main ol > li");
+		await expect(steps.nth(0)).toHaveAttribute("aria-current", "step");
+		await expect(steps.nth(1)).not.toHaveAttribute("aria-current", "step");
 	});
 
 	test("웹 로그인 링크는 설치 유입 ID를 로그인 화면까지 전달한다.", async ({

@@ -2,17 +2,17 @@
 
 import { CheckIcon } from "lucide-react";
 import { useInstallGuideProgress } from "./installGuideProgress";
+import { getActiveStepIndex } from "./installGuideStepIndex";
 
 /**
- * 설치 가이드의 세 단계. 패널이 열리면 1단계를 완료로 바꾸고 강조를 2단계로 옮긴다.
- * @description 3단계(로그인 뒤 메모)는 이 페이지에서 로그인 완료를 알 수 없어 넘기지 않는다.
+ * 설치 가이드의 세 단계. 패널이 열리면 2단계(로그인)로, 로그인까지 하면 3단계(메모)로 강조를 옮긴다.
  */
 export function InstallGuideSteps({
 	steps,
 	completedLabel,
 }: InstallGuideStepsProps) {
-	const { isPanelOpen } = useInstallGuideProgress();
-	const activeIndex = isPanelOpen ? 1 : 0;
+	const { isPanelOpen, isLoggedIn } = useInstallGuideProgress();
+	const activeIndex = getActiveStepIndex({ isPanelOpen, isLoggedIn });
 
 	return (
 		<ol className="flex flex-col gap-3 md:col-span-2">

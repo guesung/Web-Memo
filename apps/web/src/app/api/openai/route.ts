@@ -7,9 +7,14 @@ import type { NextRequest } from "next/server";
 import type { ChatCompletionMessageParam } from "openai/resources.mjs";
 import { ERROR_MESSAGES, HTTP_STATUS } from "./constant";
 import {
+	authenticateAiRequest,
 	createErrorResponse,
 	createStreamingResponse,
+	finishAiReservation,
 	handleOpenAIError,
+	isOpenAIRejection,
+	limitMessagesToInputBudget,
+	reserveAiForRequest,
 	validateMessages,
 } from "./util";
 
@@ -41,6 +46,12 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
+		const auth = await authenticateAiRequest(request);
+
+		if (!auth.ok) {
+			return auth.response;
+		}
+
 		const clientIp = getClientIp(request);
 		const rateLimitResult = await checkOpenAIRateLimit(clientIp);
 
@@ -64,10 +75,28 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
-		return createStreamingResponse(
-			messages as ChatCompletionMessageParam[],
-			"summary",
-		);
+		const reserved = await reserveAiForRequest(auth.userId, "summary");
+
+		if (!reserved.ok) {
+			return reserved.response;
+		}
+
+		try {
+			return createStreamingResponse(
+				limitMessagesToInputBudget(messages as ChatCompletionMessageParam[]),
+				"summary",
+				reserved.reservation,
+			);
+		} catch (error) {
+			// 호출을 시작하기 전의 실패라 비용이 나가지 않았다.
+			await finishAiReservation(
+				reserved.reservation,
+				isOpenAIRejection(error)
+					? { kind: "rejected_before_billing" }
+					: { kind: "unknown" },
+			);
+			throw error;
+		}
 	} catch (error) {
 		console.error("Route handler error:", error);
 

@@ -3,6 +3,7 @@ import { NoMemosError, QUERY_KEY } from "../../../constants";
 import { analytics } from "../../../modules/analytics";
 import type { MemoSupabaseResponse, MemoTable } from "../../../types";
 import { MemoService } from "../../../utils";
+import { toMemoSaveError } from "../../../utils/memoLimit";
 
 import { useSupabaseClientQuery } from "../queries";
 
@@ -25,7 +26,9 @@ const useMemoPostMutation = () => {
 			mutationFn: async (request) => {
 				const result = await memoService.insertMemo(request);
 				if (result.error || !result.data) {
-					throw result.error ?? new NoMemosError();
+					throw result.error
+						? toMemoSaveError(result.error)
+						: new NoMemosError();
 				}
 
 				return result;

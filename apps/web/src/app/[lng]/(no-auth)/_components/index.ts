@@ -4,4 +4,6 @@ export {
 	type TLandingPageConfig,
 	type TLandingPageItem,
 } from "./LandingPageTemplate";
+export { default as PolicyHero } from "./PolicyHero";
+export { default as PolicySection } from "./PolicySection";
 export { default as TrackInstallClick } from "./TrackInstallClick";

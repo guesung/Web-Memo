@@ -21,6 +21,7 @@ import type {
 import { BlogReadingError } from "@web-memo/shared/utils";
 import { toast } from "@web-memo/ui";
 import { useState } from "react";
+import { useMemoSaveErrorToast } from "../../_hooks";
 import { formatBlogDateTime, getBlogScopeTotals } from "../_utils";
 
 /**
@@ -63,6 +64,7 @@ export const useBlogReading = (lng: Language) => {
 		userId,
 	});
 	const memoPostMutation = useMemoPostMutation();
+	const notifyMemoSaveError = useMemoSaveErrorToast(lng);
 	const searchParams = useSearchParams();
 
 	const loadedPages = pageQuery.data?.pages ?? [];
@@ -239,7 +241,9 @@ export const useBlogReading = (lng: Language) => {
 						openMemoDialog(createdMemoId);
 					}
 				},
-				onError: () => toast({ title: t("blogs.list.memoCreateFailed") }),
+				// 무료 한도 거절이면 휴지통·구독 안내를, 그 밖의 실패는 기존 문구를 보인다
+				onError: (error) =>
+					notifyMemoSaveError(error, t("blogs.list.memoCreateFailed")),
 			},
 		);
 	};

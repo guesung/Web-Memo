@@ -195,3 +195,14 @@ describe("비로그인 저장 상태", () => {
 		expect(getLiveRegion().textContent).toBe("toast_saved");
 	});
 });
+
+describe("SaveStatus 한도 보관", () => {
+	it("한도로 이 기기에만 보관 중이면 실패 색 없이 보관 문구를 보여준다", async () => {
+		await render("memoLimited");
+
+		const status = document.querySelector('[data-save-status="memoLimited"]');
+		expect(status?.textContent).toContain("save_status_memo_limited");
+		expect(document.querySelector("button")).toBeNull();
+		expect(status?.innerHTML).not.toContain("text-destructive");
+	});
+});

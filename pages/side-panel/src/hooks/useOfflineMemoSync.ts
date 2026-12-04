@@ -19,6 +19,10 @@ interface UseOfflineMemoSyncProps {
 	userId?: string;
 	/** 충돌(다른 메모로 새로 저장)이 생겼을 때마다 호출한다 */
 	onConflict?: (conflict: IFOfflineMemoConflict) => void;
+	/** 서버가 새 메모를 저장 한도로 거절했을 때 호출한다. 항목은 대기열에 남는다 */
+	onMemoLimit?: () => void;
+	/** 저장 한도로 새 메모를 보류 중인지. 켜져 있으면 새 메모는 서버로 보내지 않고 꺼지는 순간 다시 보낸다 */
+	isMemoLimited?: boolean;
 }
 
 /**
@@ -31,6 +35,8 @@ interface UseOfflineMemoSyncProps {
 export default function useOfflineMemoSync({
 	userId,
 	onConflict,
+	onMemoLimit,
+	isMemoLimited = false,
 }: UseOfflineMemoSyncProps) {
 	const isOnline = useOnlineStatus();
 	const queryClient = useQueryClient();
@@ -51,12 +57,24 @@ export default function useOfflineMemoSync({
 	const wasOnlineRef = useRef(isOnline);
 	// mount·online 이펙트는 한 번만 걸리므로, 그 뒤에 바뀌는 userId·onConflict를
 	// 놓치지 않도록 최신 값을 ref로 들고 flush 안에서 읽는다.
-	const latestPropsRef = useRef({ userId, onConflict, epoch: 0 });
+	const latestPropsRef = useRef({
+		userId,
+		onConflict,
+		onMemoLimit,
+		isMemoLimited,
+		epoch: 0,
+	});
 	const authEpoch =
 		latestPropsRef.current.userId === userId
 			? latestPropsRef.current.epoch
 			: latestPropsRef.current.epoch + 1;
-	latestPropsRef.current = { userId, onConflict, epoch: authEpoch };
+	latestPropsRef.current = {
+		userId,
+		onConflict,
+		onMemoLimit,
+		isMemoLimited,
+		epoch: authEpoch,
+	};
 
 	const flush = async (
 		trigger: "mount" | "online" | "retry_click" | "enqueue",
@@ -82,6 +100,7 @@ export default function useOfflineMemoSync({
 				memoService,
 				shouldContinue: () =>
 					isMountedRef.current && latestPropsRef.current.epoch === currentEpoch,
+				canInsert: !latestPropsRef.current.isMemoLimited,
 			});
 
 			if (
@@ -142,6 +161,11 @@ export default function useOfflineMemoSync({
 					.catch(() => {});
 			}
 
+			// 한도 거절은 실패가 아니라 로컬 초안 보류다. 풀리기 전에는 다시 보내지 않는다.
+			if (result.hasMemoLimit) {
+				latestPropsRef.current.onMemoLimit?.();
+			}
+
 			setLastFlushHadNetworkError(result.hasNetworkError);
 			setSyncStatus(result.hasOtherError ? "syncFailed" : "idle");
 			if (result.hasOtherError || result.hasNetworkError) {
@@ -189,6 +213,17 @@ export default function useOfflineMemoSync({
 			}
 		}
 	};
+
+	// 한도 보류가 풀리면(구독 시작·휴지통 비움) 보류해 둔 초안을 다시 저장한다.
+	const wasMemoLimitedRef = useRef(isMemoLimited);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 보류가 풀리는 순간에만 flush한다
+	useEffect(() => {
+		const wasMemoLimited = wasMemoLimitedRef.current;
+		wasMemoLimitedRef.current = isMemoLimited;
+		if (wasMemoLimited && !isMemoLimited && navigator.onLine) {
+			void flush("enqueue");
+		}
+	}, [isMemoLimited]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: 온라인으로 바뀔 때만 flush한다
 	useEffect(() => {

@@ -15,6 +15,8 @@ interface IFGetSaveStatusParams {
 	isGuest?: boolean;
 	/** 기기 저장 공간이 가득 차 새 메모 저장이 막혔는지. 차단 배너가 이유를 설명한다 */
 	isStorageBlocked?: boolean;
+	/** 저장 한도로 거절돼 새 메모가 이 기기에만 보관 중인지 */
+	isMemoLimitDraft?: boolean;
 }
 
 /**
@@ -36,6 +38,7 @@ export const getSaveStatus = ({
 	isSyncFailed,
 	isGuest = false,
 	isStorageBlocked = false,
+	isMemoLimitDraft = false,
 }: IFGetSaveStatusParams): TSaveStatus => {
 	if (isGuest) {
 		// 저장이 막힌 건 오류가 아니라 한도 때문이다. 빨간 실패 표시 대신 차단 배너가 이유를 말한다.
@@ -54,6 +57,8 @@ export const getSaveStatus = ({
 	if (pendingOfflineStatus === "error") return "failed";
 	if (pendingOfflineStatus === "loading") return "slow";
 	if (saveStatus === "failed" || saveStatus === "retrying") return saveStatus;
+	// 오프라인 대기와 달리 연결이 돌아와도 한도가 풀리기 전에는 서버에 올라가지 않는다.
+	if (isMemoLimitDraft) return "memoLimited";
 	if (hasPendingOfflineItem) {
 		if (isOffline || hasSyncNetworkError) {
 			return "offline";

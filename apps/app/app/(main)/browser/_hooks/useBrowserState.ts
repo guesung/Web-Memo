@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type WebView from "react-native-webview";
 import type { WebViewNavigation } from "react-native-webview";
 import type { ShouldStartLoadRequest } from "react-native-webview/lib/WebViewTypes";
+import { getAiErrorMessage } from "@/lib/aiError";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useBrowserScroll } from "@/lib/context/BrowserScrollContext";
 import { useFavoriteToggle, useIsFavorite } from "@/lib/hooks/useFavorites";
@@ -718,7 +719,7 @@ export function useBrowserState({
 				);
 				const data = await response.json();
 				if (!response.ok) {
-					setAiError(data.error ?? "요청에 실패했어요");
+					setAiError(getAiErrorMessage(response.status, data));
 					return;
 				}
 				if (question) {

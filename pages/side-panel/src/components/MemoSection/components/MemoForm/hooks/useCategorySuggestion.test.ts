@@ -2,14 +2,18 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { clearAiLock, getAiLock } from "../../../../../utils/aiLock";
+import { AiRequestError } from "../../../../../utils/aiRequest";
 import { useCategorySuggestion } from "./useCategorySuggestion";
 
 const mocks = vi.hoisted(() => ({
 	request: vi.fn(),
+	captureException: vi.fn(),
 	trackEvent: vi.fn(),
 	toast: vi.fn(),
 	getTabInfo: vi.fn(),
 	onSelect: vi.fn(),
+	onAiApplied: vi.fn(),
 	getValues: vi.fn(),
 	values: { categoryId: null as number | null, memo: "첫 메모" },
 	categories: [{ id: 7, name: "개발" }] as
@@ -37,7 +41,10 @@ vi.mock("@web-memo/shared/utils/extension", () => ({
 	getTabInfo: mocks.getTabInfo,
 	I18n: { get: (key: string) => key },
 }));
-vi.mock("@sentry/react", () => ({ captureException: vi.fn() }));
+vi.mock("@sentry/react", () => ({ captureException: mocks.captureException }));
+vi.mock("@web-memo/env", () => ({
+	CONFIG: { webUrl: "https://web.example.com" },
+}));
 vi.mock("react-hook-form", () => ({
 	useFormContext: () => ({
 		getValues: mocks.getValues,
@@ -54,6 +61,7 @@ const TestHook = () => {
 		isFirstSavedMemoReady: mocks.isFirstSavedMemoReady,
 		siblingCategoryId: mocks.siblingCategoryId,
 		onCategorySelect: mocks.onSelect,
+		onAiCategoryApplied: mocks.onAiApplied,
 	});
 	return null;
 };
@@ -80,12 +88,15 @@ beforeEach(() => {
 	mocks.siblingCategoryId = null;
 	mocks.tab = { url: "https://example.com/a", title: "Article" };
 	mocks.request.mockReset();
+	mocks.captureException.mockReset();
+	clearAiLock();
 	mocks.trackEvent.mockReset();
 	mocks.toast.mockReset();
 	mocks.getTabInfo.mockReset().mockImplementation(async () => mocks.tab);
 	mocks.getValues
 		.mockReset()
 		.mockImplementation((key: "categoryId" | "memo") => mocks.values[key]);
+	mocks.onAiApplied.mockReset();
 	mocks.onSelect.mockReset().mockImplementation((categoryId: number | null) => {
 		mocks.values.categoryId = categoryId;
 	});
@@ -375,4 +386,62 @@ it("형제 카테고리가 사용자 카테고리 목록에 없으면 기존대�
 	await act(async () => suggestion.triggerSuggestion("memo"));
 	expect(mocks.request).toHaveBeenCalledTimes(1);
 	expect(suggestion.suggestion?.source).toBe("jev");
+});
+
+it("무료 체험 소진은 오류 보고 없이 조용히 건너뛰고 풀릴 때까지 요청하지 않는다", async () => {
+	mocks.request.mockRejectedValue(
+		new AiRequestError(403, {
+			code: "PAYMENT_REQUIRED",
+			reason: "trial_exhausted",
+			resetAt: "2099-01-01T00:00:00+09:00",
+		}),
+	);
+	await render();
+	await act(async () => suggestion.triggerSuggestion("memo"));
+
+	expect(getAiLock()?.reason).toBe("trialExhausted");
+	expect(suggestion.suggestion).toBeNull();
+	expect(mocks.captureException).not.toHaveBeenCalled();
+	expect(mocks.toast).not.toHaveBeenCalled();
+
+	// 다른 URL·다른 메모여도 잠겨 있는 동안은 서버를 부르지 않는다.
+	mocks.tab = { url: "https://example.com/b", title: "Other" };
+	mocks.currentMemoId = 2;
+	await render();
+	await act(async () => suggestion.triggerSuggestion("memo"));
+	expect(mocks.request).toHaveBeenCalledTimes(1);
+
+	// 잠금이 풀리면 같은 메모도 다시 시도할 수 있다.
+	clearAiLock();
+	mocks.request.mockResolvedValue(jevSuggestion);
+	await act(async () => suggestion.triggerSuggestion("memo"));
+	expect(mocks.request).toHaveBeenCalledTimes(2);
+});
+
+it("한도와 무관한 요청 예외는 계속 오류로 보고한다", async () => {
+	mocks.request.mockRejectedValue(new Error("boom"));
+	await render();
+	await act(async () => suggestion.triggerSuggestion("memo"));
+
+	expect(mocks.captureException).toHaveBeenCalledTimes(1);
+	expect(getAiLock()).toBeNull();
+});
+
+it("Jev 제안을 수락하면 AI가 정한 카테고리로 알린다", async () => {
+	mocks.request.mockResolvedValue(jevSuggestion);
+	await render();
+	await act(async () => suggestion.triggerSuggestion("memo"));
+	await act(async () => suggestion.acceptSuggestion("click"));
+
+	expect(mocks.onAiApplied).toHaveBeenCalledWith(7, "개발");
+});
+
+it("같은 페이지 다른 메모에서 가져온 제안은 AI가 정한 것으로 표시하지 않는다", async () => {
+	mocks.siblingCategoryId = 7;
+	await render();
+	await act(async () => suggestion.triggerSuggestion("memo"));
+	await act(async () => suggestion.acceptSuggestion("click"));
+
+	expect(mocks.onSelect).toHaveBeenCalledWith(7, "ai");
+	expect(mocks.onAiApplied).not.toHaveBeenCalled();
 });

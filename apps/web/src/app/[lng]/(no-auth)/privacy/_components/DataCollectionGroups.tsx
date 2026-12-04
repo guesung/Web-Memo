@@ -1,7 +1,7 @@
 import type { LanguageType } from "@src/modules/i18n";
 import getTranslation from "@src/modules/i18n/util.server";
+import { toStringArray } from "../../_utils";
 import { PRIVACY_COLLECT_GROUPS } from "../_constants";
-import { toStringArray } from "../_utils";
 
 /** 수집 데이터 섹션의 범주별 상세 목록 */
 export default async function DataCollectionGroups({

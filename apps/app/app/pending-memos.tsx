@@ -8,6 +8,7 @@ import {
 	View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { MEMO_LIMIT_NOTICE } from "@/lib/memoLimitNotice";
 import {
 	getPendingSharedUrls,
 	type IFPendingSharedUrl,
@@ -67,7 +68,9 @@ export default function PendingMemosScreen() {
 							className="p-4 mb-2 border border-border dark:border-neutral-700 rounded-lg"
 						>
 							<Text className="font-semibold text-foreground dark:text-white">
-								동기화 초안 선택
+								{item.reason === "memo-limit"
+									? MEMO_LIMIT_NOTICE
+									: "동기화 초안 선택"}
 							</Text>
 							<Text className="text-gray-500" numberOfLines={2}>
 								{item.url}

@@ -6,6 +6,23 @@ const mocks = vi.hoisted(() => ({
 	systemOne: vi.fn(),
 	captureException: vi.fn(),
 	consoleInfo: vi.fn(),
+	authenticateRequest: vi.fn(),
+	reserveAiUsage: vi.fn(),
+	settleAiUsage: vi.fn(),
+	releaseAiUsage: vi.fn(),
+}));
+
+vi.mock("@src/modules/billing/auth", () => ({
+	authenticateRequest: mocks.authenticateRequest,
+}));
+
+vi.mock("@src/modules/billing/aiUsage", () => ({
+	AI_MAX_INPUT_CHARS: 12000,
+	AI_MAX_OUTPUT_TOKENS: 1000,
+	calculateAiCostMicros: () => 0,
+	reserveAiUsage: mocks.reserveAiUsage,
+	settleAiUsage: mocks.settleAiUsage,
+	releaseAiUsage: mocks.releaseAiUsage,
 }));
 
 vi.mock("@typesafe-ai/sdk", () => ({
@@ -56,6 +73,16 @@ describe("POST /api/openai/category", () => {
 		mocks.systemOne.mockReset();
 		mocks.captureException.mockReset();
 		mocks.consoleInfo.mockReset();
+		mocks.authenticateRequest
+			.mockReset()
+			.mockResolvedValue({ status: "ok", userId: "user-1" });
+		mocks.settleAiUsage.mockReset();
+		mocks.reserveAiUsage.mockReset().mockResolvedValue({
+			allowed: true,
+			reservationId: "reservation-1",
+			pricing: {},
+			reservedMicros: 2_000_000,
+		});
 		vi.spyOn(console, "info").mockImplementation(mocks.consoleInfo);
 	});
 
@@ -254,5 +281,67 @@ describe("POST /api/openai/category", () => {
 		expect(JSON.stringify(mocks.consoleInfo.mock.calls)).not.toContain(
 			"Private memo",
 		);
+	});
+	it("로그인하지 않았으면 401이고 Jev를 부르지 않습니다", async () => {
+		mocks.authenticateRequest.mockResolvedValue({ status: "unauthenticated" });
+		const { POST } = await import("./route");
+
+		const response = await POST(createRequest());
+
+		expect(response.status).toBe(401);
+		expect((await response.json()).code).toBe("UNAUTHENTICATED");
+		expect(mocks.systemOne).not.toHaveBeenCalled();
+	});
+
+	it("무료 체험을 소진했으면 403 PAYMENT_REQUIRED(trial_exhausted, resetAt)이고 Jev를 부르지 않습니다", async () => {
+		mocks.reserveAiUsage.mockResolvedValue({
+			allowed: false,
+			denial: { kind: "trial_exhausted", resetAt: "2027-01-01T00:00:00.000Z" },
+		});
+		const { POST } = await import("./route");
+
+		const response = await POST(createRequest());
+		const body = await response.json();
+
+		expect(response.status).toBe(403);
+		expect(body).toMatchObject({
+			code: "PAYMENT_REQUIRED",
+			reason: "trial_exhausted",
+			resetAt: "2027-01-01T00:00:00.000Z",
+		});
+		expect(mocks.systemOne).not.toHaveBeenCalled();
+	});
+
+	it("유료 한도에 닿으면 429 AI_QUOTA입니다", async () => {
+		mocks.reserveAiUsage.mockResolvedValue({
+			allowed: false,
+			denial: { kind: "quota", resetAt: "2027-01-04T00:00:00.000Z" },
+		});
+		const { POST } = await import("./route");
+
+		const response = await POST(createRequest());
+
+		expect(response.status).toBe(429);
+		expect(await response.json()).toMatchObject({
+			code: "AI_QUOTA",
+			resetAt: "2027-01-04T00:00:00.000Z",
+		});
+	});
+
+	it("Jev를 부른 뒤에는 예약을 상한으로 정산하고, 카테고리가 없으면 예약하지 않습니다", async () => {
+		mocks.systemOne.mockResolvedValue({
+			answers: { category: { choice: "c10", confidence: 0.9 } },
+		});
+		const { POST } = await import("./route");
+
+		await POST(createRequest());
+		expect(mocks.settleAiUsage).toHaveBeenCalledWith(
+			"reservation-1",
+			2_000_000,
+		);
+
+		mocks.reserveAiUsage.mockClear();
+		await POST(createRequest([]));
+		expect(mocks.reserveAiUsage).not.toHaveBeenCalled();
 	});
 });

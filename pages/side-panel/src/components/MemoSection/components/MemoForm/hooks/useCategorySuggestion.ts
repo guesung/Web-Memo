@@ -11,6 +11,8 @@ import { normalizeUrl } from "@web-memo/shared/utils/url";
 import { toast } from "@web-memo/ui";
 import { useEffect, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
+import { getAiLock } from "../../../../../utils/aiLock";
+import { applyAiFailure } from "../../../../../utils/applyAiFailure";
 import {
 	type IFCategorySuggestion,
 	requestCategorySuggestion,
@@ -25,6 +27,7 @@ export const useCategorySuggestion = ({
 	isFirstSavedMemoReady,
 	siblingCategoryId,
 	onCategorySelect,
+	onAiCategoryApplied,
 }: IFUseCategorySuggestionProps) => {
 	const [isLoading, setIsLoading] = useState(false);
 	const [suggestion, setSuggestion] = useState<IFCategorySuggestion | null>(
@@ -87,6 +90,12 @@ export const useCategorySuggestion = ({
 				return;
 			}
 			onCategorySelect(activeSuggestion.existingCategoryId, "ai");
+			if (activeSuggestion.source === "jev") {
+				onAiCategoryApplied?.(
+					activeSuggestion.existingCategoryId,
+					activeSuggestion.categoryName,
+				);
+			}
 			analytics.trackEvent({
 				name: "category_suggestion_apply",
 				params: {
@@ -131,6 +140,10 @@ export const useCategorySuggestion = ({
 			requestedMemoId !== null &&
 			failedMemoIdsRef.current.has(requestedMemoId)
 		) {
+			return;
+		}
+		// 서버가 거절한 한도는 풀릴 때까지 AI 요청을 보내지 않는다. 메모 저장과는 무관하다.
+		if (!siblingSuggestion && getAiLock()) {
 			return;
 		}
 		firstSuggestedMemoIdRef.current = requestedMemoId;
@@ -210,8 +223,15 @@ export const useCategorySuggestion = ({
 			setSuggestion(result);
 		} catch (error) {
 			if (!(error instanceof Error && error.name === "AbortError")) {
-				Sentry.captureException(error);
-				if (requestedUrl && requestSequence === requestSequenceRef.current) {
+				// 한도·로그인·일시 장애는 예상된 상태라 오류로 보고하지 않고 조용히 건너뛴다.
+				const failure = applyAiFailure(error);
+				if (!failure) Sentry.captureException(error);
+				// 잠금은 메모 탓이 아니므로 실패로 기록하지 않아, 풀린 뒤 같은 메모에서 다시 시도할 수 있다.
+				if (
+					failure?.kind !== "locked" &&
+					requestedUrl &&
+					requestSequence === requestSequenceRef.current
+				) {
 					failedUrlsRef.current.add(requestedUrl);
 					markMemoFailed(requestedMemoId);
 				}
@@ -334,4 +354,6 @@ interface IFUseCategorySuggestionProps {
 		categoryId: number | null,
 		source: TCategoryChangeSource,
 	) => void;
+	/** AI(Jev)가 정한 카테고리를 적용한 직후. 같은 페이지 메모에서 가져온 제안에는 부르지 않는다 */
+	onAiCategoryApplied?: (categoryId: number, categoryName: string) => void;
 }

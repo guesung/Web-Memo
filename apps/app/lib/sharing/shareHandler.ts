@@ -1,4 +1,5 @@
 import type { MemoRow } from "@web-memo/shared/types";
+import { isMemoLimitError } from "@web-memo/shared/utils/memo-limit";
 import type { MemoService } from "@web-memo/shared/utils/services";
 import { getPageKey } from "@web-memo/shared/utils/url";
 import { trackAppEvent } from "@/lib/analytics/appAnalytics";
@@ -162,11 +163,15 @@ export async function appendSharedMemoText(
 	});
 }
 
-/** 공유한 URL을 위시리스트에 추가하거나, 후보 충돌이면 요청을 보존한다. */
+/**
+ * 공유한 URL을 위시리스트에 추가하거나, 후보 충돌이면 요청을 보존한다.
+ * @description 저장에 실패해도 공유 요청은 기기에 보관한다. 클라우드 저장 한도 거절이면 `reason`으로 알려
+ * 호출한 쪽이 후보 선택이 아닌 한도 안내를 보여주게 한다.
+ */
 export async function handleSharedUrl(
 	url: string,
 	metaTitle?: string,
-): Promise<{ saved: boolean; title: string }> {
+): Promise<{ saved: boolean; title: string; reason?: "memo-limit" }> {
 	const { title, favIconUrl } = await extractPageMetadata(url, metaTitle);
 	const pending: IFPendingSharedUrl = {
 		url,
@@ -205,9 +210,13 @@ export async function handleSharedUrl(
 				await toggleWishByUrl(url, title, favIconUrl ?? undefined);
 			}
 		}
-	} catch {
+	} catch (error) {
 		await preserveSharedUrl(pending);
-		return { saved: false, title };
+		return {
+			saved: false,
+			title,
+			...(isMemoLimitError(error) ? { reason: "memo-limit" as const } : {}),
+		};
 	}
 
 	await resolvePendingSharedUrl(url);

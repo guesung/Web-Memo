@@ -11,6 +11,7 @@ export * from "./favoriteUrl";
 export * from "./guestMigration";
 export * from "./highlightSourceUrl";
 export * from "./highlightStore";
+export * from "./memoLimit";
 export * from "./memoSearchFilter";
 export * from "./memoStore";
 export * from "./planDate";

@@ -9,13 +9,15 @@ import {
  * @description 실제 OpenAI를 부르지 않도록 웹 서버에 닿기 전에 응답한다. 요청은 사이드 패널 페이지가 보내므로
  * 페이지가 아니라 컨텍스트에 건다. 패턴은 경로 끝까지 맞추므로 `/api/openai/category` 같은 하위 경로는 잡지 않는다.
  * 응답은 웹의 route handler와 같은 꼴(`data: {"content":…}` 줄들 뒤 `data: [DONE]`)로 조각마다 한 줄씩 보낸다.
- * @returns 지금까지 받은 요청 수를 읽는 함수.
+ * 요청마다 `Authorization` 헤더를 기록해, 확장이 로그인 세션의 Bearer 토큰을 붙였는지 볼 수 있게 한다.
+ * @returns 지금까지 받은 요청 수와 요청별 Authorization 헤더를 읽는 함수.
  */
 export const mockSummaryApi = async ({
 	context,
 	summaryChunks,
 }: IFMockSummaryApiParams) => {
 	let summaryRequestCount = 0;
+	const authorizations: Array<string | undefined> = [];
 
 	await context.route("**/api/openai", async (route) => {
 		if (route.request().method() !== "POST") {
@@ -24,6 +26,7 @@ export const mockSummaryApi = async ({
 		}
 
 		summaryRequestCount += 1;
+		authorizations.push(route.request().headers().authorization);
 		const contentLines = summaryChunks.map(
 			(chunk) =>
 				`${STREAM_DATA_PREFIX}${JSON.stringify({ content: chunk })}\n\n`,
@@ -38,6 +41,7 @@ export const mockSummaryApi = async ({
 
 	return {
 		getSummaryRequestCount: () => summaryRequestCount,
+		getSummaryAuthorizations: () => [...authorizations],
 	};
 };
 

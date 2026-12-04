@@ -4,7 +4,12 @@ import { APITimeoutError } from "@typesafe-ai/sdk";
 import { CHROME_EXTENSION_ID } from "@web-memo/shared/constants";
 import { type NextRequest, NextResponse } from "next/server";
 import { CORS_HEADERS, ERROR_MESSAGES, HTTP_STATUS } from "../constant";
-import { createErrorResponse } from "../util";
+import {
+	authenticateAiRequest,
+	createErrorResponse,
+	finishAiReservation,
+	reserveAiForRequest,
+} from "../util";
 import { JEV_MAX_CHOICES } from "./constant";
 import type { IFJevCategoryResult } from "./jev";
 import { getJevCategorySuggestion } from "./jev";
@@ -32,6 +37,14 @@ export const POST = async (request: NextRequest) => {
 			);
 		}
 
+		const auth = await authenticateAiRequest(request);
+
+		if (!auth.ok) {
+			noSuggestionReason = "unauthenticated";
+
+			return auth.response;
+		}
+
 		const body = await request.json();
 
 		if (!validateRequest(body)) {
@@ -54,6 +67,15 @@ export const POST = async (request: NextRequest) => {
 				noSuggestionReason = "missing_jev_key";
 				captureException(new Error("TYPESAFE_API_KEY is not configured"));
 			} else {
+				// 카테고리 자동 설정도 AI 1회로 센다. Jev를 부르기 직전에만 예약한다.
+				const reserved = await reserveAiForRequest(auth.userId, "category");
+
+				if (!reserved.ok) {
+					noSuggestionReason = "ai_not_allowed";
+
+					return reserved.response;
+				}
+
 				const jevStartedAt = performance.now();
 
 				try {
@@ -63,6 +85,8 @@ export const POST = async (request: NextRequest) => {
 					);
 					jevChoiceType = jevResult.choiceType;
 					jevConfidence = jevResult.confidence;
+					// Jev는 토큰 사용량을 주지 않으므로 예약 금액(상한)으로 정산한다.
+					await finishAiReservation(reserved.reservation, { kind: "unknown" });
 
 					if (jevResult.suggestion) {
 						resultSource = "jev";
@@ -80,6 +104,8 @@ export const POST = async (request: NextRequest) => {
 							? "jev_unknown_choice"
 							: "jev_invalid_confidence";
 				} catch (error) {
+					// 호출을 시작한 뒤의 실패·타임아웃은 비용을 알 수 없어 상한을 유지한다.
+					await finishAiReservation(reserved.reservation, { kind: "unknown" });
 					noSuggestionReason =
 						error instanceof APITimeoutError ? "jev_timeout" : "jev_error";
 					captureException(new Error("Jev category classification failed"), {

@@ -15,7 +15,12 @@ const mocks = vi.hoisted(() => ({
 	upsert: vi.fn(),
 	patch: vi.fn(),
 	isMemoLocked: false,
-	hookProps: {} as { isNewMemo?: boolean; onMemoCreate?: (id: number) => void },
+	hookProps: {} as {
+		isNewMemo?: boolean;
+		onMemoCreate?: (id: number) => void;
+		isMemoLimited?: boolean;
+		onMemoLimit?: () => void;
+	},
 	memoQueryImpl: vi.fn(
 		async (): Promise<{
 			data: unknown[] | null;
@@ -718,6 +723,85 @@ describe("비로그인(기기 저장소)", () => {
 		expect(result).toBe(true);
 		expect(mocks.upsert).toHaveBeenCalledTimes(1);
 	});
+});
+
+it("저장 한도로 거절되면 작성문을 로컬 초안에 남기고 한도 보류를 알린다", async () => {
+	const onMemoLimit = vi.fn();
+	mocks.hookProps = { isNewMemo: true, onMemoLimit };
+	mocks.upsert.mockImplementation((_request, callbacks) =>
+		callbacks.onError({ code: "PT402", message: "MEMO_LIMIT" }),
+	);
+	await render();
+	let isSaved = false;
+	await act(async () => {
+		isSaved = await form.saveMemo({ memo: "한도에 걸린 입력" });
+	});
+
+	expect(isSaved).toBe(true);
+	expect(onMemoLimit).toHaveBeenCalledTimes(1);
+	expect(mocks.enqueueOfflineMemo).toHaveBeenCalledTimes(1);
+	expect(mocks.enqueueOfflineMemo.mock.calls[0][0]).toMatchObject({
+		userId: "user-1",
+		url: "https://example.com/a",
+		data: { memo: "한도에 걸린 입력" },
+	});
+	// 오프라인 대기열 지표에는 섞지 않는다.
+	expect(mocks.trackEvent).not.toHaveBeenCalled();
+	expect(form.saveStatus).toBe("saved");
+});
+
+it("한도로 거절됐어도 로컬 초안 저장이 실패하면 저장 실패로 남긴다", async () => {
+	mocks.hookProps = { isNewMemo: true };
+	mocks.upsert.mockImplementation((_request, callbacks) =>
+		callbacks.onError({ code: "PT402", message: "MEMO_LIMIT" }),
+	);
+	mocks.enqueueOfflineMemo.mockRejectedValue(new Error("storage failed"));
+	await render();
+	let isSaved = true;
+	await act(async () => {
+		isSaved = await form.saveMemo({ memo: "보관 실패" });
+	});
+
+	expect(isSaved).toBe(false);
+	expect(form.saveStatus).toBe("failed");
+});
+
+it("한도로 보류 중이면 새 메모는 서버로 보내지 않고 로컬 초안만 갱신한다", async () => {
+	mocks.memo = undefined;
+	mocks.hookProps = { isNewMemo: true, isMemoLimited: true };
+	await render();
+	let isSaved = false;
+	await act(async () => {
+		isSaved = await form.saveMemo({ memo: "보류 중 입력" });
+	});
+
+	expect(isSaved).toBe(true);
+	expect(mocks.upsert).not.toHaveBeenCalled();
+	expect(mocks.enqueueOfflineMemo).toHaveBeenCalledTimes(1);
+});
+
+it("한도로 보류 중이어도 이미 저장된 메모의 수정은 서버로 보낸다", async () => {
+	mocks.hookProps = { isMemoLimited: true };
+	await render();
+	await act(async () => {
+		await form.saveMemo({ memo: "기존 메모 수정" });
+	});
+
+	expect(mocks.upsert).toHaveBeenCalledTimes(1);
+	expect(mocks.enqueueOfflineMemo).not.toHaveBeenCalled();
+});
+
+it("한도 보류 중 로컬 초안이 있으면 한도 초안으로 알린다", async () => {
+	mocks.memo = undefined;
+	mocks.hookProps = { isNewMemo: true, isMemoLimited: true };
+	mocks.pendingOfflineItem = {
+		userId: "user-1",
+		url: "https://example.com/a",
+		data: { memo: "초안" },
+	};
+	await render();
+
+	expect(form.isMemoLimitDraft).toBe(true);
 });
 
 it("오프라인이면 카테고리를 바꾸지 않는다", async () => {

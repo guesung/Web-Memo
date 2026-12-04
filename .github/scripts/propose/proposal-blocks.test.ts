@@ -35,7 +35,7 @@ describe("buildProposalMessage", () => {
 		.join("\n");
 
 	it("자리·제목·근거·크기·카드 링크를 싣고 제목을 이스케이프한다", () => {
-		expect(texts).toContain("자리 3/5");
+		expect(texts).toContain("자리 3/10");
 		expect(texts).toContain("메모 목록 &lt;정렬&gt; 선택");
 		expect(texts).toContain("점수 10");
 		expect(texts).toContain("피드백 2건 — 언인스톨 1, 피드백 폼 1");

@@ -903,5 +903,20 @@
 				"example": "12"
 			}
 		}
+	},
+	"category_ai_applied": {
+		"message": "카테고리를 '$name$'(으)로 정했어요",
+		"placeholders": {
+			"name": {
+				"content": "$1",
+				"example": "개발"
+			}
+		}
+	},
+	"category_ai_undo": {
+		"message": "되돌리기"
+	},
+	"category_ai_applied_label": {
+		"message": "AI가 정한 카테고리"
 	}
 }

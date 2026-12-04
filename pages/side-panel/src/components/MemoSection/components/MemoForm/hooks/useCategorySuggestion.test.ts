@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 	toast: vi.fn(),
 	getTabInfo: vi.fn(),
 	onSelect: vi.fn(),
+	onAiApplied: vi.fn(),
 	getValues: vi.fn(),
 	values: { categoryId: null as number | null, memo: "첫 메모" },
 	categories: [{ id: 7, name: "개발" }] as
@@ -60,6 +61,7 @@ const TestHook = () => {
 		isFirstSavedMemoReady: mocks.isFirstSavedMemoReady,
 		siblingCategoryId: mocks.siblingCategoryId,
 		onCategorySelect: mocks.onSelect,
+		onAiCategoryApplied: mocks.onAiApplied,
 	});
 	return null;
 };
@@ -94,6 +96,7 @@ beforeEach(() => {
 	mocks.getValues
 		.mockReset()
 		.mockImplementation((key: "categoryId" | "memo") => mocks.values[key]);
+	mocks.onAiApplied.mockReset();
 	mocks.onSelect.mockReset().mockImplementation((categoryId: number | null) => {
 		mocks.values.categoryId = categoryId;
 	});
@@ -422,4 +425,23 @@ it("한도와 무관한 요청 예외는 계속 오류로 보고한다", async (
 
 	expect(mocks.captureException).toHaveBeenCalledTimes(1);
 	expect(getAiLock()).toBeNull();
+});
+
+it("Jev 제안을 수락하면 AI가 정한 카테고리로 알린다", async () => {
+	mocks.request.mockResolvedValue(jevSuggestion);
+	await render();
+	await act(async () => suggestion.triggerSuggestion("memo"));
+	await act(async () => suggestion.acceptSuggestion("click"));
+
+	expect(mocks.onAiApplied).toHaveBeenCalledWith(7, "개발");
+});
+
+it("같은 페이지 다른 메모에서 가져온 제안은 AI가 정한 것으로 표시하지 않는다", async () => {
+	mocks.siblingCategoryId = 7;
+	await render();
+	await act(async () => suggestion.triggerSuggestion("memo"));
+	await act(async () => suggestion.acceptSuggestion("click"));
+
+	expect(mocks.onSelect).toHaveBeenCalledWith(7, "ai");
+	expect(mocks.onAiApplied).not.toHaveBeenCalled();
 });

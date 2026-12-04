@@ -26,6 +26,7 @@ export const useCategorySuggestion = ({
 	isFirstSavedMemoReady,
 	siblingCategoryId,
 	onCategorySelect,
+	onAiCategoryApplied,
 }: IFUseCategorySuggestionProps) => {
 	const [isLoading, setIsLoading] = useState(false);
 	const [suggestion, setSuggestion] = useState<IFCategorySuggestion | null>(
@@ -88,6 +89,12 @@ export const useCategorySuggestion = ({
 				return;
 			}
 			onCategorySelect(activeSuggestion.existingCategoryId, "ai");
+			if (activeSuggestion.source === "jev") {
+				onAiCategoryApplied?.(
+					activeSuggestion.existingCategoryId,
+					activeSuggestion.categoryName,
+				);
+			}
 			analytics.trackEvent({
 				name: "category_suggestion_apply",
 				params: {
@@ -341,4 +348,6 @@ interface IFUseCategorySuggestionProps {
 		categoryId: number | null,
 		source: TCategoryChangeSource,
 	) => void;
+	/** AI(Jev)가 정한 카테고리를 적용한 직후. 같은 페이지 메모에서 가져온 제안에는 부르지 않는다 */
+	onAiCategoryApplied?: (categoryId: number, categoryName: string) => void;
 }

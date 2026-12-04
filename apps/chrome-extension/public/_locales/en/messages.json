@@ -903,5 +903,20 @@
 				"example": "12"
 			}
 		}
+	},
+	"category_ai_applied": {
+		"message": "Set the category to '$name$'",
+		"placeholders": {
+			"name": {
+				"content": "$1",
+				"example": "Dev"
+			}
+		}
+	},
+	"category_ai_undo": {
+		"message": "Undo"
+	},
+	"category_ai_applied_label": {
+		"message": "Category chosen by AI"
 	}
 }

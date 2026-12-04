@@ -304,6 +304,36 @@ const MemoFormContent = ({
 		return () => clearTimeout(timeout);
 	}, [categoryMotionSequence]);
 
+	// AI가 정한 카테고리 id. 사용자가 다른 카테고리로 바꾸거나 해제하면 표식도 함께 사라진다.
+	const [aiCategoryId, setAiCategoryId] = useState<number | null>(null);
+	useEffect(() => {
+		if (aiCategoryId !== null && currentCategoryId !== aiCategoryId) {
+			setAiCategoryId(null);
+		}
+	}, [aiCategoryId, currentCategoryId]);
+	const handleAiCategoryApplied = (
+		categoryId: number,
+		categoryName: string,
+	) => {
+		setAiCategoryId(categoryId);
+		toast({
+			title: I18n.get("category_ai_applied", categoryName),
+			action: (
+				<ToastAction
+					altText={I18n.get("category_ai_undo")}
+					onClick={() => {
+						// 그 사이 사용자가 다른 카테고리를 골랐다면 그 선택을 덮지 않는다.
+						if (getValues("categoryId") === categoryId) {
+							updateCategory(null, "button");
+						}
+					}}
+				>
+					{I18n.get("category_ai_undo")}
+				</ToastAction>
+			),
+		});
+	};
+
 	const {
 		isLoading: isSuggestingCategory,
 		suggestion,
@@ -322,6 +352,7 @@ const MemoFormContent = ({
 			saveStatus === "saved",
 		siblingCategoryId,
 		onCategorySelect: updateCategory,
+		onAiCategoryApplied: handleAiCategoryApplied,
 	});
 
 	const handleMemoStatusClick = async (statusKey: TMemoStatusKey) => {
@@ -703,6 +734,7 @@ const MemoFormContent = ({
 									badgeButtonRef={categoryBadgeButtonRef}
 									onBadgeButtonClick={handleCategoryButtonClick}
 									onRemoveButtonClick={handleCategoryRemove}
+									isAiApplied={aiCategoryId === currentCategory.id}
 									isDisabled={isMemoLocked}
 									isDimmed={isMemoUiDimmed}
 									disabledReason={changeDisabledReason}

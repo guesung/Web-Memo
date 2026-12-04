@@ -647,6 +647,74 @@
   note: "API 서버가 쓴다(GitHub Secret → 배포 때 VM env/api.env)"
 
 # ---------------------------------------------------------------------------
+# 결제(구독)·AI 사용량 — 웹 서버에서만 읽는다. packages/env에 넣지 않는다
+
+- name: TOSS_PAYMENTS_SECRET_KEY
+  kind: secret
+  stores: [vercel]
+  consumers: [apps/web/src/modules/billing/toss.ts]
+  impact: "빌링키 발급·청구·결제 조회가 모두 실패해 구독 시작·갱신·재조정이 멈춘다"
+  note: "토스페이먼츠 시크릿 키. 테스트 상점 키와 운영 키를 환경별로 나눈다"
+
+- name: TOSS_PAYMENTS_CLIENT_KEY
+  kind: config
+  stores: [vercel]
+  consumers: [apps/web/src/app/api/billing/session/route.ts, apps/web/src/modules/billing/toss.ts]
+  impact: "결제 세션 응답에 클라이언트 키가 없어 토스 카드 등록 창을 열지 못한다"
+
+- name: BILLING_KEY_ENCRYPTION_KEY
+  kind: secret
+  stores: [vercel]
+  consumers: [apps/web/src/modules/billing/crypto.ts]
+  impact: "빌링키를 암호화·복호화하지 못해 첫 결제와 갱신 청구가 실패한다"
+  note: "base64 32바이트. 바꾸면 저장된 빌링키를 읽지 못하므로 교체 절차 없이 바꾸지 않는다"
+
+- name: BILLING_SESSION_SECRET
+  kind: secret
+  stores: [vercel]
+  consumers: [apps/web/src/modules/billing/crypto.ts]
+  impact: "결제 세션 토큰을 서명·검증하지 못해 구독 시작과 결제 확정이 실패한다"
+
+- name: BILLING_JOBS_SECRET
+  kind: secret
+  stores: [vercel]
+  consumers: [apps/web/src/modules/billing/auth.ts]
+  impact: "Supabase Cron의 갱신 청구·재조정 호출이 401로 끝나 반복 청구가 멈춘다"
+  note: "Supabase Vault의 billing_jobs_secret과 같은 값이어야 한다"
+
+- name: BILLING_ENABLED
+  kind: config
+  stores: [vercel]
+  required: false
+  consumers: [apps/web/src/app/api/billing/session/route.ts, apps/web/src/app/api/billing/confirm/route.ts]
+  impact: "정확히 true일 때만 구독 시작·결제 확정이 동작한다. 없으면 503 BILLING_DISABLED로 신규 결제를 막는다(기존 권한·갱신은 유지)"
+  note: "토스 계약·테스트 상점 검증 전에는 켜지 않는다"
+
+- name: OPENAI_PRICE_VERSION
+  kind: config
+  stores: [vercel]
+  consumers: [apps/web/src/modules/billing/aiUsage.ts]
+  impact: "AI 원가 단가 버전이 없어 요약·채팅·카테고리·페이지 질의응답이 호출 전에 503 AI_UNAVAILABLE로 멈춘다"
+
+- name: OPENAI_INPUT_USD_PER_MTOK
+  kind: config
+  stores: [vercel]
+  consumers: [apps/web/src/modules/billing/aiUsage.ts]
+  impact: "입력 토큰 단가가 없어 AI 원가를 예약하지 못하고 AI 기능 전체가 503으로 멈춘다"
+
+- name: OPENAI_OUTPUT_USD_PER_MTOK
+  kind: config
+  stores: [vercel]
+  consumers: [apps/web/src/modules/billing/aiUsage.ts]
+  impact: "출력 토큰 단가가 없어 AI 원가를 예약하지 못하고 AI 기능 전체가 503으로 멈춘다"
+
+- name: OPENAI_USD_TO_KRW_RATE
+  kind: config
+  stores: [vercel]
+  consumers: [apps/web/src/modules/billing/aiUsage.ts]
+  impact: "환율이 없어 원가(원)를 계산하지 못하고 AI 기능 전체가 503으로 멈춘다"
+
+# ---------------------------------------------------------------------------
 # 플랫폼이 주입하는 값: 등록하지 않는다. 코드가 읽으므로 이름만 적어 둔다
 # ---------------------------------------------------------------------------
 
@@ -661,9 +729,11 @@
   note: "Supabase가 Edge Function에 주입한다"
 
 - name: SUPABASE_SERVICE_ROLE_KEY
-  kind: platform
-  consumers: [packages/supabase-edge-functions/supabase/functions/blog-catalog-ingest/index.ts, packages/supabase-edge-functions/supabase/functions/daily-article-reminder/index.ts, packages/supabase-edge-functions/supabase/functions/kakao-auth/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-report-click/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-report-unsubscribe/index.ts]
-  note: "Supabase가 Edge Function에 주입한다. Vercel에는 등록하지 않는다"
+  kind: secret
+  stores: [vercel]
+  consumers: [packages/supabase-edge-functions/supabase/functions/blog-catalog-ingest/index.ts, packages/supabase-edge-functions/supabase/functions/daily-article-reminder/index.ts, packages/supabase-edge-functions/supabase/functions/kakao-auth/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-report-click/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-report-unsubscribe/index.ts, apps/web/src/modules/billing/admin.ts]
+  impact: "웹의 결제 원장(billing 스키마) 읽기·쓰기가 실패해 구독 조회·결제 확정·갱신 청구·AI 사용량 예약이 503으로 멈춘다"
+  note: "Edge Function에는 Supabase가 주입한다(등록 안 함). 웹 서버는 결제 원장 접근용으로 Vercel에 등록한다. 클라이언트 번들·packages/env에 넣지 않는다"
 
 - name: SUPABASE_ANON_KEY
   kind: platform

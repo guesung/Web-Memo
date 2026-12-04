@@ -1,11 +1,12 @@
 import ResizeHandle from "@src/components/ResizeHandle";
-import { useOnlineStatus } from "@src/hooks";
+import { useOnlineStatus, useSidePanelSubscription } from "@src/hooks";
 import type { MemoInput } from "@src/types/Input";
 import {
 	getMemoUrl,
 	getOfflineControlDisabledReason,
 	type IFMemoUrlParams,
 } from "@src/utils";
+import { getRemainingMemoCount } from "@src/utils/memoLimitState";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEY, type TMemoStatusKey } from "@web-memo/shared/constants";
 import {
@@ -21,6 +22,7 @@ import { bridge } from "@web-memo/shared/modules/extension-bridge";
 import type { Database, IFPastMemoDuplicate } from "@web-memo/shared/types";
 import { parsePlanDateKey } from "@web-memo/shared/utils";
 import { I18n, Tab } from "@web-memo/shared/utils/extension";
+import { FREE_MEMO_LIMIT } from "@web-memo/shared/utils/memo-limit";
 import {
 	badgeVariants,
 	cn,
@@ -52,6 +54,7 @@ import {
 	CategoryCommandPopup,
 	CategorySuggestion,
 	getSaveStatus,
+	MemoLimitNotice,
 	PastMemoNotice,
 	PlanDateButton,
 	SaveStatus,
@@ -82,6 +85,8 @@ const MemoFormContent = ({
 	siblingCategoryId,
 	isNewMemo = false,
 	onMemoCreate,
+	isMemoLimited = false,
+	onMemoLimit,
 	switchHandleRef,
 	onBusyChange,
 }: IFMemoFormProps) => {
@@ -175,6 +180,7 @@ const MemoFormContent = ({
 		firstSavedMemoId,
 		saveStatus,
 		hasPendingOfflineItem,
+		isMemoLimitDraft,
 		pendingOfflineStatus,
 		handleSaveRetryClick,
 		isWritePending,
@@ -194,6 +200,8 @@ const MemoFormContent = ({
 		isNewMemo,
 		pageMemoCount,
 		onMemoCreate,
+		onMemoLimit,
+		isMemoLimited,
 	});
 	useAutoFocusMemo({ textareaRef, isMemoLocked });
 	const impressionField = register("impression", {
@@ -210,14 +218,16 @@ const MemoFormContent = ({
 	const isMemoUiDimmed = isMemoLoadFailed || isMemoLoadingVisible;
 	// 오프라인·동기화 중에는 잠금과 같은 자리에서 카테고리·토글·# 팝업·AI 추천을 막는다.
 	// 잠금(isMemoLocked)과 겹치면 잠금이 우선이라 사유 문구는 잠금이 아닐 때만 보여준다.
-	const isControlsDisabled = isOffline || isSyncing;
+	// 한도로 보류한 새 메모의 초안에는 본문만 담기므로 상태·카테고리·계획 날짜 변경도 같은 자리에서 막는다.
+	const isControlsDisabled = isOffline || isSyncing || isMemoLimitDraft;
 	const changeDisabledReason = isMemoLocked
 		? undefined
-		: getOfflineControlDisabledReason({
+		: (getOfflineControlDisabledReason({
 				isOffline,
 				isSyncing,
 				kind: "change",
-			});
+			}) ??
+			(isMemoLimitDraft ? I18n.get("control_disabled_memo_limit") : undefined));
 	const displaySaveStatus = getSaveStatus({
 		saveStatus,
 		isOffline,
@@ -225,7 +235,12 @@ const MemoFormContent = ({
 		pendingOfflineStatus,
 		hasSyncNetworkError,
 		isSyncFailed,
+		isMemoLimitDraft,
 	});
+	const { data: subscription } = useSidePanelSubscription();
+	const remainingMemoCount = isMemoLimitDraft
+		? null
+		: getRemainingMemoCount(subscription);
 
 	/**
 	 * 지금 메모를 떠나도 되도록 저장을 마친다.
@@ -442,6 +457,9 @@ const MemoFormContent = ({
 					pageMemoCount={pageMemoCount}
 					onDuplicateOpen={onPastMemoOpen}
 				/>
+			)}
+			{isMemoLimitDraft && (
+				<MemoLimitNotice limit={subscription?.memoLimit ?? FREE_MEMO_LIMIT} />
 			)}
 			<form className="relative flex min-h-0 flex-1 flex-col py-1">
 				<div className="mb-1 flex shrink-0 items-center gap-1">
@@ -773,6 +791,14 @@ const MemoFormContent = ({
 						)}
 					</div>
 				</div>
+				{remainingMemoCount !== null && (
+					<p
+						data-testid="memo-remaining-count"
+						className="shrink-0 pt-1 text-xs text-muted-foreground"
+					>
+						{I18n.get("memo_limit_remaining", String(remainingMemoCount))}
+					</p>
+				)}
 			</form>
 
 			{showCategoryList && (
@@ -915,6 +941,8 @@ const MemoForm = ({
 	siblingCategoryId,
 	isNewMemo,
 	onMemoCreate,
+	isMemoLimited,
+	onMemoLimit,
 	switchHandleRef,
 	onBusyChange,
 }: IFMemoFormProps) => {
@@ -952,6 +980,8 @@ const MemoForm = ({
 				siblingCategoryId={siblingCategoryId}
 				isNewMemo={isNewMemo}
 				onMemoCreate={onMemoCreate}
+				isMemoLimited={isMemoLimited}
+				onMemoLimit={onMemoLimit}
 				switchHandleRef={switchHandleRef}
 				onBusyChange={onBusyChange}
 			/>
@@ -995,6 +1025,10 @@ interface IFMemoFormProps {
 	isNewMemo?: boolean;
 	/** 새 메모의 첫 insert가 끝나 id가 정해졌을 때 */
 	onMemoCreate?: (memoId: number) => void;
+	/** 저장 한도로 새 메모를 보류 중인지. 켜져 있으면 새 메모는 서버로 보내지 않고 이 기기에만 보관한다 */
+	isMemoLimited?: boolean;
+	/** 서버가 새 메모를 저장 한도로 거절했을 때 */
+	onMemoLimit?: () => void;
 	/** 전환하는 쪽이 이 폼의 저장·초점 기능을 호출하도록 폼이 채워 두는 ref */
 	switchHandleRef?: MutableRefObject<IFMemoFormSwitchHandle | null>;
 	/** 전환 전 저장 중(저장 요청이 나가 있거나 떠나는 중)인지가 바뀔 때. 폼 밖 헤더 버튼을 막는 데 쓴다 */

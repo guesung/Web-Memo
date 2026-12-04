@@ -1,6 +1,7 @@
 export { default as useAiLock } from "./useAiLock";
 export type { ChatMessage } from "./useChat";
 export { default as useChat } from "./useChat";
+export { default as useMemoLimitGate } from "./useMemoLimitGate";
 export type { TOfflineMemoSyncStatus } from "./useOfflineMemoSync";
 export { default as useOfflineMemoSync } from "./useOfflineMemoSync";
 export { default as useOnlineStatus } from "./useOnlineStatus";

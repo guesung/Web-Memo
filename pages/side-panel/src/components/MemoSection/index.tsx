@@ -1,4 +1,5 @@
 import {
+	useMemoLimitGate,
 	useOfflineMemoSync,
 	useOnlineStatus,
 	useSyncLoginStatus,
@@ -20,6 +21,7 @@ import {
 	useSupabaseUserQuery,
 	useTabQuery,
 } from "@web-memo/shared/hooks";
+import { billingQueryKey } from "@web-memo/shared/hooks/billing";
 import type { Database, IFPastMemoDuplicate } from "@web-memo/shared/types";
 import { getPageKey } from "@web-memo/shared/utils";
 import { I18n } from "@web-memo/shared/utils/extension";
@@ -399,10 +401,14 @@ const AuthenticatedMemoSectionContent = ({
 		});
 	};
 
+	// 서버가 새 메모를 저장 한도로 거절하면 보류하고, 여유가 생기면 보류해 둔 초안을 다시 저장한다.
+	const { isMemoLimited, markLimited } = useMemoLimitGate();
 	const { syncStatus, lastFlushHadNetworkError, retrySync } =
 		useOfflineMemoSync({
 			userId,
 			onConflict: handleOfflineMemoConflict,
+			onMemoLimit: markLimited,
+			isMemoLimited,
 		});
 	const isSyncing = syncStatus === "syncing";
 	const isSyncFailed = syncStatus === "syncFailed";
@@ -541,8 +547,12 @@ const AuthenticatedMemoSectionContent = ({
 	};
 
 	const handleMemoCreate = useCallback(
-		(memoId: number) => setCreatedMemo({ scope: editorScope, memoId }),
-		[editorScope],
+		(memoId: number) => {
+			setCreatedMemo({ scope: editorScope, memoId });
+			// 새 메모가 늘었으니 남은 저장 개수 안내가 바로 맞도록 보유 수를 다시 읽는다.
+			void queryClient.invalidateQueries({ queryKey: billingQueryKey.all() });
+		},
+		[editorScope, queryClient],
 	);
 
 	const handleOtherMemoClick = (draft?: MemoInput) => {
@@ -628,6 +638,8 @@ const AuthenticatedMemoSectionContent = ({
 						fieldResizeState={fieldResizeState}
 						isNewMemo={currentSelection?.isNew}
 						onMemoCreate={handleMemoCreate}
+						isMemoLimited={isMemoLimited}
+						onMemoLimit={markLimited}
 						switchHandleRef={switchHandleRef}
 						onBusyChange={setIsFormBusy}
 						selectedMemo={activeMemo}

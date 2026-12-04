@@ -27,6 +27,7 @@ let root: Root;
 let queryClient: QueryClient;
 let hookResult: ReturnType<typeof useOfflineMemoSync>;
 const onConflict = vi.fn();
+const onMemoLimit = vi.fn();
 let storageChangeListeners: Array<
 	(changes: Record<string, unknown>, areaName: string) => void
 > = [];
@@ -36,18 +37,29 @@ const fireStorageChange = (areaName = "local") => {
 	}
 };
 
-const TestHook = ({ userId }: { userId?: string }) => {
-	hookResult = useOfflineMemoSync({ userId, onConflict });
+const TestHook = ({
+	userId,
+	isMemoLimited,
+}: {
+	userId?: string;
+	isMemoLimited?: boolean;
+}) => {
+	hookResult = useOfflineMemoSync({
+		userId,
+		onConflict,
+		onMemoLimit,
+		isMemoLimited,
+	});
 	return null;
 };
 
-const render = async (userId?: string) => {
+const render = async (userId?: string, isMemoLimited?: boolean) => {
 	await act(async () =>
 		root.render(
 			createElement(
 				QueryClientProvider,
 				{ client: queryClient },
-				createElement(TestHook, { userId }),
+				createElement(TestHook, { userId, isMemoLimited }),
 			),
 		),
 	);
@@ -61,6 +73,7 @@ beforeEach(() => {
 		hasOtherError: false,
 	});
 	onConflict.mockReset();
+	onMemoLimit.mockReset();
 	mocks.trackEvent.mockReset().mockResolvedValue(undefined);
 	vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 	storageChangeListeners = [];
@@ -438,4 +451,36 @@ it("network-only attempt emits result and analytics rejection is contained", asy
 	await render("user-1");
 	expect(hookResult.syncStatus).toBe("idle");
 	expect(mocks.trackEvent).toHaveBeenCalledTimes(1);
+});
+
+it("한도 거절은 실패로 보지 않고 보류를 알리며 syncFailed로 만들지 않는다", async () => {
+	mocks.flush.mockResolvedValue({
+		conflicts: [],
+		syncedCount: 0,
+		hasNetworkError: false,
+		hasOtherError: false,
+		hasMemoLimit: true,
+		attemptedCount: 1,
+	});
+	await render("user-1");
+
+	expect(onMemoLimit).toHaveBeenCalledTimes(1);
+	expect(hookResult.syncStatus).toBe("idle");
+});
+
+it("한도로 보류 중이면 새 메모를 보내지 않도록 flush에 알린다", async () => {
+	await render("user-1", true);
+
+	expect(mocks.flush.mock.calls[0][0]).toMatchObject({ canInsert: false });
+});
+
+it("한도 보류가 풀리면 보류해 둔 초안을 다시 flush한다", async () => {
+	vi.stubGlobal("navigator", { onLine: true });
+	await render("user-1", true);
+	expect(mocks.flush).toHaveBeenCalledTimes(1);
+
+	await render("user-1", false);
+
+	expect(mocks.flush).toHaveBeenCalledTimes(2);
+	expect(mocks.flush.mock.calls[1][0]).toMatchObject({ canInsert: true });
 });

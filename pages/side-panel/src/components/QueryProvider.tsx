@@ -7,12 +7,17 @@ import {
 } from "@tanstack/react-query";
 import { QUERY_KEY } from "@web-memo/shared/constants";
 import {
+	BillingAuthRequiredError,
+	BillingRequestError,
+} from "@web-memo/shared/hooks/billing";
+import {
 	getResultError,
 	isAbortError,
 	isLoggedOutError,
 	isNetworkError,
 } from "@web-memo/shared/utils";
 import { I18n } from "@web-memo/shared/utils/extension";
+import { isMemoLimitError } from "@web-memo/shared/utils/memo-limit";
 import { toast } from "@web-memo/ui";
 import type { PropsWithChildren } from "react";
 import { useState } from "react";
@@ -42,10 +47,13 @@ export default function QueryProvider({ children }: PropsWithChildren) {
 							return;
 						}
 
+						// 구독 조회 실패는 안내만 생략하고 넘어가는 예상된 상태라 보고하지 않는다.
 						if (
 							isAbortError(error) ||
 							isLoggedOutError(error) ||
-							isNetworkError(error)
+							isNetworkError(error) ||
+							error instanceof BillingAuthRequiredError ||
+							error instanceof BillingRequestError
 						) {
 							return;
 						}
@@ -96,6 +104,11 @@ export default function QueryProvider({ children }: PropsWithChildren) {
 					},
 					onError: (error, _variables, _context, mutation) => {
 						if (isAbortError(error)) {
+							return;
+						}
+
+						// 저장 한도 거절은 실패가 아니다. 작성문은 이 기기에 보관되고 한도 안내가 따로 알린다.
+						if (isMemoLimitError(error)) {
 							return;
 						}
 

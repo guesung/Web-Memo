@@ -918,5 +918,35 @@
 	},
 	"category_ai_applied_label": {
 		"message": "AI가 정한 카테고리"
+	},
+	"save_status_memo_limited": {
+		"message": "기기에만 보관됨"
+	},
+	"memo_limit_notice": {
+		"message": "무료로 저장할 수 있는 메모 $limit$개를 다 채웠어요. 쓰던 내용은 이 기기에 남겨 둘게요.",
+		"placeholders": {
+			"limit": {
+				"content": "$1",
+				"example": "50"
+			}
+		}
+	},
+	"memo_limit_empty_trash": {
+		"message": "휴지통 비우기"
+	},
+	"memo_limit_remaining": {
+		"message": "무료로 $count$개 더 저장할 수 있어요",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "4"
+			}
+		}
+	},
+	"control_disabled_memo_limit": {
+		"message": "저장 한도에 닿아 지금은 바꿀 수 없어요"
+	},
+	"memo_limit_context_menu": {
+		"message": "무료로 저장할 수 있는 메모를 다 채웠어요. 웹 메모 설정에서 구독하거나 휴지통을 비워 주세요."
 	}
 }

@@ -918,5 +918,35 @@
 	},
 	"category_ai_applied_label": {
 		"message": "Category chosen by AI"
+	},
+	"save_status_memo_limited": {
+		"message": "Saved on this device only"
+	},
+	"memo_limit_notice": {
+		"message": "You've filled the $limit$ memos you can save for free. We'll keep what you were writing on this device.",
+		"placeholders": {
+			"limit": {
+				"content": "$1",
+				"example": "50"
+			}
+		}
+	},
+	"memo_limit_empty_trash": {
+		"message": "Empty trash"
+	},
+	"memo_limit_remaining": {
+		"message": "You can save $count$ more for free",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "4"
+			}
+		}
+	},
+	"control_disabled_memo_limit": {
+		"message": "Not available while the memo limit is reached"
+	},
+	"memo_limit_context_menu": {
+		"message": "You've filled the memos you can save for free. Subscribe in Web Memo settings or empty the trash."
 	}
 }

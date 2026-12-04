@@ -1002,4 +1002,86 @@ describe("flushOfflineMemoQueue", () => {
 		expect(pending).toHaveLength(1);
 		expect(pending[0].url).toBe("https://example.com/a");
 	});
+
+	it("한도 거절은 실패로 세지 않고 로컬 초안을 남기며 같은 flush에서 다시 보내지 않는다", async () => {
+		await enqueueOfflineMemo(createItem({ url: "https://example.com/a" }));
+		const memoService = buildMemoService({
+			insertMemo: vi.fn(async () => ({
+				data: null,
+				error: { code: "PT402", message: "MEMO_LIMIT" },
+			})),
+		});
+
+		const result = await flushOfflineMemoQueue({
+			userId: "user-1",
+			memoService,
+		});
+
+		expect(result.hasMemoLimit).toBe(true);
+		expect(result.hasOtherError).toBe(false);
+		expect(result.hasNetworkError).toBe(false);
+		expect(memoService.insertMemo).toHaveBeenCalledTimes(1);
+		const pending = await getPendingOfflineMemos();
+		expect(pending).toHaveLength(1);
+		expect(pending[0].data.memo).toBe("본문");
+	});
+
+	it("한도 보류 중에는 새 메모를 서버로 보내지 않고 기존 메모 수정은 보낸다", async () => {
+		await enqueueOfflineMemo(createItem({ url: "https://example.com/new" }));
+		await enqueueOfflineMemo(
+			createItem({
+				url: "https://example.com/old",
+				memoId: 1,
+				baseUpdatedAt: "2026-01-01T00:00:00.000Z",
+			}),
+		);
+		const memoService = buildMemoService({
+			getMemoById: vi.fn(async () => ({
+				data: [
+					{
+						id: 1,
+						updated_at: "2026-01-01T00:00:00.000Z",
+						title: "제목",
+						memo: "이전",
+						impression: "",
+						actionItem: "",
+					},
+				],
+				error: null,
+			})),
+		});
+
+		const result = await flushOfflineMemoQueue({
+			userId: "user-1",
+			memoService,
+			canInsert: false,
+		});
+
+		expect(memoService.insertMemo).not.toHaveBeenCalled();
+		expect(memoService.updateMemo).toHaveBeenCalledTimes(1);
+		expect(result.hasMemoLimit).toBe(false);
+		const pending = await getPendingOfflineMemos();
+		expect(pending.map(({ url }) => url)).toEqual(["https://example.com/new"]);
+	});
+
+	it("한도 보류가 풀린 뒤의 flush는 보류해 둔 초안을 저장하고 지운다", async () => {
+		await enqueueOfflineMemo(createItem());
+		const memoService = buildMemoService();
+
+		await flushOfflineMemoQueue({
+			userId: "user-1",
+			memoService,
+			canInsert: false,
+		});
+		expect(await getPendingOfflineMemos()).toHaveLength(1);
+
+		const result = await flushOfflineMemoQueue({
+			userId: "user-1",
+			memoService,
+		});
+
+		expect(result.syncedCount).toBe(1);
+		expect(memoService.insertMemo).toHaveBeenCalledTimes(1);
+		expect(await getPendingOfflineMemos()).toEqual([]);
+	});
 });

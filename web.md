@@ -1,5 +1,11 @@
 # 웹 배포 기록
 
+## web · 2026-12-04 18:02 KST · 5a82d8c
+<!-- ref: 5a82d8c64168e43d6754f2b35920207b24079a39 -->
+
+- #901 feat: 근거 기반 백로그 제안 워크플로와 Slack 제안 버튼 추가
+- #900 feat: GA 이벤트 추가 (blog_reading_sort_change, blog_source_filter_change)
+
 ## web · 2026-11-24 15:43 KST · 345b354
 <!-- ref: 345b354c89684dbd1d7a0eb789cb0998f63d686f -->
 

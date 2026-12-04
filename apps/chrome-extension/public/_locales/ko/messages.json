@@ -872,5 +872,36 @@
 	},
 	"ai_error_signin": {
 		"message": "AI를 쓰려면 먼저 로그인해 주세요"
+	},
+	"ai_usage_free_remaining": {
+		"message": "이번 달 무료 AI $count$회 남았어요",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"ai_usage_paid": {
+		"message": "$count$회 사용 · $date$ 초기화",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "12"
+			},
+			"date": {
+				"content": "$2",
+				"example": "1월 4일"
+			}
+		}
+	},
+	"ai_usage_paid_no_reset": {
+		"message": "$count$회 사용",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "12"
+			}
+		}
 	}
 }

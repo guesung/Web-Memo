@@ -872,5 +872,36 @@
 	},
 	"ai_error_signin": {
 		"message": "Sign in first to use AI"
+	},
+	"ai_usage_free_remaining": {
+		"message": "$count$ free AI uses left this month",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"ai_usage_paid": {
+		"message": "$count$ used · resets $date$",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "12"
+			},
+			"date": {
+				"content": "$2",
+				"example": "January 4"
+			}
+		}
+	},
+	"ai_usage_paid_no_reset": {
+		"message": "$count$ used",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "12"
+			}
+		}
 	}
 }

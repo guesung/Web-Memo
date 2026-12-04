@@ -1,4 +1,5 @@
 import AiLockedState from "@src/components/AiLockedState";
+import AiUsageNote from "@src/components/AiUsageNote";
 import LoginSection from "@src/components/LoginSection";
 import { usePageContentContext } from "@src/components/PageContentProvider";
 import { useAiLock } from "@src/hooks";
@@ -136,8 +137,16 @@ function AuthenticatedSummary() {
 	}
 
 	return (
-		<div className="break-words pt-4 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
-			{formatSummaryText(summary)}
-		</div>
+		<>
+			<div className="break-words pt-4 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
+				{formatSummaryText(summary)}
+			</div>
+			{!isSummaryLoading && (
+				<AiUsageNote
+					kind="freeRemaining"
+					className="pt-3 text-xs text-muted-foreground"
+				/>
+			)}
+		</>
 	);
 }

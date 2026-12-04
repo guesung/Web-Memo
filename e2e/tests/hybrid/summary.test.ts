@@ -16,8 +16,8 @@ import {
 	setupSupabaseMocks,
 } from "../lib/mocks";
 
-/** 무료 체험 10회를 모두 쓴 계정의 구독 조회 응답. */
-const EXHAUSTED_FREE_SUBSCRIPTION = {
+/** 무료 체험 중인 계정의 구독 조회 응답. 3회 썼다. */
+const FREE_SUBSCRIPTION = {
 	plan: "free",
 	status: "free",
 	paidThrough: null,
@@ -28,11 +28,18 @@ const EXHAUSTED_FREE_SUBSCRIPTION = {
 	memoLimitGraceUntil: null,
 	aiUsed: 0,
 	aiLimit: 0,
-	aiAvailable: false,
-	aiFreeUsed: 10,
+	aiAvailable: true,
+	aiFreeUsed: 3,
 	aiFreeLimit: 10,
 	aiResetAt: "2099-01-01T00:00:00+09:00",
 	cardMasked: null,
+};
+
+/** 무료 체험 10회를 모두 쓴 계정의 구독 조회 응답. */
+const EXHAUSTED_FREE_SUBSCRIPTION = {
+	...FREE_SUBSCRIPTION,
+	aiAvailable: false,
+	aiFreeUsed: 10,
 };
 
 const SUMMARY_CHUNKS = ["E2E mock summary: ", "the key point of this page."];
@@ -53,6 +60,14 @@ test.describe("사이드 패널 - 페이지 요약", () => {
 			context,
 			summaryChunks: SUMMARY_CHUNKS,
 		});
+		// 요약 아래 남은 횟수 안내가 실서버 계정 상태에 기대지 않도록 구독 조회를 고정한다.
+		await context.route("**/api/billing/subscription", (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify(FREE_SUBSCRIPTION),
+			}),
+		);
 
 		// 로그인 뒤의 메모 화면(localhost:3000)은 content script가 붙는 일반 웹 페이지다.
 		// 사이드 패널은 이 탭에서 열리며 열릴 때 이 페이지의 본문을 읽어 둔다.
@@ -81,6 +96,47 @@ test.describe("사이드 패널 - 페이지 요약", () => {
 		).toHaveCount(0);
 		expect(summaryApi.getSummaryRequestCount()).toBe(1);
 		expect(summaryApi.getSummaryAuthorizations()[0]).toMatch(/^Bearer .+/);
+	});
+
+	test("무료 체험 중이면 요약 결과 아래에 남은 무료 AI 횟수를 보여준다", async ({
+		page,
+	}) => {
+		const sidePanelPage = await findSidePanelPage(page);
+		const remaining = await getExtensionMessage({
+			sidePanelPage,
+			key: "ai_usage_free_remaining",
+			substitutions: ["7"],
+		});
+
+		await openSummary(sidePanelPage);
+
+		await expect(
+			sidePanelPage.getByText(SUMMARY_CHUNKS.join("")),
+		).toBeVisible();
+		await expect(sidePanelPage.getByTestId("ai-usage-note")).toHaveText(
+			remaining,
+		);
+	});
+
+	test("구독 조회에 실패하면 남은 횟수 안내만 생략하고 요약은 그대로 보여준다", async ({
+		page,
+		context,
+	}) => {
+		await context.route("**/api/billing/subscription", (route) =>
+			route.fulfill({
+				status: 503,
+				contentType: "application/json",
+				body: JSON.stringify({ code: "SUBSCRIPTION_UNAVAILABLE" }),
+			}),
+		);
+		const sidePanelPage = await findSidePanelPage(page);
+
+		await openSummary(sidePanelPage);
+
+		await expect(
+			sidePanelPage.getByText(SUMMARY_CHUNKS.join("")),
+		).toBeVisible();
+		await expect(sidePanelPage.getByTestId("ai-usage-note")).toHaveCount(0);
 	});
 
 	test("요약 열기와 접기는 GA 이벤트를 각각 한 번 기록하고 페이지 전환은 기록하지 않는다", async ({
@@ -399,10 +455,12 @@ const openSummary = async (sidePanelPage: Page) => {
 const getExtensionMessage = async ({
 	sidePanelPage,
 	key,
+	substitutions,
 }: IFGetExtensionMessageParams) => {
 	const message = await sidePanelPage.evaluate(
-		(messageKey) => chrome.i18n.getMessage(messageKey),
-		key,
+		({ messageKey, messageSubstitutions }) =>
+			chrome.i18n.getMessage(messageKey, messageSubstitutions),
+		{ messageKey: key, messageSubstitutions: substitutions },
 	);
 
 	if (!message) {
@@ -418,4 +476,6 @@ interface IFGetExtensionMessageParams {
 	sidePanelPage: Page;
 	/** `_locales/<언어>/messages.json`의 키 */
 	key: string;
+	/** 문구의 `$1`, `$2`…에 들어갈 값 */
+	substitutions?: string[];
 }

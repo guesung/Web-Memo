@@ -6,7 +6,7 @@
 
 - **코드 계약:** [type.ts](../packages/shared/src/modules/analytics/type.ts)의 `TAnalyticsEvent`와 `EVENT_CATEGORY`.
 - **발생 동작:** 아래 호출부 코드가 원천입니다. 타입에 이름이 있어도 실행 경로가 없을 수 있습니다.
-- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301)을 더해 현재 92개입니다.
+- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301)을 더해 현재 94개입니다.
   기존 81종 문서화는 제품 동작을 바꾸지 않았으며, 신규 3종은 PR #788의 구현을 기준으로 기술했습니다.
   아래 한계는 AS-IS 기록이며, 오류 판정·개인정보 공백을 바람직한 동작으로 승인하는 것은 아닙니다.
 - **운영 확인과 구분:** 코드·테스트를 읽은 사실은 테스트 실행·배포·운영 수신의 증거가 아닙니다.
@@ -43,7 +43,7 @@
 | `session_id` | 확장 session storage의 30분 비활동 기준 재사용값. 웹은 gtag 관리. 모든 경로에 같은 세션 계약이 적용되는 것은 아님 |
 | 전달 보장 | 웹 gtag 미준비·차단·종료·확장 fetch 실패로 누락 가능. 전송 계층 전체에 exactly-once·자동 재시도·멱등 dedupe 없음. Promise 종료나 HTTP 2xx는 보고서 수신 확인과 다름 |
 | 개인정보 | 새 속성에 메모/인용/검색어/피드백 원문·이메일·개인 URL·메모 ID를 추가하지 않음. 기존 page_view의 위치/제목과 error reason은 별도 검토 필요하며 전역 sanitizer가 있다고 가정하지 않음 |
-| 앱 | apps/app에는 이 analytics 전송 계층이 없어 웹·확장 지표가 앱 사용까지 대표하지 않음 |
+| 앱 | apps/app은 이 공용 계층 대신 앱 전용 Measurement Protocol 모듈(`apps/app/lib/analytics/`, `trackAppEvent`)로 보낸다. 이벤트 목록은 `TAppAnalyticsEvent`가 원본이고 웹·확장 이벤트와 별개다. 앱 차원(`app_platform` 등) 등록 상태는 [analytics.md](analytics.md#앱appsapp) 참조 |
 
 ### 속성 전송과 GA 등록
 
@@ -215,6 +215,15 @@
 - **근거·테스트:** [memoUpdateEvents.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.ts) · [useMemoPatchMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts); 테스트: [memoUpdateEvents.test.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.test.ts) · [useMemoPatchMutation.test.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.test.ts).
 - **한계·이력:** 계획 수행·실제 읽음이 아니다. 로컬 날짜 기준이며 음수도 타입상 허용된다. DB-1195. 운영 도입 버전·일자 미확인.
 
+### `plan_past_section_expand`
+
+- **질문:** 기한이 지난 읽기 계획 항목을 가진 사용자가 접힌 과거 섹션을 열어 접근을 시도하는가?
+- **발생·제외:** PlanList의 과거(기한 초과) 계획 섹션 Collapsible이 열린 상태로 바뀔 때 onOpenChange에서 발생. 닫는 전환은 제외.
+- **속성:** 필수 `past_memo_count: number`(과거 섹션의 총 메모 수).
+- **단위·중복:** 열기 전환 콜백당 1회. 같은 사용자가 접었다 다시 열면 다시 발생하며 세션 단위 중복 제거 없음.
+- **근거·테스트:** [PlanList.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoView/PlanList.tsx); 이벤트 전용 단위 검증 미확인.
+- **한계·이력:** 콘텐츠 렌더 완료·개별 메모 열람을 뜻하지 않는다. 추가된 작업: —. 도입 버전·일자 미확인.
+
 ### `memo_category_change`
 
 - **질문:** 카테고리 변경과 입력 경로가 사용되는가?
@@ -370,6 +379,24 @@
 - **근거·테스트:** [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts), [useHighlightNoteMutation](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/highlights/_hooks/useHighlightNoteMutation.ts), [메뉴 테스트](../pages/content-ui/src/ui/highlight/useHighlightSelectionMenu.test.ts).
 - **한계·이력:** 순수한 새 메모 추가와 기존 메모 수정/비우기를 구분하지 못한다. 도입 버전·일자 미확인.
 
+### `highlight_delete`
+
+- **질문:** 하이라이트를 어디서 지우는가 — 모아보기(웹·앱)에서 찾는가, 원본 페이지에서 칠한 문장을 눌러 지우는가?
+- **발생·제외:** 삭제가 실제로 성공한 뒤 발생. 웹 모아보기는 삭제 mutation `onSuccess`(오류·삭제 행 0건이면 throw하므로 성공만), 앱은 공용 삭제 mutation `onSuccess`, 확장은 편집 메뉴 삭제 요청이 true를 돌려준 뒤. 취소·실패는 제외(실패는 Sentry `feature: highlight`·`operation: delete`).
+- **속성:** 필수 `source` = `web_list`(웹 /highlights) · `app_list`(앱 하이라이트 탭) · `app_browser`(앱 인앱 브라우저 편집 시트) · `extension_page`(확장 원본 페이지 편집 메뉴). 하이라이트 ID·원문·URL은 보내지 않는다.
+- **단위·중복:** 삭제 성공 1회당 1회. 앱은 `trackAppEvent`로, 웹·확장은 `analytics.trackEvent`로 보내 두 경로의 사용자 식별이 다르다.
+- **근거·테스트:** [웹 useHighlightDeleteMutation](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/highlights/_hooks/useHighlightDeleteMutation.ts), [앱 useHighlightMutation](../apps/app/lib/hooks/useHighlightMutation.ts), [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts).
+- **한계·이력:** `source`로 플랫폼을 구분한다(앱 `app_platform`은 GA 차원 미등록). 모아보기 삭제는 DB-1322에서 처음 생겼고, 확장 원본 페이지 삭제는 그 전부터 있었지만 이벤트는 DB-1322부터 기록한다. 도입 버전·일자 미확인.
+
+### `highlight_edit_open`
+
+- **질문:** 칠한 문장을 눌러 편집 메뉴를 여는가 — hover 커서·첫 저장 안내 이후 늘었는가?
+- **발생·제외:** 확장 원본 페이지에서 칠한 문장을 클릭해 편집 메뉴가 열릴 때(`createHighlightEditor`의 클릭 경로). 코멘트(연필) 저장 직후 자동으로 열리는 경우는 제외. 앱 인앱 브라우저는 보내지 않는다.
+- **속성:** 이벤트 전용 속성 없음. 공통 `extension_version`으로 안내 도입 전후 버전을 가른다.
+- **단위·중복:** 클릭으로 열린 1회당 1회. 같은 문장을 다시 눌러 여는 것도 매번 센다.
+- **근거·테스트:** [createHighlightEditor](../pages/content-ui/src/ui/highlight/createHighlightEditor.ts), [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts).
+- **한계·이력:** hover 커서와 첫 저장 안내가 같은 버전에 들어가 둘의 효과를 나눌 수 없다. 안내 노출 이벤트는 만들지 않았다(사용자당 1회라 안내 도입 버전 이후 첫 `highlight_create`가 노출 대상과 같다). DB-1322 도입; 버전·일자 미확인.
+
 ### `highlight_bubble_disable`
 
 - **질문:** 말풍선을 어디까지, 어떤 선택 맥락에서 끄는가?
@@ -387,6 +414,15 @@
 - **단위·중복:** 실행된 X 핸들러마다 1회. URL·사용자당 중복 제거는 없다.
 - **근거·테스트:** [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts), [메뉴 테스트](../pages/content-ui/src/ui/highlight/useHighlightSelectionMenu.test.ts).
 - **한계·이력:** 실제 노출 이벤트가 없어 닫기율·반복 닫기의 원인은 알 수 없다. DB-1225; PR #789에서 첫 안내가 실제 보일 때 X도 안내 완료 저장하도록 변경했지만 이벤트 속성·이름은 유지했다. 스토어 보급 일자는 별도 확인.
+
+### `highlight_bubble_position_change`
+
+- **질문:** 기본 말풍선 위치가 불편해서 바꾸는 사용자가 있는가? 어느 위치를 선호하는가?
+- **발생·제외:** 선택 툴바 설정 메뉴 안의 위치 토글 버튼(handleBubblePositionClick)에서 storage 저장 성공 뒤 발생. storage 오류는 제외.
+- **속성:** 필수 `position: "above" | "below"`(변경 후 새 위치).
+- **단위·중복:** storage 저장 성공 콜백당 1회. 같은 값으로 재설정해도 성공하면 발생. 사용자별 영구 중복 제거 없음.
+- **근거·테스트:** [useHighlightSelection.ts](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts); 이벤트 전용 단위 검증 미확인.
+- **한계·이력:** 선호 위치의 사용 개선 효과를 측정하지 않는다. `extension_setting_change`(keys=highlightBubblePosition)와 동시에 발생한다. 추가된 작업: —. 도입 버전·일자 미확인.
 
 ### `summary_run`
 
@@ -902,6 +938,24 @@
 - **단위·중복:** POST 요청 완료당 1회. 오류 후 재시도는 별도 이벤트.
 - **근거·테스트:** [UnsubscribeCard.tsx](../apps/web/src/app/%5Blng%5D/%28no-auth%29/unsubscribe/_components/UnsubscribeCard.tsx); 이벤트 전용 단위 검증 미확인.
 - **한계·이력:** 토큰 없이 페이지를 연 사용자의 의도는 측정할 수 없다. 수신 거부 성공이 메일 발송 실제 중단을 보장하지 않는다. 도입 버전·일자 미확인.
+
+### `blog_reading_sort_change`
+
+- **질문:** 정주행 목록에서 사용자가 정렬 방향을 바꾸는가, 어느 방향을 선호하는가?
+- **발생·제외:** useBlogReading의 handleSortChange가 호출될 때. BlogSourceFilter의 피드 블로그 필터 선택으로 인해 handleBlogFilterClick 내부에서 발생하는 자동 정렬 변경은 제외한다.
+- **속성:** 필수 `sort: TBlogReadingSort`=oldest/newest.
+- **단위·중복:** 사용자 정렬 변경 콜백당 1회. 사용자·방향별 중복 제거 없음.
+- **근거·테스트:** [useBlogReading.ts](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/blogs/_hooks/useBlogReading.ts); 이벤트 전용 단위 검증 미확인.
+- **한계·이력:** 추가된 작업: —. 도입 버전·일자 미확인.
+
+### `blog_source_filter_change`
+
+- **질문:** 정주행 목록에서 사용자가 특정 블로그 출처로 필터링하는가, 아니면 전체 보기를 유지하는가?
+- **발생·제외:** useBlogReading의 handleBlogFilterClick가 호출될 때. BlogSourceFilter의 출처 버튼(전체 또는 특정 블로그)을 클릭한 직후.
+- **속성:** 필수 `is_all: boolean`(전체 보기 선택이면 true, 특정 블로그 선택이면 false).
+- **단위·중복:** 필터 변경 콜백당 1회. 사용자·필터별 중복 제거 없음.
+- **근거·테스트:** [useBlogReading.ts](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/blogs/_hooks/useBlogReading.ts); 이벤트 전용 단위 검증 미확인.
+- **한계·이력:** 추가된 작업: —. 도입 버전·일자 미확인.
 
 ## 코드 반영과 운영 보급을 확인해야 할 항목
 

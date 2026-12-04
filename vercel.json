@@ -1,7 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    { "source": "/api/transcript", "destination": "/api/transcript.py" }
-  ],
+  "fluid": true,
   "git": { "deploymentEnabled": false }
 }

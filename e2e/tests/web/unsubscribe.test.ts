@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
-import { PATHS, SUPABASE } from "@web-memo/shared/constants";
+import { API_SERVER, PATHS } from "@web-memo/shared/constants";
 import { expect, test } from "../fixtures/web";
 
-const UNSUBSCRIBE_URL = `${SUPABASE.url}/functions/v1/weekly-report-unsubscribe`;
+const UNSUBSCRIBE_URL = `${API_SERVER.url}/weekly-report/unsubscribe`;
 const TOKEN = "0b7f3c6e-2f0a-4d6b-9a55-3e5f0d7c1a11.c2lnbmF0dXJl";
 
 // 로그인 없이 쓰는 페이지라 setup이 저장한 로그인 세션을 쓰지 않는다.

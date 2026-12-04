@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# 이번 변경이 어느 앱에 영향을 주는지 판정해 app/extension/web을 GITHUB_OUTPUT에 씁니다.
+# 이번 변경이 어느 앱에 영향을 주는지 판정해 app/extension/web/oracle/api를 GITHUB_OUTPUT에 씁니다.
+# oracle은 Oracle VM staging 웹 배포 대상 여부입니다(웹이 바뀌었거나 VM 서버 구성이 바뀜).
+# api는 같은 VM의 API 서버(apps/api) 배포 대상 여부입니다(API가 바뀌었거나 VM 서버 구성이 바뀜).
 #
 # 판정을 경로 매칭이 아니라 turbo 의존성 그래프로 하는 이유는, 경로 목록을 손으로
 # 관리하면 패키지를 추가할 때 빼먹기 쉽고 그 실패가 "빌드가 조용히 안 도는" 쪽이기
@@ -14,9 +16,12 @@ set -euo pipefail
 HEAD_REF="${HEAD_REF:-}"
 DIFF_HEAD="${HEAD_REF:-HEAD}"
 
+# 네 번째 인자(oracle)·다섯 번째 인자(api)를 생략하면 web과 같게 봅니다.
 emit() {
-  printf 'app=%s\nextension=%s\nweb=%s\n' "$1" "$2" "$3" >> "${GITHUB_OUTPUT:-/dev/stdout}"
-  echo "판정 → app=$1 extension=$2 web=$3"
+  local oracle="${4:-$3}"
+  local api="${5:-$3}"
+  printf 'app=%s\nextension=%s\nweb=%s\noracle=%s\napi=%s\n' "$1" "$2" "$3" "$oracle" "$api" >> "${GITHUB_OUTPUT:-/dev/stdout}"
+  echo "판정 → app=$1 extension=$2 web=$3 oracle=$oracle api=$api"
 }
 
 # push 이벤트의 before는 새 브랜치·force-push에서 0000...이 됩니다. 기준을 잡을 수
@@ -47,9 +52,11 @@ TURBO="turbo@$(node -p "require('./package.json').devDependencies.turbo")"
 affected_packages="$(npx --yes "$TURBO" ls --affected --output=json --skip-infer)"
 app_affected="$(printf '%s' "$affected_packages" | jq -r 'any(.packages.items[]; .name == "@web-memo/app")')"
 web_affected="$(printf '%s' "$affected_packages" | jq -r 'any(.packages.items[]; .name == "@web-memo/web")')"
+api_affected="$(printf '%s' "$affected_packages" | jq -r 'any(.packages.items[]; .name == "@web-memo/api")')"
 
-# 확장은 build:extension과 같이 web·app·e2e를 뺀 패키지가 하나라도 바뀌면 빌드합니다.
-extension_affected="$(printf '%s' "$affected_packages" | jq -r 'any(.packages.items[]; .name != "@web-memo/app" and .name != "@web-memo/web" and .name != "e2e")')"
+# 확장은 build:extension과 같이 web·app·api·e2e를 뺀 패키지가 하나라도 바뀌면 빌드합니다.
+# api는 확장이 의존하지 않는 별도 서버라, api만 바뀐 변경에 확장을 빌드하지 않습니다.
+extension_affected="$(printf '%s' "$affected_packages" | jq -r 'any(.packages.items[]; .name != "@web-memo/app" and .name != "@web-memo/web" and .name != "@web-memo/api" and .name != "e2e")')"
 
 # 앱 배포 워크플로는 패키지 밖에 있어 turbo가 감지하지 못합니다.
 # 앱 큐·성공 이력·영향 판정이 바뀌어도 새 빌드·배포 경로를 검증합니다.
@@ -60,4 +67,27 @@ if ! git diff --quiet "$BASE_REF...$DIFF_HEAD" -- \
   app_affected=true
 fi
 
-emit "$app_affected" "$extension_affected" "$web_affected"
+# vercel.json은 어느 패키지에도 속하지 않아 turbo가 변경으로 잡지 못한다. 함수 설정(fluid 등)은
+# 배포해야 반영되므로, 이 파일이 바뀌면 웹을 배포 대상으로 본다.
+if ! git diff --quiet "$BASE_REF...$DIFF_HEAD" -- vercel.json; then
+  web_affected=true
+fi
+
+# VM 서버 구성(compose·Caddy·Alloy·배포 스크립트)은 웹 패키지 밖이라 turbo가 잡지 못한다.
+# 이것만 바뀌어도 VM에 다시 보내야 반영되므로 Oracle 배포 대상으로 본다. Vercel 배포는 하지 않는다.
+# 알림 규칙(terraform)은 cd-terraform.yml이 따로 적용하므로 제외한다.
+oracle_affected="$web_affected"
+if ! git diff --quiet "$BASE_REF...$DIFF_HEAD" -- infra/oracle .github/workflows/cd-web-oracle.yml ':!infra/oracle/terraform'; then
+  oracle_affected=true
+fi
+
+# API도 같은 VM 구성(compose·Caddy·스크립트)을 쓰므로 구성이 바뀌면 함께 다시 배포합니다.
+vm_config_changed=false
+if ! git diff --quiet "$BASE_REF...$DIFF_HEAD" -- infra/oracle ':!infra/oracle/terraform'; then
+  vm_config_changed=true
+fi
+if [ "$vm_config_changed" = true ] || ! git diff --quiet "$BASE_REF...$DIFF_HEAD" -- .github/workflows/cd-api-oracle.yml; then
+  api_affected=true
+fi
+
+emit "$app_affected" "$extension_affected" "$web_affected" "$oracle_affected" "$api_affected"

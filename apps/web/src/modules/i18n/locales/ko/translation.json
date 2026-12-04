@@ -47,6 +47,12 @@
 	"header": {
 		"login": "로그인하기",
 		"logout": "로그아웃하기",
+		"logoutPending": {
+			"title": "계정으로 옮기지 못한 메모가 {{count}}개 있어요",
+			"description": "로그아웃해도 이 기기에 남아 있어요. 다시 로그인하면 이어서 옮겨요",
+			"cancel": "취소",
+			"confirm": "로그아웃하기"
+		},
 		"introduce": "서비스 소개",
 		"myMemos": "내 메모"
 	},

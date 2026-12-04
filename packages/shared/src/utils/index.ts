@@ -8,6 +8,7 @@ export * from "./Error";
 export * from "./Export";
 export * from "./errorReporter";
 export * from "./favoriteUrl";
+export * from "./guestMigration";
 export * from "./highlightSourceUrl";
 export * from "./highlightStore";
 export * from "./memoSearchFilter";

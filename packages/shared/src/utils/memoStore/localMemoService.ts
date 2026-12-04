@@ -122,8 +122,11 @@ export class LocalMemoService implements IFMemoStore {
 			return result;
 		});
 
+	/** 비로그인에게 보이는 메모. 계정 소유로 귀속된(`user_id`가 있는) 메모는 이전을 기다리므로 숨긴다. */
 	private getAlive = async () =>
-		(await this.read()).memos.filter((memo) => !memo.deleted_at);
+		(await this.read()).memos.filter(
+			(memo) => !memo.deleted_at && !memo.user_id,
+		);
 
 	insertMemo = async (request: MemoTable["Insert"]) => {
 		if ((await getLocalStorageUsageRatio()) >= LOCAL_STORAGE_BLOCK_RATIO) {
@@ -169,6 +172,41 @@ export class LocalMemoService implements IFMemoStore {
 
 	/** 기기에 있는 메모 전체 개수. 휴지통(`deleted_at`)에 있는 메모는 세지 않는다. */
 	countMemos = async () => (await this.getAlive()).length;
+
+	/**
+	 * 기기 메모를 로그인한 계정의 것으로 귀속한다. 이미 귀속된 메모는 건드리지 않는다.
+	 * @description 귀속된 메모는 비로그인 화면에서 숨겨지고, 같은 계정이 다시 로그인하면 이어서 이전된다.
+	 * 로그아웃 뒤 빈 비로그인 상태로 돌아가면서도 미전송분을 잃지 않게 하는 표식이다.
+	 */
+	claimForUser = (userId: string) =>
+		withStorageLock(async () => {
+			const storage = await this.read();
+			const unclaimed = storage.memos.filter((memo) => !memo.user_id);
+			if (unclaimed.length === 0) return 0;
+			storage.memos = storage.memos.map((memo) =>
+				memo.user_id ? memo : { ...memo, user_id: userId },
+			);
+			await this.write(storage);
+			return unclaimed.length;
+		});
+
+	/** 이 계정으로 귀속돼 이전을 기다리는 메모. 휴지통에 있는 메모는 옮기지 않는다. */
+	getMemosClaimedBy = async (userId: string) =>
+		(await this.read()).memos.filter(
+			(memo) => memo.user_id === userId && !memo.deleted_at,
+		);
+
+	/** 이 계정으로 이전될 기기 메모 개수. 아직 귀속되지 않은 비로그인 메모도 센다. */
+	countPendingFor = async (userId: string) =>
+		(await this.read()).memos.filter(
+			(memo) => !memo.deleted_at && (!memo.user_id || memo.user_id === userId),
+		).length;
+
+	/** 이전을 마친 메모를 휴지통을 거치지 않고 기기에서 지운다. */
+	removeMemo = (id: MemoRow["id"]) =>
+		this.mutate((storage) => {
+			storage.memos = storage.memos.filter((memo) => memo.id !== id);
+		});
 
 	getMemoByUrl = async (url: string): Promise<IFMemoListResponse> => {
 		const pageKey = getPageKey(url);

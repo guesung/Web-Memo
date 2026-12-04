@@ -837,5 +837,68 @@
 	},
 	"guest_web_link_message": {
 		"message": "This memo is only on this device. Log in to see it on the web and app too."
+	},
+	"migration_running": {
+		"message": "Moving $count$ memos to your account",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "10"
+			}
+		}
+	},
+	"migration_running_one": {
+		"message": "Moving $count$ memo to your account",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "10"
+			}
+		}
+	},
+	"migration_done": {
+		"message": "Moved $count$ memos to your account",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "10"
+			}
+		}
+	},
+	"migration_done_one": {
+		"message": "Moved $count$ memo to your account",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "10"
+			}
+		}
+	},
+	"migration_partial": {
+		"message": "Couldn't move $count$ memos. Try again to continue where it left off",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "10"
+			}
+		}
+	},
+	"migration_partial_one": {
+		"message": "Couldn't move $count$ memo. Try again to continue where it left off",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "10"
+			}
+		}
+	},
+	"migration_partial_generic": {
+		"message": "Some items couldn't be moved. Try again to continue where it left off"
+	},
+	"migration_retry": {
+		"message": "Try again"
+	},
+	"migration_close": {
+		"message": "Close"
 	}
 }

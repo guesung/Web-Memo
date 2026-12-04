@@ -5,6 +5,7 @@ import {
 	handleCreateHighlightMemo,
 	handleGetHighlightMemoLinks,
 } from "./highlightMemo";
+import { handleGetPendingGuestCount } from "./getPendingGuestCount";
 import { handleFocusHighlight, notifyHighlightChange } from "./highlightPanel";
 import { notifyQuietly } from "./notifyQuietly";
 import { handleOpenSidePanelFromWeb } from "./openSidePanelFromWeb";
@@ -169,6 +170,11 @@ bridge.handle.OPEN_SIDE_PANEL((_, sender, sendResponse) => {
 });
 
 bridge.handle.OPEN_SIDE_PANEL_FROM_WEB(handleOpenSidePanelFromWeb);
+
+// 웹이 로그아웃 전에 계정으로 옮기지 못한 메모 개수를 묻는다.
+bridge.handle.GET_PENDING_GUEST_COUNT(async (_, sender, sendResponse) => {
+	sendResponse(await handleGetPendingGuestCount(sender));
+});
 
 bridge.handle.FOCUS_HIGHLIGHT(async (payload, sender, sendResponse) => {
 	sendResponse(await handleFocusHighlight(payload, sender));

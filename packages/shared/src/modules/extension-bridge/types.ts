@@ -102,5 +102,10 @@ export interface IFSyncLoginStatusPayload {
 	isLoggedIn: boolean;
 }
 
+/** 웹 로그아웃 전에 확장이 알려 주는, 계정으로 아직 옮기지 못한 메모 개수. */
+export interface IFPendingGuestCountResponse {
+	count: number;
+}
+
 /** 실제 변경된 행 또는 검증·인증·저장 오류. */
 export type TEditHighlightResponse = TCreateHighlightResponse;

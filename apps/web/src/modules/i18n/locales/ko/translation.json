@@ -505,6 +505,142 @@
 		"weeklyReportTestRateLimited": "조금 뒤에 다시 보내 주세요",
 		"saveFailed": "저장하지 못했어요"
 	},
+	"billing": {
+		"title": "구독",
+		"retry": "다시 시도",
+		"badge": {
+			"free": "무료",
+			"active": "구독 중",
+			"cancelScheduled": "해지 예정",
+			"pastDue": "결제 실패",
+			"processing": "확인 중"
+		},
+		"loadFailed": "구독 정보를 불러오지 못했어요",
+		"loadFailedDescription": "구독 상태를 아직 확인하지 못했어요. 잠시 후 다시 시도해 주세요",
+		"grace": "{{date}}부터 무료 저장 한도 {{limit}}개가 적용돼요. 자동으로 결제되지는 않아요.",
+		"resetOn": "{{date}} 초기화",
+		"aiDescription": "요약·카테고리·채팅 합계",
+		"free": {
+			"title": "메모 {{limit}}개까지 무료로 저장해요",
+			"description": "구독하면 개수 제한 없이 저장하고 요약·카테고리·채팅을 써요",
+			"subscribe": "월 500원으로 구독하기"
+		},
+		"active": {
+			"title": "월 500원",
+			"nextBilling": "다음 결제 {{date}}",
+			"cancel": "구독 해지"
+		},
+		"cancelScheduled": {
+			"title": "{{date}}까지 쓸 수 있어요",
+			"titleNoDate": "이용 기간이 끝날 때까지 쓸 수 있어요",
+			"description": "그 뒤로는 결제되지 않아요. 저장한 메모는 그대로 남아요"
+		},
+		"pastDue": {
+			"title": "{{date}} 결제가 되지 않았어요",
+			"titleNoDate": "결제가 되지 않았어요",
+			"description": "자동으로 다시 결제하지 않아요. 기존 메모는 그대로 볼 수 있어요",
+			"reRegister": "카드 다시 등록"
+		},
+		"processing": {
+			"title": "결제 결과를 확인하고 있어요",
+			"description": "확인될 때까지 지금 권한을 유지해요. 다시 결제하지 마세요",
+			"recheck": "다시 확인"
+		},
+		"memoCount": {
+			"label": "클라우드 메모",
+			"description": "휴지통 포함",
+			"withLimit": "{{count}}개 / {{limit}}개",
+			"unlimited": "{{count}}개 · 제한 없음",
+			"blocked": "새 메모는 저장되지 않아요"
+		},
+		"freeAi": {
+			"label": "무료 AI (이번 달)",
+			"value": "{{used}}회 / {{total}}회"
+		},
+		"paidAi": {
+			"label": "AI 사용 (이번 기간)",
+			"value": "{{used}}회 사용"
+		},
+		"subscribe": {
+			"title": "웹 메모 구독",
+			"price": "월 500원 · 매월 오늘 날짜에 자동 결제",
+			"benefit": {
+				"memos": "메모를 개수 제한 없이 저장해요",
+				"ai": "요약·카테고리 자동 설정·채팅을 기간마다 정해진 이용량 안에서 써요",
+				"cancel": "설정에서 언제든 해지할 수 있어요. 해지해도 결제한 기간은 계속 써요"
+			},
+			"consent": "이용약관과 정기결제에 동의해요",
+			"consentLink": "보기",
+			"cancel": "취소",
+			"confirm": "카드 등록하고 결제",
+			"starting": "결제창을 여는 중…",
+			"error": {
+				"inProgress": "결제 결과를 확인하는 중이에요. 확인이 끝난 뒤에 다시 시도해 주세요.",
+				"alreadySubscribed": "이미 구독 중이에요. 구독 상태를 다시 불러올게요.",
+				"versionMismatch": "요금 안내가 바뀌었어요. 페이지를 새로고침한 뒤 다시 시도해 주세요.",
+				"unavailable": "지금은 구독을 시작할 수 없어요. 잠시 후 다시 시도해 주세요.",
+				"authRequired": "로그인이 필요해요. 다시 로그인한 뒤 시도해 주세요.",
+				"generic": "결제창을 열지 못했어요. 청구되지 않았어요. 잠시 후 다시 시도해 주세요."
+			}
+		},
+		"cancel": {
+			"title": "구독을 해지할까요?",
+			"description": "{{date}}부터 결제되지 않아요. 그때까지는 지금처럼 써요. 저장한 메모는 그대로 남아요.",
+			"descriptionNoDate": "이용 기간이 끝나면 결제되지 않아요. 그때까지는 지금처럼 써요. 저장한 메모는 그대로 남아요.",
+			"keep": "계속 구독",
+			"confirm": "해지",
+			"done": "해지를 예약했어요",
+			"processing": "처리 중이에요",
+			"processingDescription": "결제 확인이 끝나면 해지가 반영돼요. 잠시 후 구독 상태를 확인해 주세요",
+			"failed": "해지하지 못했어요. 잠시 후 다시 시도해 주세요"
+		},
+		"history": {
+			"label": "결제 내역",
+			"open": "보기",
+			"title": "결제 내역",
+			"empty": "아직 결제 내역이 없어요",
+			"loadFailed": "결제 내역을 불러오지 못했어요",
+			"amount": "{{amount}}원",
+			"kind": {
+				"charge": "결제",
+				"refund": "환불",
+				"failure": "결제 실패"
+			},
+			"status": {
+				"succeeded": "완료",
+				"failed": "실패",
+				"processing": "확인 중",
+				"refunded": "환불됨"
+			}
+		},
+		"callback": {
+			"processing": {
+				"title": "카드를 등록하고 첫 결제를 진행하고 있어요",
+				"note": "이 창을 닫지 말아 주세요."
+			},
+			"success": {
+				"title": "구독이 시작됐어요",
+				"note": "설정으로 이동하고 있어요."
+			},
+			"unknown": {
+				"title": "결제 결과를 아직 확인하지 못했어요",
+				"note": "두 번 청구되지 않게 확인한 뒤 알려 드릴게요.",
+				"recheck": "다시 확인",
+				"checking": "확인하는 중…"
+			},
+			"failed": {
+				"title": "결제를 완료하지 못했어요",
+				"cancelled": "카드 등록이 취소되었거나 완료되지 않았어요. 결제는 진행되지 않았어요.",
+				"cardFailed": "카드 결제가 승인되지 않았어요. 다른 카드로 다시 등록해 주세요.",
+				"keySaveFailed": "카드를 등록하지 못했어요. 청구되지 않았으니 카드를 다시 등록해 주세요.",
+				"invalid": "결제 확인 요청이 올바르지 않거나 만료되었어요. 설정에서 다시 시작해 주세요.",
+				"unavailable": "지금은 구독을 처리할 수 없어요. 잠시 후 설정에서 다시 시도해 주세요.",
+				"authRequired": "로그인이 필요해요. 로그인한 뒤 설정에서 다시 시도해 주세요."
+			},
+			"toSettings": "설정으로",
+			"retry": "설정에서 다시 시도"
+		}
+	},
 	"guide": {
 		"next": "다음으로",
 		"prev": "이전으로",

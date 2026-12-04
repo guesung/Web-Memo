@@ -8,6 +8,7 @@ export const GENERATED_PAGE_PATHS = {
 	adminFeedback: "/admin/feedback",
 	adminUsers: "/admin/users",
 	adminVersions: "/admin/versions",
+	billingCallback: "/billing/callback",
 	compareChromeMemoExtensions: "/compare/chrome-memo-extensions",
 	favorites: "/favorites",
 	featuresMemo: "/features/memo",

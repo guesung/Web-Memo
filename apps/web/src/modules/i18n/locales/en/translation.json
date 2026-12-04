@@ -510,6 +510,142 @@
 		"weeklyReportTestRateLimited": "Please try again in a moment",
 		"saveFailed": "Couldn't save"
 	},
+	"billing": {
+		"title": "Subscription",
+		"retry": "Try again",
+		"badge": {
+			"free": "Free",
+			"active": "Subscribed",
+			"cancelScheduled": "Ending",
+			"pastDue": "Payment failed",
+			"processing": "Checking"
+		},
+		"loadFailed": "Couldn't load your subscription",
+		"loadFailedDescription": "We couldn't confirm your subscription status yet. Please try again in a moment.",
+		"grace": "A free storage limit of {{limit}} memos applies from {{date}}. You won't be charged automatically.",
+		"resetOn": "resets {{date}}",
+		"aiDescription": "Summary, category and chat combined",
+		"free": {
+			"title": "Save up to {{limit}} memos for free",
+			"description": "Subscribe to save without a limit and use summary, category and chat",
+			"subscribe": "Subscribe for ₩500/month"
+		},
+		"active": {
+			"title": "₩500/month",
+			"nextBilling": "Next payment {{date}}",
+			"cancel": "Cancel subscription"
+		},
+		"cancelScheduled": {
+			"title": "Available until {{date}}",
+			"titleNoDate": "Available until your period ends",
+			"description": "You won't be charged after that. Your saved memos stay as they are."
+		},
+		"pastDue": {
+			"title": "The {{date}} payment didn't go through",
+			"titleNoDate": "The payment didn't go through",
+			"description": "We won't retry automatically. You can still view your existing memos.",
+			"reRegister": "Re-register card"
+		},
+		"processing": {
+			"title": "We're checking your payment",
+			"description": "Your current access stays until it's confirmed. Please don't pay again.",
+			"recheck": "Check again"
+		},
+		"memoCount": {
+			"label": "Cloud memos",
+			"description": "Including trash",
+			"withLimit": "{{count}} / {{limit}}",
+			"unlimited": "{{count}} · No limit",
+			"blocked": "New memos can't be saved"
+		},
+		"freeAi": {
+			"label": "Free AI (this month)",
+			"value": "{{used}} / {{total}} uses"
+		},
+		"paidAi": {
+			"label": "AI usage (this period)",
+			"value": "{{used}} uses"
+		},
+		"subscribe": {
+			"title": "Web Memo subscription",
+			"price": "₩500/month · charged automatically on this day each month",
+			"benefit": {
+				"memos": "Save memos without a limit",
+				"ai": "Use summary, automatic categories and chat within each period's allowance",
+				"cancel": "Cancel any time in settings. You keep the period you paid for."
+			},
+			"consent": "I agree to the Terms and recurring payments",
+			"consentLink": "View",
+			"cancel": "Cancel",
+			"confirm": "Register card and pay",
+			"starting": "Opening payment window…",
+			"error": {
+				"inProgress": "We're still checking a payment. Please try again after it's confirmed.",
+				"alreadySubscribed": "You're already subscribed. Refreshing your status.",
+				"versionMismatch": "Pricing has changed. Please refresh the page and try again.",
+				"unavailable": "Subscriptions aren't available right now. Please try again in a moment.",
+				"authRequired": "Please sign in again and try once more.",
+				"generic": "Couldn't open the payment window. You haven't been charged. Please try again in a moment."
+			}
+		},
+		"cancel": {
+			"title": "Cancel your subscription?",
+			"description": "You won't be charged from {{date}}. Until then it works as it does now. Your saved memos stay as they are.",
+			"descriptionNoDate": "You won't be charged after your period ends. Until then it works as it does now. Your saved memos stay as they are.",
+			"keep": "Keep subscription",
+			"confirm": "Cancel",
+			"done": "Cancellation scheduled",
+			"processing": "Processing",
+			"processingDescription": "Your cancellation will apply once the payment check finishes. Please check back shortly.",
+			"failed": "Couldn't cancel. Please try again in a moment."
+		},
+		"history": {
+			"label": "Payment history",
+			"open": "View",
+			"title": "Payment history",
+			"empty": "No payments yet",
+			"loadFailed": "Couldn't load your payment history",
+			"amount": "₩{{amount}}",
+			"kind": {
+				"charge": "Payment",
+				"refund": "Refund",
+				"failure": "Failed payment"
+			},
+			"status": {
+				"succeeded": "Done",
+				"failed": "Failed",
+				"processing": "Checking",
+				"refunded": "Refunded"
+			}
+		},
+		"callback": {
+			"processing": {
+				"title": "Registering your card and making the first payment",
+				"note": "Please keep this window open."
+			},
+			"success": {
+				"title": "Your subscription has started",
+				"note": "Taking you to settings."
+			},
+			"unknown": {
+				"title": "We couldn't confirm the payment yet",
+				"note": "We'll check so you're never charged twice.",
+				"recheck": "Check again",
+				"checking": "Checking…"
+			},
+			"failed": {
+				"title": "Couldn't complete the payment",
+				"cancelled": "Card registration was cancelled or didn't finish. No payment was made.",
+				"cardFailed": "Your card payment wasn't approved. Please register a different card.",
+				"keySaveFailed": "Couldn't register your card. You haven't been charged, so please register it again.",
+				"invalid": "The payment confirmation is invalid or expired. Please start again from settings.",
+				"unavailable": "We can't process subscriptions right now. Please try again from settings in a moment.",
+				"authRequired": "Please sign in, then try again from settings."
+			},
+			"toSettings": "Go to settings",
+			"retry": "Try again in settings"
+		}
+	},
 	"guide": {
 		"next": "Next",
 		"prev": "Previous",

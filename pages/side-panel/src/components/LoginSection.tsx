@@ -11,11 +11,12 @@ import {
 	PencilLineIcon,
 	SearchIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import googleLogo from "../assets/google.svg";
 import kakaoLogo from "../assets/kakao.svg";
 import useOnlineStatus from "../hooks/useOnlineStatus";
 import { PANEL_LOGIN_EVENT } from "../hooks/useSyncLoginStatus";
+import { reportSessionLost } from "../utils/reportLoginFailure";
 
 /**
  * 로그인이 필요할 때 메모 영역 자리에 대신 보여주는 안내
@@ -34,6 +35,16 @@ export default function LoginSection() {
 	const isNetworkUnavailable =
 		!isOnline ||
 		getIsUserCheckNetworkError(queryClient.getQueryState(QUERY_KEY.user()));
+
+	// 로그인돼 있던 패널이 로그인 화면으로 바뀐 경우만 보고한다. 연결 안내(일시 오류)는 로그인 화면이 아니다.
+	useEffect(
+		function reportSessionLostOnLoginScreen() {
+			if (isNetworkUnavailable) return;
+
+			void reportSessionLost(queryClient);
+		},
+		[isNetworkUnavailable, queryClient],
+	);
 
 	/**
 	 * 고른 제공자의 로그인 창을 띄우고, 끝나면 패널을 로그인 상태로 바꿉니다.

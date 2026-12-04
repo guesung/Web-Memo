@@ -60,7 +60,7 @@ export class SupabaseSessionRequiredError extends Error {}
  * 장애가 아니라 로그인 만료 상태다. 네트워크·5xx(`AuthRetryableFetchError` 포함)는 제외한다.
  * `supabase-js` 모듈 의존을 피하려고 name·status로 덕타이핑한다.
  */
-const isAuthRejectionError = (error: unknown): boolean => {
+export const isAuthRejectionError = (error: unknown): boolean => {
 	if (!(error instanceof Error)) {
 		return false;
 	}

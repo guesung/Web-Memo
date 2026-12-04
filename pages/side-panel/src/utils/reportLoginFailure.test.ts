@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	reportLoginSyncMismatch,
+	reportSessionLost,
 	reportSessionRestoreFailure,
 	reportSkeletonTimeout,
 } from "./reportLoginFailure";
@@ -10,6 +11,12 @@ const mocks = vi.hoisted(() => ({
 	report: vi.fn((_params: unknown) => true),
 	getCookie: vi.fn(),
 	getUser: vi.fn(),
+	getAllCookies: vi.fn(),
+	syncGet: vi.fn(),
+	takeLoginMarker: vi.fn(),
+}));
+vi.mock("./loginMarker", () => ({
+	takeLoginMarker: () => mocks.takeLoginMarker(),
 }));
 vi.mock("./reportError", () => ({
 	reportSidePanelError: (params: unknown) => mocks.report(params),
@@ -42,7 +49,13 @@ beforeEach(() => {
 	mocks.report.mockClear();
 	mocks.getCookie.mockReset().mockResolvedValue(null);
 	mocks.getUser.mockReset();
-	vi.stubGlobal("chrome", { cookies: { get: mocks.getCookie } });
+	mocks.getAllCookies.mockReset().mockResolvedValue([]);
+	mocks.syncGet.mockReset().mockResolvedValue({});
+	mocks.takeLoginMarker.mockReset().mockResolvedValue(null);
+	vi.stubGlobal("chrome", {
+		cookies: { get: mocks.getCookie, getAll: mocks.getAllCookies },
+		storage: { sync: { get: mocks.syncGet } },
+	});
 	queryClient = new QueryClient();
 });
 
@@ -135,6 +148,7 @@ describe("reportLoginSyncMismatch", () => {
 			operation: "sync_login",
 			level: "warning",
 			extra: {
+				hasWebSession: false,
 				hasAccessTokenCookie: true,
 				hasRefreshTokenCookie: false,
 				userErrorMessage: "Auth session missing!",
@@ -167,6 +181,123 @@ describe("reportLoginSyncMismatch", () => {
 				}),
 			}),
 		);
+	});
+});
+
+describe("reportSessionLost", () => {
+	const rejection = Object.assign(new Error("Invalid Refresh Token"), {
+		name: "AuthApiError",
+		status: 400,
+	});
+
+	const reportedExtra = () => {
+		expect(mocks.report).toHaveBeenCalledOnce();
+
+		return (mocks.report.mock.calls[0][0] as { extra: Record<string, unknown> })
+			.extra;
+	};
+
+	it("로그인 표식이 없으면 보고하지 않는다", async () => {
+		await reportSessionLost(queryClient);
+
+		expect(mocks.report).not.toHaveBeenCalled();
+	});
+
+	it("표식이 있고 사용자 확인이 거부되면 rejected로 한 건 보고한다", async () => {
+		mocks.takeLoginMarker.mockResolvedValue({});
+		const { QUERY_KEY, SUPABASE } = await import("@web-memo/shared/constants");
+		queryClient.setQueryData(QUERY_KEY.user(), {
+			data: { user: null },
+			error: rejection,
+		});
+		mocks.syncGet.mockResolvedValue({ [SUPABASE.authToken]: "secret-session" });
+		mocks.getCookie.mockImplementation(async ({ name }: { name: string }) =>
+			name === "access_token" ? { value: "secret-token" } : null,
+		);
+
+		await reportSessionLost(queryClient);
+
+		const params = mocks.report.mock.calls[0][0];
+		expect(params).toMatchObject({
+			feature: "auth",
+			operation: "session_lost",
+			level: "warning",
+			extra: {
+				reason: "rejected",
+				hadStoredSession: true,
+				hasWebSession: false,
+				hasAccessTokenCookie: true,
+				hasRefreshTokenCookie: false,
+				msSinceLogoutSignal: null,
+				userErrorMessage: "Invalid Refresh Token",
+			},
+		});
+		expect(JSON.stringify(params)).not.toContain("secret");
+	});
+
+	it("오류 없이 사용자가 없으면 no_session이고 웹 로그아웃 신호 이후 경과 시간을 싣는다", async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(10_000);
+		mocks.takeLoginMarker.mockResolvedValue({ logoutSignalAt: 7_000 });
+
+		await reportSessionLost(queryClient);
+		vi.useRealTimers();
+
+		expect(reportedExtra()).toMatchObject({
+			reason: "no_session",
+			msSinceLogoutSignal: 3_000,
+			hadStoredSession: false,
+		});
+	});
+
+	it("클라이언트 쿼리가 거부 원인으로 실패했으면 그 원인으로 rejected를 가른다", async () => {
+		mocks.takeLoginMarker.mockResolvedValue({});
+		const { QUERY_KEY } = await import("@web-memo/shared/constants");
+		const error = await sessionRequiredError(rejection);
+		await queryClient
+			.fetchQuery({
+				queryKey: QUERY_KEY.supabaseClient(),
+				queryFn: () => Promise.reject(error),
+				retry: false,
+			})
+			.catch(() => {});
+
+		await reportSessionLost(queryClient);
+
+		expect(reportedExtra()).toMatchObject({
+			reason: "rejected",
+			clientErrorMessage: "Invalid Refresh Token",
+		});
+	});
+
+	it("예상 밖 원인은 unknown이다", async () => {
+		mocks.takeLoginMarker.mockResolvedValue({});
+		const { QUERY_KEY } = await import("@web-memo/shared/constants");
+		await queryClient
+			.fetchQuery({
+				queryKey: QUERY_KEY.supabaseClient(),
+				queryFn: () =>
+					Promise.reject(
+						new Error("로그인을 먼저 해주세요", { cause: new Error("boom") }),
+					),
+				retry: false,
+			})
+			.catch(() => {});
+
+		await reportSessionLost(queryClient);
+
+		expect(reportedExtra()).toMatchObject({ reason: "unknown" });
+	});
+
+	it("동시에 여러 번 불러도 한 건만 보고한다", async () => {
+		mocks.takeLoginMarker.mockResolvedValueOnce({}).mockResolvedValue(null);
+
+		await Promise.all([
+			reportSessionLost(queryClient),
+			reportSessionLost(queryClient),
+		]);
+
+		expect(mocks.report).toHaveBeenCalledOnce();
 	});
 });
 

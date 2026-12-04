@@ -5,6 +5,7 @@ import {
 } from "@src/hooks";
 import type { MemoInput } from "@src/types/Input";
 import { getOfflineControlDisabledReason } from "@src/utils";
+import { markLoggedIn } from "@src/utils/loginMarker";
 import type { IFOfflineMemoConflict } from "@src/utils/offlineMemoQueue";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEY } from "@web-memo/shared/constants";
@@ -144,8 +145,16 @@ const MemoSectionContent = ({
 	const { user } = useSupabaseUserQuery();
 	const { data: tab } = useTabQuery();
 	const scope = `${tab?.id}:${tab?.url ? getPageKey(tab.url) : ""}`;
-	tracking.updateContext(user?.data.user?.id, scope);
+	const userId = user?.data.user?.id;
+	tracking.updateContext(userId, scope);
 	useEffect(() => tracking.cancelOutsideScope(scope), [tracking, scope]);
+	// 사용자가 확인되면 "로그인돼 있었음"을 남겨, 이후 로그인 화면이 뜨면 풀림으로 보고한다.
+	useEffect(
+		function markLoggedInOnUserConfirmed() {
+			if (userId) void markLoggedIn();
+		},
+		[userId],
+	);
 
 	if (!user?.data.user) {
 		return <LoginSection />;

@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
 		| ((payload: { isLoggedIn: boolean } | undefined) => Promise<void>)
 		| undefined,
 	reportLoginSyncMismatch: vi.fn(async (_client: unknown) => {}),
+	recordLogoutSignal: vi.fn(async () => {}),
+}));
+vi.mock("../utils/loginMarker", () => ({
+	recordLogoutSignal: () => mocks.recordLogoutSignal(),
 }));
 vi.mock("@web-memo/shared/constants", () => ({
 	QUERY_KEY: { supabaseClient: () => ["supabaseClient"], user: () => ["user"] },
@@ -48,6 +52,7 @@ beforeEach(async () => {
 	vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 	mocks.syncHandler = undefined;
 	mocks.reportLoginSyncMismatch.mockClear();
+	mocks.recordLogoutSignal.mockClear();
 	queryClient = new QueryClient();
 	root = createRoot(document.createElement("div"));
 	await act(async () =>
@@ -97,4 +102,19 @@ it("네트워크가 돌아온 신호에는 로그인 불일치를 확인하지 �
 	});
 
 	expect(mocks.reportLoginSyncMismatch).not.toHaveBeenCalled();
+});
+
+it("웹 로그아웃 신호는 로그인 표식에 신호 시각을 남긴다", async () => {
+	await act(async () => mocks.syncHandler?.({ isLoggedIn: false }));
+
+	expect(mocks.recordLogoutSignal).toHaveBeenCalledOnce();
+});
+
+it.each([
+	["로그인 신호", { isLoggedIn: true }],
+	["payload 없는 구버전 웹 신호", undefined],
+])("%s에는 로그아웃 신호 시각을 남기지 않는다", async (_, payload) => {
+	await act(async () => mocks.syncHandler?.(payload));
+
+	expect(mocks.recordLogoutSignal).not.toHaveBeenCalled();
 });

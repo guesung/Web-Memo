@@ -7,6 +7,7 @@ import {
 } from "@web-memo/shared/modules/extension-bridge";
 import type { ErrorBoundary } from "@web-memo/ui";
 import { type RefObject, useEffect } from "react";
+import { recordLogoutSignal } from "../utils/loginMarker";
 import { reportLoginSyncMismatch } from "../utils/reportLoginFailure";
 
 /** 패널 안에서 로그인을 마쳤을 때 `window`에 쏘는 이벤트 이름입니다. */
@@ -24,6 +25,7 @@ export const PANEL_LOGIN_EVENT = "web-memo:panel-login";
  * ErrorBoundary를 리셋합니다. 오류 상태가 아닌 ErrorBoundary의 리셋은 아무 일도 하지 않으므로, 이미 로그인된
  * 패널의 메모 입력 상태는 유지됩니다. 로그인됐다는 신호(SYNC_LOGIN_STATUS의 `isLoggedIn: true`, PANEL_LOGIN_EVENT)를
  * 받았는데 다시 가져온 뒤에도 사용자가 없으면 Sentry에 보고합니다. 구버전 웹은 payload 없이 보내므로 보고하지 않습니다.
+ * 웹 로그아웃 신호(`isLoggedIn: false`)는 로그인 표식에 신호 시각으로 기록합니다.
  * 현재 사용처: MemoSection.tsx
  * @param loginBoundaryRef 로그인 화면을 폴백으로 쓰는 ErrorBoundary의 ref
  */
@@ -34,6 +36,11 @@ export default function useSyncLoginStatus(
 
 	/** @param isLoggedInExpected 신호가 알려 준 로그인 여부. 모르면 `undefined` */
 	const refreshLoginStatus = async (isLoggedInExpected?: boolean) => {
+		// 웹 로그아웃 신호 시각을 남겨, 뒤이어 패널 로그인이 풀리면 신호와의 간격을 진단에 싣는다.
+		if (isLoggedInExpected === false) {
+			await recordLogoutSignal();
+		}
+
 		await queryClient.refetchQueries({
 			queryKey: QUERY_KEY.supabaseClient(),
 		});

@@ -6,6 +6,7 @@ import { Identity, Tab } from "@web-memo/shared/utils/extension";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { reportSessionLost } from "../utils/reportLoginFailure";
 import LoginSection from "./LoginSection";
 
 vi.mock("@web-memo/env", () => ({ CONFIG: { webUrl: "https://example.com" } }));
@@ -16,6 +17,10 @@ vi.mock("@web-memo/shared/utils/extension", () => ({
 	I18n: { get: (key: string) => key },
 	Tab: { create: vi.fn() },
 	Identity: { canLaunchWebAuthFlow: vi.fn(), launchWebAuthFlow: vi.fn() },
+}));
+
+vi.mock("../utils/reportLoginFailure", () => ({
+	reportSessionLost: vi.fn(async () => {}),
 }));
 
 const EXTENSION_URL = "https://ext.chromiumapp.org/";
@@ -125,6 +130,25 @@ it("사용자 확인이 401로 거부됐으면 연결 안내가 아니라 로그
 
 	expect(container.textContent).not.toContain("login_network_unavailable");
 	expect(container.textContent).toContain("login_google_button");
+});
+
+it("로그인 화면이 그려지면 로그인 풀림 보고를 시도한다", async () => {
+	queryClient.setQueryData(QUERY_KEY.user(), {
+		data: { user: null },
+		error: null,
+	});
+
+	await renderLoginSection();
+
+	expect(reportSessionLost).toHaveBeenCalledWith(queryClient);
+});
+
+it("연결 안내(일시 오류)가 그려질 때는 로그인 풀림을 보고하지 않는다", async () => {
+	setOnLine(false);
+
+	await renderLoginSection();
+
+	expect(reportSessionLost).not.toHaveBeenCalled();
 });
 
 it("연결 안내 중에 online 이벤트가 오면 다시 판단한다", async () => {

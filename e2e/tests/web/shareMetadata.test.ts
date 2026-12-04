@@ -5,6 +5,7 @@ const PUBLIC_PATHS = [
 	"introduce",
 	"compare/chrome-memo-extensions",
 	"privacy",
+	"terms",
 	"features/memo",
 	"features/save-articles",
 	"use-cases/developer",

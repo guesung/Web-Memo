@@ -26,6 +26,7 @@ export const GENERATED_PAGE_PATHS = {
 	memosTrash: "/memos/trash",
 	memosWish: "/memos/wish",
 	privacy: "/privacy",
+	terms: "/terms",
 	uninstall: "/uninstall",
 	unsubscribe: "/unsubscribe",
 	useCasesDeveloper: "/use-cases/developer",

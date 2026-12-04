@@ -46,7 +46,7 @@ export default async function StatsSection({
 	];
 
 	const promises = [
-		{ icon: Gift, label: t("introduce.stats.free_forever") },
+		{ icon: Gift, label: t("introduce.stats.free_start") },
 		{ icon: Shield, label: t("introduce.stats.no_tracking") },
 	];
 

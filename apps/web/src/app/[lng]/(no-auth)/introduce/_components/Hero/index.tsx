@@ -41,7 +41,7 @@ const Hero = async ({ lng, background }: IFHeroProps) => {
 					<div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-muted-foreground lg:justify-start">
 						<span className="inline-flex items-center gap-1.5">
 							<Check className="h-4 w-4" />
-							{t("introduce.hero.free_forever")}
+							{t("introduce.hero.free_limit")}
 						</span>
 						<span className="inline-flex items-center gap-1.5">
 							<Check className="h-4 w-4" />

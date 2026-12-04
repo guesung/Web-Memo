@@ -8,6 +8,7 @@ import {
 	Hero,
 	HowItWorks,
 	InteractiveDemo,
+	PricingSection,
 	QuestionAndAnswer,
 	StatsSection,
 	UseCases,
@@ -50,8 +51,9 @@ export default async function IntroducePage({ params }: IntroducePageProps) {
 			<StatsSection lng={lng} stats={stats} background="fog" />
 			<HowItWorks lng={lng} background="canvas" />
 			<UseCases lng={lng} background="fog" />
-			<QuestionAndAnswer lng={lng} background="canvas" />
-			<FinalCTA lng={lng} background="fog" />
+			<PricingSection lng={lng} background="canvas" />
+			<QuestionAndAnswer lng={lng} background="fog" />
+			<FinalCTA lng={lng} background="canvas" />
 			<Footer lng={lng} />
 		</div>
 	);

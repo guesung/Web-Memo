@@ -30,12 +30,14 @@ const PRIORITY_BY_PREFIX: TIndexablePrefix[] = [
 const STANDALONE_PATHS: TIndexablePath[] = [
 	{ path: PATHS.introduce, priority: 1.0, changeFrequency: "weekly" },
 	{ path: PATHS.privacy, priority: 0.3, changeFrequency: "yearly" },
+	{ path: PATHS.terms, priority: 0.3, changeFrequency: "yearly" },
 ];
 
 /** 공개 페이지 내용이 마지막으로 바뀐 커밋 날짜. 새 경로는 확인 전까지 lastmod를 생략합니다. */
 const CONTENT_LAST_MODIFIED: Partial<Record<string, string>> = {
 	[PATHS.introduce]: "2026-10-03",
 	[PATHS.privacy]: "2026-10-02",
+	[PATHS.terms]: "2026-12-04",
 	[PATHS.featuresMemo]: "2026-09-28",
 	[PATHS.featuresSaveArticles]: "2026-09-22",
 	[PATHS.useCasesDeveloper]: "2026-09-28",

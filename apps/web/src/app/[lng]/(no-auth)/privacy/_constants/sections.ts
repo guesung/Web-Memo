@@ -28,6 +28,7 @@ export const PRIVACY_COLLECT_GROUPS = [
 	"diagnostics",
 	"feedback",
 	"local",
+	"billing",
 ] as const;
 
 /** 확장 프로그램 권한 설명 표에 노출되는 권한 키 목록 */
@@ -51,4 +52,5 @@ export const PRIVACY_THIRD_PARTIES = [
 	"vercel",
 	"upstash",
 	"resend",
+	"tosspayments",
 ] as const;

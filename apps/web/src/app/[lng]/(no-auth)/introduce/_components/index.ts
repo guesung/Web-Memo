@@ -5,6 +5,7 @@ export { default as Hero } from "./Hero";
 export { default as HowItWorks } from "./HowItWorks";
 export { default as InstallButtons } from "./InstallButtons";
 export { default as InteractiveDemo } from "./InteractiveDemo";
+export { default as PricingSection } from "./PricingSection";
 export { default as QuestionAndAnswer } from "./QuestionAndAnswer";
 export { default as SectionHeader } from "./SectionHeader";
 export { default as SectionShell } from "./SectionShell";

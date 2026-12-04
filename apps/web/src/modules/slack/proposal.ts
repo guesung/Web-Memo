@@ -1,7 +1,12 @@
 import { notifySlackSafely } from "./api";
 import { SLACK_APPROVER_USER_ID } from "./config";
 import { dispatchProposal } from "./github";
-import { fetchProposalCard, updateNotionPageProperties } from "./notion";
+import {
+	fetchOrcaDefaults,
+	fetchProposalCard,
+	type IFOrcaDefaults,
+	updateNotionPageProperties,
+} from "./notion";
 
 /**
  * 백로그 제안 메시지의 버튼 처리(DB-1347 1단계).
@@ -10,7 +15,7 @@ import { fetchProposalCard, updateNotionPageProperties } from "./notion";
  * 실립니다. 여기서는 누른 사람이 승인자인지, 카드가 아직 답을 기다리는지(제안됨) 확인한 뒤 카드를 바꿉니다.
  *
  * - 만들자: 제안 상태=진행 중, 시작 단계=기획, 실행 상태=요청됨 → notion-orca 러너가 /web-memo:idea 를 시작합니다.
- *   실행할 Mac·실행 에이전트는 비워 Orca 기본값을 따릅니다.
+ *   실행할 Mac·실행 에이전트는 「Orca 기본값」 DB의 웹 메모 행에서 읽어 같은 요청에 적습니다(러너는 빈 에이전트를 받지 않습니다).
  * - 보류: 제안 상태=보류, 제안일=오늘 → 4주 뒤 다시 후보가 됩니다.
  * - 다신 제안 X: 제안 상태=다신 X.
  * 보류·다신 X 는 자리를 비우므로 propose-backlog.yml 을 바로 실행해 다음 후보를 올립니다.
@@ -44,13 +49,25 @@ const readSeoulDate = (): string =>
 		new Date(),
 	);
 
+/** Orca 기본값을 읽는 프로젝트 이름. 업무 로그 `프로젝트` 옵션과 같습니다. */
+const ORCA_PROJECT = "웹 메모";
+
+/** 서버가 그대로 적을 수 있는 에이전트. `자동`은 사용량 스크립트로 골라야 해서 서버가 대신 정하지 않습니다. */
+const EXPLICIT_AGENTS = new Set(["Claude Code", "Codex"]);
+
 const buildProperties = (
 	decision: TProposalDecision,
+	orca: IFOrcaDefaults | null,
 ): Record<string, unknown> => {
-	if (decision === "build") {
+	if (decision === "build" && orca) {
+		// Mac 을 요청됨과 같은 요청에 적어야, 다른 Mac 의 러너가 먼저 카드를 가져가지 않습니다.
 		return {
 			"제안 상태": { select: { name: "진행 중" } },
 			"시작 단계": { select: { name: "기획" } },
+			"실행 에이전트": { select: { name: orca.agent } },
+			"실행할 Mac": orca.mac
+				? { select: { name: orca.mac } }
+				: { select: null },
 			"실행 상태": { select: { name: "요청됨" } },
 		};
 	}
@@ -149,9 +166,18 @@ export const handleProposalAction = async ({
 			return;
 		}
 
+		const orca =
+			decision === "build" ? await fetchOrcaDefaults(ORCA_PROJECT) : null;
+
+		if (orca && !EXPLICIT_AGENTS.has(orca.agent)) {
+			throw new Error(
+				`Orca 기본값의 실행 에이전트가 「${orca.agent || "빈 값"}」이라 서버가 고를 수 없어요. 노션 Orca 기본값에서 Claude Code나 Codex로 정해 주세요`,
+			);
+		}
+
 		await updateNotionPageProperties({
 			pageId,
-			properties: buildProperties(decision),
+			properties: buildProperties(decision, orca),
 		});
 
 		let dispatchNote = "";

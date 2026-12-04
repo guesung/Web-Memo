@@ -311,3 +311,55 @@ it("일시 오류 뒤 사용자 확인을 다시 가져오는 동안에는 로�
 	);
 	expect(reportSessionLost).toHaveBeenCalledOnce();
 });
+
+it("처음부터 오프라인이라 클라이언트 쿼리가 실패했다면 online 직후 재조회 중에도 로그인 화면 없이 연결 안내를 유지한다", async () => {
+	let finishFetch: (value: unknown) => void = () => {};
+	const pendingClient = new Promise((resolve) => {
+		finishFetch = resolve;
+	});
+	setOnLine(false);
+	await queryClient
+		.fetchQuery({
+			queryKey: QUERY_KEY.supabaseClient(),
+			queryFn: () => Promise.reject(new Error("fail")),
+			retry: false,
+		})
+		.catch(() => {});
+	await renderLoginSection();
+	expect(container.textContent).toContain("login_network_unavailable");
+
+	setOnLine(true);
+	void queryClient.fetchQuery({
+		queryKey: QUERY_KEY.supabaseClient(),
+		queryFn: () => pendingClient,
+	});
+	await act(async () => {
+		window.dispatchEvent(new Event("online"));
+	});
+
+	expect(container.textContent).toContain("login_network_unavailable");
+	expect(container.querySelector("button")).toBeNull();
+	expect(reportSessionLost).not.toHaveBeenCalled();
+
+	await act(async () => finishFetch({}));
+});
+
+it("클라이언트 쿼리가 일시 오류(cause)로 끝났으면 온라인이어도 연결 안내를 보여준다", async () => {
+	await queryClient
+		.fetchQuery({
+			queryKey: QUERY_KEY.supabaseClient(),
+			queryFn: () =>
+				Promise.reject(
+					new Error("로그인을 먼저 해주세요", {
+						cause: { name: "AuthRetryableFetchError", status: 0 },
+					}),
+				),
+			retry: false,
+		})
+		.catch(() => {});
+
+	await renderLoginSection();
+
+	expect(container.textContent).toContain("login_network_unavailable");
+	expect(reportSessionLost).not.toHaveBeenCalled();
+});

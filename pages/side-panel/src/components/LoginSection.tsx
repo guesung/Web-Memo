@@ -36,13 +36,19 @@ export default function LoginSection() {
 	const [pendingProviderId, setPendingProviderId] =
 		useState<TLoginProviderId | null>(null);
 	const [hasLoginError, setHasLoginError] = useState(false);
-	// 사용자 쿼리 진행 여부를 구독해, 재조회가 끝나는 순간 이 화면을 다시 그린다.
+	// 클라이언트·사용자 쿼리 진행 여부를 구독해, 재조회가 끝나는 순간 이 화면을 다시 그린다.
+	useIsFetching({ queryKey: QUERY_KEY.supabaseClient() });
 	useIsFetching({ queryKey: QUERY_KEY.user() });
+	const clientQueryState = queryClient.getQueryState(
+		QUERY_KEY.supabaseClient(),
+	);
 	const userQueryState = queryClient.getQueryState(QUERY_KEY.user());
 	const isNetworkUnavailable =
 		!isOnline ||
 		getIsUserCheckNetworkError(userQueryState) ||
-		getIsUserCheckPending(userQueryState);
+		getIsClientCheckTransientError(clientQueryState) ||
+		getIsCheckPending(clientQueryState) ||
+		getIsCheckPending(userQueryState);
 
 	// 로그인돼 있던 패널이 로그인 화면으로 바뀐 경우만 보고한다. 연결 안내(일시 오류)는 로그인 화면이 아니다.
 	useEffect(
@@ -265,13 +271,21 @@ const getIsUserCheckNetworkError = (
 	isTransientAuthError(getResultError(userQueryState?.data));
 
 /**
- * 사용자 확인을 아직 끝내지 못한 채 재조회 중인지 본다.
+ * 로그인 확인 쿼리(클라이언트·사용자)를 아직 끝내지 못한 채 재조회 중인지 본다.
  * @description 일시 오류 뒤 재조회가 시작되면 React Query가 오류를 비운 채 pending으로 돌려놓는다. 이때
- * 결과를 모르는데 로그인 화면을 그리면 잠깐 깜빡이고 풀림으로 잘못 보고된다. 확인된 결과(데이터)가
- * 있으면 재조회 중에도 그 결과대로 그린다.
+ * 결과를 모르는데 로그인 화면을 그리면 잠깐 깜빡이고 풀림으로 잘못 보고된다. 오프라인으로 처음 열면
+ * 사용자 쿼리보다 앞 단계인 클라이언트 쿼리가 실패하므로 둘 다 본다. 확인된 결과(데이터)가 있으면
+ * 재조회 중에도 그 결과대로 그린다.
  */
-const getIsUserCheckPending = (
-	userQueryState: QueryState | undefined,
+const getIsCheckPending = (queryState: QueryState | undefined): boolean =>
+	queryState?.fetchStatus === "fetching" && queryState.data === undefined;
+
+/**
+ * 클라이언트 쿼리가 일시 오류(네트워크 등)로 끝났는지 본다.
+ * @description 세션 복원 오류는 원인을 `cause`에 담아 던지므로 `cause`를 확인한다. 거부(4xx)·세션 없음은
+ * 일시 오류가 아니라 로그인 화면이다.
+ */
+const getIsClientCheckTransientError = (
+	clientQueryState: QueryState | undefined,
 ): boolean =>
-	userQueryState?.fetchStatus === "fetching" &&
-	userQueryState.data === undefined;
+	isTransientAuthError((clientQueryState?.error as Error | null)?.cause);

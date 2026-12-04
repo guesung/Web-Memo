@@ -15,6 +15,8 @@ import {
 	settingQueryOptions,
 	supabaseClientQueryOptions,
 	useDeleteMemosMutation,
+	useHighlightStoreQuery,
+	useMemoStoreQuery,
 	useRestoreMemosMutation,
 	userQueryOptions,
 	useSupabaseUserQuery,
@@ -141,6 +143,8 @@ const MemoSectionContent = ({
 	tracking: PastMemoTracking;
 	isAiTabOpen: boolean;
 }) => {
+	const { data: memoStore } = useMemoStoreQuery();
+	const { data: highlightStore } = useHighlightStoreQuery();
 	const { user } = useSupabaseUserQuery();
 	const { data: tab } = useTabQuery();
 	const scope = `${tab?.id}:${tab?.url ? getPageKey(tab.url) : ""}`;
@@ -153,16 +157,19 @@ const MemoSectionContent = ({
 
 	return (
 		<>
-			{/* 로그인 전에는 공지가 로그인 안내를 가린다. 공지는 로그인한 뒤에만 띄운다. */}
-			<NoticeBanner />
+			{/* 공지는 로그인한 사용자에게만 띄운다. */}
+			{userId && <NoticeBanner />}
 			<PageHighlights
-				key={`${user.data.user.id}:${tab?.id}:${tab?.url ? getPageKey(tab.url) : ""}`}
-				userId={user.data.user.id}
+				key={`${userId ?? "guest"}:${tab?.id}:${tab?.url ? getPageKey(tab.url) : ""}`}
+				userId={userId}
+				highlightStore={highlightStore}
 				tabId={tab?.id}
 				url={tab?.url ?? ""}
 			/>
-			<AuthenticatedMemoSectionContent
-				key={user.data.user.id}
+			<MemoSectionBody
+				key={userId ?? "guest"}
+				userId={userId}
+				isGuest={isGuest}
 				tracking={tracking}
 				isAiTabOpen={isAiTabOpen}
 			/>

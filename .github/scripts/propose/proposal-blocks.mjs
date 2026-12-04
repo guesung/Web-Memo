@@ -15,6 +15,8 @@ const MAX_FEEDBACK_LINKS = 3;
 
 export const PROPOSAL_BUTTONS = [
 	{ actionId: "propose_build", label: "만들자", style: "primary" },
+	// 기본값(노션 「Orca 기본값」)과 상관없이 이 제안만 Codex 로 돌릴 때.
+	{ actionId: "propose_build_codex", label: "Codex로 만들자" },
 	{ actionId: "propose_snooze", label: "보류" },
 	{ actionId: "propose_never", label: "다신 제안 X", style: "danger" },
 ];

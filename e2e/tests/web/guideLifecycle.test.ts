@@ -3,6 +3,7 @@ import { PATHS } from "@web-memo/shared/constants";
 import { expect, test } from "../fixtures/web";
 import { gotoSafely } from "../lib";
 import {
+	createMockMemo,
 	MockSupabaseStore,
 	resetMockIds,
 	setupSupabaseMocks,
@@ -98,9 +99,12 @@ async function panelRequestCount(page: Page) {
 }
 
 test.describe("선택형 가이드 생명주기 (Mocked)", () => {
+	let store: MockSupabaseStore;
+
 	test.beforeEach(async ({ page }) => {
 		resetMockIds();
-		await setupSupabaseMocks(page, new MockSupabaseStore());
+		store = new MockSupabaseStore();
+		await setupSupabaseMocks(page, store);
 	});
 
 	test("첫 방문에는 선택 카드만 보이고 시작 전 패널을 조회하지 않는다", async ({
@@ -134,6 +138,35 @@ test.describe("선택형 가이드 생명주기 (Mocked)", () => {
 		await expect(page.locator(".driver-popover-progress-text")).toContainText(
 			"1 of 5",
 		);
+	});
+
+	test("선택 카드는 목록 도구 아래에 있고 메모를 열어볼 수 있다", async ({
+		page,
+	}) => {
+		const memoText = "Existing guide choice memo";
+		store.addMemo(createMockMemo({ title: memoText, memo: memoText }));
+		await stubInstalledExtension(page);
+		await gotoMemos(page);
+
+		const choice = page
+			.getByRole("heading", { name: "Want a quick guide to writing memos?" })
+			.locator("..");
+		const refreshBox = await page.locator("#refresh").boundingBox();
+		const choiceBox = await choice.boundingBox();
+		expect(refreshBox).not.toBeNull();
+		expect(choiceBox).not.toBeNull();
+		if (!refreshBox || !choiceBox)
+			throw new Error("Guide choice layout missing");
+		expect(choiceBox.y).toBeGreaterThan(refreshBox.y + refreshBox.height);
+		await expect(page.locator("#driver-popover-content")).toHaveCount(0);
+
+		await page.locator(".memo-item", { hasText: memoText }).click();
+		const dialog = page.getByRole("dialog");
+		await expect(dialog.getByTestId("memo-textarea")).toHaveValue(memoText);
+		await dialog.getByTestId("memo-close-button").click();
+		await expect(dialog).toBeHidden();
+		await expect(choice).toBeVisible();
+		await expect(page.locator("#driver-popover-content")).toHaveCount(0);
 	});
 
 	test("건너뛰면 완료 없이 저장되고 새로고침 후에도 권유하지 않는다", async ({

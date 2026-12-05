@@ -6,7 +6,7 @@
 
 - **코드 계약:** [type.ts](../packages/shared/src/modules/analytics/type.ts)의 `TAnalyticsEvent`와 `EVENT_CATEGORY`.
 - **발생 동작:** 아래 호출부 코드가 원천입니다. 타입에 이름이 있어도 실행 경로가 없을 수 있습니다.
-- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301)을 더해 현재 94개입니다.
+- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301), 메모 정렬 변경 1종(DB-1348)을 더해 현재 95개입니다.
   기존 81종 문서화는 제품 동작을 바꾸지 않았으며, 신규 3종은 PR #788의 구현을 기준으로 기술했습니다.
   아래 한계는 AS-IS 기록이며, 오류 판정·개인정보 공백을 바람직한 동작으로 승인하는 것은 아닙니다.
 - **운영 확인과 구분:** 코드·테스트를 읽은 사실은 테스트 실행·배포·운영 수신의 증거가 아닙니다.
@@ -197,6 +197,15 @@
 - **근거·테스트:** [MemoDomainFilter.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoView/MemoDomainFilter.tsx) · [MemoDomainEmptyState.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoView/MemoDomainEmptyState.tsx); 테스트: [memo-domain-filter.test.ts](../e2e/tests/web/memo-domain-filter.test.ts).
 - **한계·이력:** 조회 완료·필터 만족·사용자 의도 성공을 의미하지 않는다. DB-1081. 운영 도입 버전·일자 미확인.
 
+### `memo_sort_change`
+
+- **질문:** 메모 목록의 정렬 선택이 실제로 쓰이는가? 어느 보기에서 기본값과 반대쪽으로 바꾸는가?
+- **발생·제외:** 정렬 Select에서 다른 값을 고르면 URL pushState 직후 발생. 현재 값과 같은 항목은 Radix Select가 onValueChange를 부르지 않아 제외. URL 직접 진입·새로고침·뒤로 가기는 제외.
+- **속성:** 필수 `sort: "created_at"|"updated_at"`, `view: "grid"|"list"|"domain"`. 기본 정렬(list=created_at, 그 외 updated_at)은 코드 규칙이라 파생 속성을 두지 않음.
+- **단위·중복:** 선택 변경당 1회.
+- **근거·테스트:** [MemoSortSelect.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoView/MemoSortSelect.tsx); 테스트: [memo-pagination.test.ts](../e2e/tests/web/memo-pagination.test.ts)(정렬 흐름, 이벤트 검증 없음).
+- **한계·이력:** 정렬 결과를 실제로 읽었는지는 의미하지 않는다. DB-1348. 운영 도입 버전·일자 미확인.
+
 ### `memo_status_toggle`
 
 - **질문:** 위시·중요·읽는 중 상태를 어떻게 바꾸는가?
@@ -228,10 +237,10 @@
 
 - **질문:** 카테고리 변경과 입력 경로가 사용되는가?
 - **발생·제외:** 공용 patch 성공 뒤 category_id 키가 있으면 발생(source 전달 가능). upsert 수정은 변경값만 전달. 웹 일괄 MemoOption은 mutation 호출 전에 params 없이 별도 기록한다.
-- **속성:** params 자체 선택; 존재하면 필수 `action: "set"|"clear"`, 선택 `source: "button"|"hash"|"ai"`(TCategoryChangeSource). 공용 해석은 category_id=null일 때 clear.
+- **속성:** params 자체 선택; 존재하면 필수 `action: "set"|"clear"`, 선택 `source: "button"|"hash"|"ai"|"shortcut"`(TCategoryChangeSource; shortcut은 카테고리 팝업의 Alt/Option+숫자 선택). 공용 해석은 category_id=null일 때 clear.
 - **단위·중복:** 공용 변경 해석당 1회 또는 웹 일괄 조작당 1회. 일괄 경로는 메모 수만큼 발화하지 않음.
 - **근거·테스트:** [memoUpdateEvents.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.ts) · [useMemoPatchMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts) · [MemoOption.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoCardFooter/MemoOption.tsx); 테스트: [memoUpdateEvents.test.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.test.ts).
-- **한계·이력:** params 없는 행을 경로/성공으로 추정하지 않는다. 모든 행이 서버 성공 뒤 발생하는 이벤트가 아니다. DB-1158. 운영 도입 버전·일자 미확인.
+- **한계·이력:** params 없는 행을 경로/성공으로 추정하지 않는다. 모든 행이 서버 성공 뒤 발생하는 이벤트가 아니다. DB-1158. source `shortcut` 추가: DB-1353. 운영 도입 버전·일자 미확인.
 
 ### `memo_undo`
 
@@ -839,6 +848,15 @@
 - **단위·중복:** isOpening ref로 진행 중 재클릭 차단; 요청 완료 뒤 재시도는 새 이벤트.
 - **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28no-auth%29/install/_components/openSidePanelCTA.tsx); [관련 테스트](../e2e/tests/web/installGuide.test.ts).
 - **한계·이력:** 확장 API 완료 대리 지표이며 편집 준비·메모 저장을 뜻하지 않음. 툴바/단축키로 연 것은 이 클릭에 포함하지 않는다. DB-1230. 도입 버전·일자 미확인.
+
+### `install_guide_memos_click`
+
+- **질문:** 새 메모의 서버 저장이 확인된 뒤 가이드에서 내 메모 목록으로 이어지는가?
+- **발생·제외:** 설치 가이드의 활성화된 ‘내 메모 보기’ 버튼을 사용자가 클릭할 때, 언어별 메모 목록 이동 직전에 전송한다. 비활성 버튼·조회/저장 상태 변화·기존 메모 최초 조회는 제외한다.
+- **속성:** 추가 속성 없음. 메모 본문·ID·URL은 전송하지 않는다.
+- **단위·중복:** 활성 클릭당 1회 시도. 자동 조회는 클릭 수에 포함하지 않는다.
+- **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28no-auth%29/install/_components/installGuideSteps.tsx); [관련 테스트](../e2e/tests/web/installGuide.test.ts).
+- **한계·이력:** 목록 도착/열람 성공을 뜻하지 않는다. DB-1346 메모 중심 3단계·저장 후 목록 CTA 추가.
 
 ### `notice_view`
 

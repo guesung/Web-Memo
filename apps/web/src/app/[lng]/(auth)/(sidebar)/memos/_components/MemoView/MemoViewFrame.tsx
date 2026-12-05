@@ -42,6 +42,7 @@ const MemoViewFrame = ({
 	totalCount,
 	domain,
 	domainFilter,
+	sortSelect,
 	isViewToggleVisible,
 	children,
 }: IFMemoViewFrameProps) => {
@@ -82,7 +83,13 @@ const MemoViewFrame = ({
 							: t("memos.totalMemos", { total: totalCount })}
 					</p>
 					<div className="flex flex-wrap items-center gap-2 max-sm:w-full">
-						{domainFilter}
+						{(domainFilter || sortSelect) && (
+							// 좁은 화면에서는 도메인(남는 폭)과 정렬이 첫 줄을 쓰고, 나머지 도구는 다음 줄로 내려간다.
+							<div className="flex items-center gap-2 max-sm:w-full">
+								{domainFilter}
+								{sortSelect}
+							</div>
+						)}
 						{isViewToggleVisible && <MemoViewToggle lng={lng} />}
 						<Suspense fallback={<Skeleton className="h-10 w-10" />}>
 							<MemoTruncateToggle lng={lng} />
@@ -170,7 +177,9 @@ interface IFMemoViewFrameProps extends LanguageType {
 	domain?: string;
 	/** 보기 도구 앞에 놓는 도메인 선택 컨트롤 */
 	domainFilter?: ReactNode;
-	/** 카드·작성일별 보기 전환을 보여줄지 */
+	/** 도메인 선택 오른쪽에 놓는 정렬 선택 컨트롤 */
+	sortSelect?: ReactNode;
+	/** 카드·날짜별 보기 전환을 보여줄지 */
 	isViewToggleVisible: boolean;
 	children: (relations: IFMemoViewRelations) => ReactNode;
 }

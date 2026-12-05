@@ -43,6 +43,7 @@ export default async function MemoListHydrationBoundary({
 			category: getFirstParam(query.category) ?? "",
 			view: getMemoListView(getFirstParam(query.view)),
 			domainParam: getFirstParam(query.domain),
+			sortParam: getFirstParam(query.sort),
 			searchQuery: "",
 		}),
 	);

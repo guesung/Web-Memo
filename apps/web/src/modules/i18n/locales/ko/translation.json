@@ -401,9 +401,14 @@
 				"description": "패널의 로그인 버튼을 누르면 Google·카카오 계정으로 바로 시작해요."
 			},
 			"save": {
-				"title": "밑줄 긋고 생각을 적어요",
-				"description": "문장을 드래그해 하이라이트하고, 떠오른 생각은 바로 메모로 남겨요."
+				"title": "웹페이지를 보면서 메모를 작성해요",
+				"description": "읽던 페이지 옆에 생각을 적어보세요. 메모는 자동으로 저장돼요."
 			}
+		},
+		"memoLink": {
+			"cta": "내 메모 보기",
+			"pending": "첫 메모를 작성하면 확인할 수 있어요.",
+			"saved": "메모가 저장됐어요."
 		},
 		"openPanel": {
 			"cta": "사이드 패널 열기",
@@ -557,7 +562,8 @@
 			"empty": "아직 카테고리가 없어요",
 			"emptyHint": "이름을 입력하면 바로 만들 수 있어요",
 			"createNamed": "'{{name}}' 만들기",
-			"remove": "카테고리 해제"
+			"remove": "카테고리 해제",
+			"shortcut": "단축키 {{key}}"
 		},
 		"tooltip": {
 			"wishAdd": "위시리스트에 추가",
@@ -569,9 +575,11 @@
 		},
 		"view": {
 			"truncateContent": "메모 내용 줄여 보기",
-			"unknownDate": "작성일 없음",
+			"unknownDate": "날짜 없음",
+			"createdOnTitle": "{{date}} 작성",
+			"updatedOnTitle": "{{date}} 수정",
 			"label": "메모 보기",
-			"byDate": "작성일별 보기",
+			"byDate": "날짜별 보기",
 			"byDomain": "도메인별 보기",
 			"unknownDomain": "도메인 없음",
 			"untitled": "제목 없는 메모",

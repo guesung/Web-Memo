@@ -14,6 +14,7 @@ import type {
 } from "@web-memo/shared/types";
 import { Button } from "@web-memo/ui";
 import { useEffect, useRef, useState } from "react";
+import type { TMemoListSort } from "../../_utils";
 import { useMemoSettings } from "./_hooks/useMemoSettings";
 import { groupMemosByDomain } from "./groupMemosByDomain";
 import MemoDomainEmptyState from "./MemoDomainEmptyState";
@@ -23,7 +24,7 @@ import { MemoListSkeleton } from "./MemoListSkeleton";
 import MemoSearchEmptyState from "./MemoSearchEmptyState";
 import { settleMemoReflow } from "./memoReflow";
 
-/** 메모를 브라우저 현지 작성일별 카드 그리드로 묶어 상세 화면으로 연결한다. */
+/** 메모를 브라우저 현지 날짜(정렬 필드 기준)별 카드 그리드로 묶어 상세 화면으로 연결한다. */
 const MemoList = (props: IFMemoListProps) => {
 	const { t } = useTranslation(props.lng);
 	const listRef = useRef<HTMLDivElement>(null);
@@ -33,7 +34,7 @@ const MemoList = (props: IFMemoListProps) => {
 	const groups =
 		props.groupBy === "domain"
 			? groupMemosByDomain(props.memos)
-			: groupMemosByDate(props.memos);
+			: groupMemosByDate(props.memos, props.dateField);
 	const [renderedGroupMemoIds, setRenderedGroupMemoIds] = useState<
 		Record<string, string>
 	>({});
@@ -108,6 +109,7 @@ const MemoList = (props: IFMemoListProps) => {
 					key={group.key}
 					lng={props.lng}
 					groupBy={props.groupBy}
+					dateField={props.dateField}
 					groupKey={group.key}
 					memos={group.memos}
 					highlightsByUrl={props.highlightsByUrl}
@@ -182,11 +184,14 @@ const useMemoListPagination = (
 	return loadMoreRef;
 };
 
-/** 페이지 경계와 무관하게 같은 현지 작성일에 속하는 메모를 하나의 그룹으로 합친다. */
-const groupMemosByDate = (memos: GetMemoResponse[]) => {
+/** 페이지 경계와 무관하게 정렬 필드 기준 같은 현지 날짜에 속하는 메모를 하나의 그룹으로 합친다. */
+const groupMemosByDate = (
+	memos: GetMemoResponse[],
+	dateField: TMemoListSort,
+) => {
 	const groups = new Map<string, GetMemoResponse[]>();
 	for (const memo of memos) {
-		const date = new Date(memo.created_at ?? "");
+		const date = new Date(memo[dateField] ?? "");
 		const dateKey = Number.isNaN(date.getTime())
 			? "unknown"
 			: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -204,6 +209,8 @@ const groupMemosByDate = (memos: GetMemoResponse[]) => {
 /** 목록 데이터와 무한 로딩 상태. */
 interface IFMemoListProps extends LanguageType {
 	groupBy: "date" | "domain";
+	/** 묶음 기준이자 카드에 보이는 시각의 필드. 정렬 필드를 따른다 */
+	dateField: TMemoListSort;
 	memos: GetMemoResponse[];
 	filterKey: string;
 	highlightsByUrl: Map<string, HighlightRow[]>;

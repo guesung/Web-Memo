@@ -2,6 +2,7 @@ import { PATHS } from "@web-memo/shared/constants";
 import { expect, test } from "../fixtures/web";
 import { gotoSafely, LANGUAGE } from "../lib";
 import { MockSupabaseStore, setupSupabaseMocks } from "../lib/mocks";
+import { restoreWebAuthCookies } from "../lib/restoreWebAuthCookies";
 
 // 비로그인 상태의 화면을 검증하므로 setup이 저장한 로그인 세션을 쓰지 않는다.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -38,6 +39,54 @@ test.describe("로그인 기능", () => {
 		expect(url.searchParams.get("next")).toBe(originalPath);
 		expect(url.searchParams.has("id")).toBe(false);
 	});
+
+	for (const { scenario, lng, nextPath, expectedPath } of [
+		{
+			scenario: "안전한 next",
+			lng: "ko",
+			nextPath: "/ko/memos?id=123&utm_source=panel",
+			expectedPath: "/ko/memos?id=123&utm_source=panel",
+		},
+		{
+			scenario: "next 없음",
+			lng: "ko",
+			nextPath: null,
+			expectedPath: "/ko/memos",
+		},
+		{
+			scenario: "영어 경로에서 next 없음",
+			lng: "en",
+			nextPath: null,
+			expectedPath: "/en/memos",
+		},
+		{
+			scenario: "위험한 next",
+			lng: "ko",
+			nextPath: "https://evil.com/steal",
+			expectedPath: "/ko/memos",
+		},
+	]) {
+		test(`다른 창에서 로그인하면 ${scenario}일 때 ${expectedPath}로 이동한다.`, async ({
+			page,
+		}) => {
+			const loginUrl = nextPath
+				? `/${lng}/login?next=${encodeURIComponent(nextPath)}`
+				: `/${lng}/login`;
+			await page.goto(loginUrl);
+			await expect(page.getByTestId("test-login-button")).toBeVisible();
+
+			await restoreWebAuthCookies(page.context());
+			await expect
+				.poll(
+					() => {
+						const url = new URL(page.url());
+						return `${url.pathname}${url.search}`;
+					},
+					{ timeout: 20_000 },
+				)
+				.toBe(expectedPath);
+		});
+	}
 
 	test("next가 있는 로그인 뒤에는 원래 경로의 id와 UTM 쿼리가 그대로 남는다.", async ({
 		page,

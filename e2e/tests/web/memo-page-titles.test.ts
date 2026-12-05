@@ -76,7 +76,7 @@ test.describe("메모 페이지 브라우저 제목 (Mocked)", () => {
 			await expect(page).toHaveTitle(`${BRAND[lng]} | ${ROUTES[0][lng]}`);
 			await page
 				.getByRole("button", {
-					name: lng === "ko" ? "작성일별 보기" : "By created date",
+					name: lng === "ko" ? "날짜별 보기" : "By date",
 				})
 				.click();
 			await expect(page).toHaveURL(/view=list/);

@@ -12,13 +12,14 @@ import { Skeleton } from "@web-memo/ui";
 import dynamic from "next/dynamic";
 import { Suspense, useEffect } from "react";
 import type { TMemoFilter } from "../../_types";
-import { getMemoListQueryParams } from "../../_utils";
+import { getMemoListQueryParams, getMemoListSort } from "../../_utils";
 import {
 	useMemoListKeyboardNavigation,
 	useMemoSearchConditions,
 } from "./_hooks";
 import MemoGrid from "./MemoGrid";
 import { MemoListSkeleton } from "./MemoListSkeleton";
+import MemoSortSelect from "./MemoSortSelect";
 import MemoViewFrame from "./MemoViewFrame";
 import { cancelMemoReflow, captureMemoReflow } from "./memoReflow";
 import PlanMemoView from "./PlanMemoView";
@@ -54,16 +55,18 @@ const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
 		const path = window.location.pathname;
 		return () => cancelMemoReflow(path);
 	}, []);
-	const { category, view, isListView, searchQuery, domainParam } =
+	const { category, view, isListView, searchQuery, domainParam, sortParam } =
 		useMemoSearchConditions();
 	const queryParams = getMemoListQueryParams({
 		filter,
 		category,
 		view,
 		domainParam,
+		sortParam,
 		searchQuery,
 	});
 	const { domain, isWish, isStar, isReading } = queryParams;
+	const sort = getMemoListSort(view, sortParam);
 
 	const {
 		data,
@@ -90,7 +93,7 @@ const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
 	}, [route, navigationId, loadOutcome]);
 
 	/**
-	 * 현재 탭을 식별하는 키. MemoGrid를 탭마다 리마운트시키는 데 쓴다.
+	 * 현재 탭을 식별하는 키. MemoGrid를 탭·정렬마다 리마운트시키는 데 쓴다.
 	 *
 	 * @description egjs InfiniteGrid는 목록이 바뀌면 직전에 보던 영역을 계속 보이게
 	 * 하려고 스크롤을 보정한다(infinitegrid.esm.js의 renderComplete 직전 scrollBy).
@@ -99,7 +102,7 @@ const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
 	 * 검색어와 id(메모 다이얼로그)는 넣지 않는다. 넣으면 글자를 칠 때마다,
 	 * 다이얼로그를 여닫을 때마다 그리드가 통째로 다시 그려진다.
 	 */
-	const tabKey = `${category}|${filter}|${view}|${domain ?? ""}`;
+	const tabKey = `${category}|${filter}|${view}|${sort}|${domain ?? ""}`;
 
 	return (
 		<div
@@ -128,6 +131,7 @@ const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
 						/>
 					</Suspense>
 				}
+				sortSelect={<MemoSortSelect lng={lng} />}
 				isViewToggleVisible
 			>
 				{({ highlightsByUrl, sourcesByMemo }) => {
@@ -135,6 +139,7 @@ const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
 						lng,
 						memos,
 						filterKey: tabKey,
+						dateField: sort,
 						highlightsByUrl,
 						sourcesByMemo,
 						searchQuery,

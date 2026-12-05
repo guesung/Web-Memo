@@ -36,6 +36,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import type { TMemoListSort } from "../../_utils";
 import {
 	useDragSelection,
 	useMemoSelection,
@@ -64,6 +65,8 @@ const CONTAINER_ID = "memo-grid";
 interface MemoGridProps extends LanguageType {
 	memos: GetMemoResponse[];
 	filterKey: string;
+	/** 카드에 보이는 시각의 필드. 정렬 필드를 따른다. 없으면 수정 시각 */
+	dateField?: TMemoListSort;
 	highlightsByUrl: Map<string, HighlightRow[]>;
 	sourcesByMemo: Map<number, HighlightMemoLink>;
 	searchQuery: string;
@@ -80,6 +83,7 @@ export default function MemoGrid({
 	lng,
 	memos,
 	filterKey,
+	dateField,
 	highlightsByUrl,
 	sourcesByMemo,
 	searchQuery,
@@ -306,6 +310,7 @@ export default function MemoGrid({
 						data-grid-groupkey={Math.floor(index / 20)}
 						index={index}
 						memo={memo}
+						dateField={dateField}
 						highlights={highlightsByUrl.get(memo.url)}
 						source={sourcesByMemo.get(memo.id)}
 						isMemoSelected={checkMemoSelected(memo.id)}

@@ -12,7 +12,7 @@ import {
 } from "../../../utils";
 import { isExtension } from "../../../utils/Environment";
 import { SupabaseSessionRequiredError } from "../../../utils/extension";
-import { supabaseClientQueryOptions } from "./useSupabaseClientQuery";
+import { ensureSupabaseClient } from "./useSupabaseClientQuery";
 
 /**
  * 로그인 여부로 하이라이트 저장소를 고른다. 메모 저장소({@link memoStoreQueryOptions})와 같은 기준이다.
@@ -23,9 +23,7 @@ const selectHighlightStore = async (
 	queryClient: QueryClient,
 ): Promise<IFHighlightStore> => {
 	try {
-		const supabaseClient = await queryClient.ensureQueryData(
-			supabaseClientQueryOptions(),
-		);
+		const supabaseClient = await ensureSupabaseClient(queryClient);
 		return new HighlightService(supabaseClient);
 	} catch (error) {
 		if (isExtension() && error instanceof SupabaseSessionRequiredError) {

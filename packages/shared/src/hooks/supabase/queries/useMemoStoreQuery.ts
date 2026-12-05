@@ -12,7 +12,7 @@ import {
 } from "../../../utils";
 import { isExtension } from "../../../utils/Environment";
 import { SupabaseSessionRequiredError } from "../../../utils/extension";
-import { supabaseClientQueryOptions } from "./useSupabaseClientQuery";
+import { ensureSupabaseClient } from "./useSupabaseClientQuery";
 
 /**
  * 로그인 여부로 메모 저장소를 고른다.
@@ -24,9 +24,7 @@ const selectMemoStore = async (
 	queryClient: QueryClient,
 ): Promise<IFMemoStore> => {
 	try {
-		const supabaseClient = await queryClient.ensureQueryData(
-			supabaseClientQueryOptions(),
-		);
+		const supabaseClient = await ensureSupabaseClient(queryClient);
 		return new MemoService(supabaseClient);
 	} catch (error) {
 		if (isExtension() && error instanceof SupabaseSessionRequiredError) {

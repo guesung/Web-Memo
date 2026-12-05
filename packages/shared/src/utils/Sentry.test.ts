@@ -1,3 +1,4 @@
+import { CONFIG } from "@web-memo/env";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@web-memo/env", () => ({
@@ -24,6 +25,7 @@ import { initSentry } from "./Sentry";
 
 beforeEach(() => {
 	mocks.init.mockClear();
+	CONFIG.buildEnv = "production";
 });
 
 afterEach(() => {
@@ -31,6 +33,36 @@ afterEach(() => {
 });
 
 describe("initSentry", () => {
+	it.each<{ environment: "staging" | "production" }>([
+		{ environment: "staging" },
+		{ environment: "production" },
+	])(
+		"$environment 빌드는 같은 이름의 Sentry 환경을 보낸다",
+		async ({ environment }) => {
+			CONFIG.buildEnv = environment;
+			vi.stubGlobal("chrome", {
+				runtime: {
+					id: "extension-id",
+					getManifest: () => ({ version: "1.10.19" }),
+				},
+			});
+
+			await initSentry();
+
+			expect(mocks.init).toHaveBeenCalledWith(
+				expect.objectContaining({ environment }),
+			);
+		},
+	);
+
+	it("development 빌드는 Sentry를 초기화하지 않는다", async () => {
+		CONFIG.buildEnv = "development";
+
+		await initSentry();
+
+		expect(mocks.init).not.toHaveBeenCalled();
+	});
+
 	it("확장에서는 manifest 버전을 release로 보낸다", async () => {
 		vi.stubGlobal("chrome", {
 			runtime: {

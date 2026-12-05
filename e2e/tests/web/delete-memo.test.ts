@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { PATHS } from "@web-memo/shared/constants";
+import { PATHS, SUPABASE } from "@web-memo/shared/constants";
 import { expect, test } from "../fixtures/web";
 import { gotoSafely, LANGUAGE } from "../lib";
 import {
@@ -198,5 +198,43 @@ test.describe("메모 삭제 기능 (Mocked)", () => {
 		await expect
 			.poll(() => new URL(page.url()).searchParams.has("id"))
 			.toBe(true);
+	});
+	test("되돌리기가 무료 메모 한도에 걸리면 한도 안내와 설정 이동을 보여준다.", async ({
+		page,
+	}) => {
+		// 휴지통 메모를 되살리는 upsert를 DB 한도 트리거의 거절(HTTP 402, PT402)로 바꾼다
+		await page.route(`${SUPABASE.url}/rest/v1/memo**`, async (route) => {
+			const isUpsert = (route.request().headers().prefer ?? "").includes(
+				"resolution=merge-duplicates",
+			);
+			if (route.request().method() !== "POST" || !isUpsert) {
+				await route.fallback();
+				return;
+			}
+			await route.fulfill({
+				status: 402,
+				contentType: "application/json",
+				body: JSON.stringify({
+					code: "PT402",
+					message: "MEMO_LIMIT",
+					hint: "limit=50",
+				}),
+			});
+		});
+		const memoItem = page.locator(".memo-item", { hasText: memoText });
+
+		await memoItem.hover();
+		await memoItem.getByTestId("memo-option").click();
+		await holdToastOpen(page);
+		await page.getByTestId("memo-delete-button").click();
+		await expect(memoItem).toBeHidden();
+
+		await page.getByText("Undo", { exact: true }).click();
+
+		await expect(
+			page.getByText("You've used all 50 free memos", { exact: true }),
+		).toBeVisible();
+		await page.getByRole("button", { name: "See subscription" }).click();
+		await expect(page).toHaveURL(new RegExp(PATHS.memosSetting));
 	});
 });

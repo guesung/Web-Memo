@@ -23,6 +23,7 @@ import { bridge } from "@web-memo/shared/modules/extension-bridge";
 import type { Database } from "@web-memo/shared/types";
 import { isNetworkError } from "@web-memo/shared/utils";
 import { getTabInfo } from "@web-memo/shared/utils/extension";
+import { isMemoLimitError } from "@web-memo/shared/utils/memo-limit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import useOnlineStatus from "../../../../../hooks/useOnlineStatus";
@@ -38,6 +39,7 @@ import { useMemoTitleSync } from "./useMemoTitleSync";
  * @description empty·saved·slow·failed·retrying은 온라인 저장(upsert)의 상태 머신이다.
  * offline·offlineIdle·syncing·syncFailed는 오프라인 대기열의 상태로, MemoForm/index.tsx가
  * `hasPendingOfflineItem`·오프라인 여부·동기화 상태를 보고 이 값 위에 덮어 그린다.
+ * memoLimited는 저장 한도로 거절돼 새 메모가 이 기기에만 보관된 상태다.
  */
 export type TSaveStatus =
 	| "empty"
@@ -48,7 +50,8 @@ export type TSaveStatus =
 	| "offline"
 	| "offlineIdle"
 	| "syncing"
-	| "syncFailed";
+	| "syncFailed"
+	| "memoLimited";
 
 type MemoRow = Database["memo"]["Tables"]["memo"]["Row"];
 
@@ -72,6 +75,10 @@ interface UseMemoFormProps {
 	pageMemoCount?: number;
 	/** 첫 insert가 끝나 새 메모의 id가 정해졌을 때. 선택을 그 id로 옮기는 쪽이 쓴다 */
 	onMemoCreate?: (memoId: number) => void;
+	/** 서버가 새 메모를 저장 한도로 거절했을 때. 작성문은 로컬 초안(대기열)에 남는다 */
+	onMemoLimit?: () => void;
+	/** 저장 한도로 새 메모를 보류 중인지. 켜져 있으면 새 메모는 서버로 보내지 않고 로컬 초안에만 둔다 */
+	isMemoLimited?: boolean;
 }
 
 /** 선택한 메모의 폼 값과 저장 순서를 관리한다. */
@@ -84,6 +91,8 @@ export default function useMemoForm({
 	isNewMemo = false,
 	pageMemoCount,
 	onMemoCreate,
+	onMemoLimit,
+	isMemoLimited = false,
 }: UseMemoFormProps = {}) {
 	const { setValue, getValues } = useFormContext<MemoInput>();
 	const { debounce, abortDebounce } = useDebounce();
@@ -406,7 +415,8 @@ export default function useMemoForm({
 			// 오프라인 대기열에 넣는다. 저장 자체는 안전하게 남으므로 "saved"로 조용히 마무리한다.
 			const queueOffline = async (
 				resolveIsSaved: (isSaved: boolean) => void,
-				trigger: "offline" | "network_error" | "already_queued",
+				// 한도 거절·보류로 넣을 때는 null이다. 오프라인 대기열 지표에 섞지 않는다.
+				trigger: "offline" | "network_error" | "already_queued" | null,
 			) => {
 				if (!isCurrentSave()) {
 					failSave();
@@ -430,14 +440,16 @@ export default function useMemoForm({
 						},
 						queuedAt: Date.now(),
 					});
-					void Promise.resolve()
-						.then(() =>
-							analytics.trackEvent({
-								name: "memo_offline_queued",
-								params: { trigger, queue_contract_version: 2 },
-							}),
-						)
-						.catch(() => {});
+					if (trigger !== null) {
+						void Promise.resolve()
+							.then(() =>
+								analytics.trackEvent({
+									name: "memo_offline_queued",
+									params: { trigger, queue_contract_version: 2 },
+								}),
+							)
+							.catch(() => {});
+					}
 
 					completeSaveAsSaved(resolveIsSaved);
 				} catch {
@@ -461,10 +473,17 @@ export default function useMemoForm({
 				failSave();
 				return false;
 			}
-			const shouldQueueOffline = !isOnline || isAlreadyQueued;
+			// 한도로 보류 중이면 새 메모만 서버로 보내지 않는다. 기존 메모 수정은 한도와 무관하다.
+			const isHeldByMemoLimit = isMemoLimited && memoId === undefined;
+			const shouldQueueOffline =
+				!isOnline || isAlreadyQueued || isHeldByMemoLimit;
 
 			if (shouldQueueOffline) {
-				const trigger = !isOnline ? "offline" : "already_queued";
+				const trigger = !isOnline
+					? "offline"
+					: isAlreadyQueued
+						? "already_queued"
+						: null;
 				return new Promise<boolean>((resolveIsSaved) => {
 					void queueOffline(resolveIsSaved, trigger);
 				});
@@ -524,6 +543,13 @@ export default function useMemoForm({
 								return;
 							}
 
+							// 한도 거절은 실패가 아니다. 작성문을 로컬 초안에 남기고 보류 상태로 알린다.
+							if (isMemoLimitError(error)) {
+								onMemoLimit?.();
+								void queueOffline(resolveIsSaved, null);
+								return;
+							}
+
 							// 실패 토스트와 Sentry 보고는 QueryProvider의 MutationCache가 이미 맡는다.
 							// 여기서는 저장 상태만 되돌리고, 성패는 호출부가 UI 분기에 쓰도록 넘긴다.
 							failSave();
@@ -547,6 +573,8 @@ export default function useMemoForm({
 			isNewMemo,
 			pageMemoCount,
 			onMemoCreate,
+			onMemoLimit,
+			isMemoLimited,
 			saveFirstSavedMemoId,
 		],
 	);
@@ -790,6 +818,11 @@ export default function useMemoForm({
 		saveStatus,
 		/** 지금 편집 중인 메모가 오프라인 대기열에 있는지. 저장 표시줄이 이 값으로 상태를 고른다 */
 		hasPendingOfflineItem,
+		/** 한도로 보류한 새 메모가 이 기기에만 보관돼 있는지. 저장 표시줄과 한도 안내가 쓴다 */
+		isMemoLimitDraft:
+			isMemoLimited &&
+			hasPendingOfflineItem &&
+			pendingOfflineItem?.memoId === undefined,
 		pendingOfflineStatus: pendingOfflineMemo.status,
 		handleSaveRetryClick,
 		saveMemo,

@@ -1,6 +1,16 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { MEMO_LIMIT_NOTICE } from "@/lib/memoLimitNotice";
 import { handleSharedUrl } from "@/lib/sharing/shareHandler";
+
+/** 공유 처리 결과를 토스트 문구로 바꾼다. 한도 거절은 후보 선택이 아니라 한도 안내를 보여준다. */
+const getSharedUrlToastMessage = (
+	result: Awaited<ReturnType<typeof handleSharedUrl>>,
+) => {
+	if (result.saved) return "위시리스트에 추가되었습니다";
+	if (result.reason === "memo-limit") return MEMO_LIMIT_NOTICE;
+	return "메모를 선택해 주세요. 공유 요청은 보관했습니다";
+};
 
 /**
  * 공유받은 URL을 처리하고 결과를 토스트 문구로 보여준다.
@@ -23,11 +33,7 @@ export function useSharedUrlToast() {
 			const result = await handleSharedUrl(url, title);
 			queryClient.invalidateQueries({ queryKey: ["memos"] });
 			queryClient.invalidateQueries({ queryKey: ["localMemos"] });
-			setToast(
-				result.saved
-					? "위시리스트에 추가되었습니다"
-					: "메모를 선택해 주세요. 공유 요청은 보관했습니다",
-			);
+			setToast(getSharedUrlToastMessage(result));
 			return result;
 		} catch {
 			setToast("저장에 실패했습니다");

@@ -3,6 +3,7 @@ import type {
 	CreateMemoResponse,
 } from "@web-memo/shared/modules/extension-bridge";
 import { MemoService, normalizeUrl } from "@web-memo/shared/utils";
+import { isMemoLimitError } from "@web-memo/shared/utils/memo-limit";
 import { getSupabaseClient, I18n } from "@web-memo/shared/utils/extension";
 import { reportBackgroundError } from "./reportBackgroundError";
 
@@ -50,6 +51,10 @@ export const handleCreateMemo = async (
 			url: normalizedUrl,
 		});
 
+		// 무료 메모 한도 거절은 오류가 아니라 안내할 상태다. 보고하지 않고 이유를 문구로 돌려준다.
+		if (isMemoLimitError(result.error)) {
+			return { success: false, error: I18n.get("memo_limit_context_menu") };
+		}
 		if (result.error) {
 			return failWithReport(result.error, "insert", result.error.message);
 		}

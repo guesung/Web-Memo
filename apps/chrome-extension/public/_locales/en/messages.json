@@ -840,5 +840,123 @@
 	},
 	"review_prompt_close": {
 		"message": "Close"
+	},
+	"billing_subscribe": {
+		"message": "Learn about subscribing"
+	},
+	"ai_lock_trial_title": {
+		"message": "You've used all your free AI this month"
+	},
+	"ai_lock_trial_reset": {
+		"message": "Free AI comes back on $date$.",
+		"placeholders": {
+			"date": {
+				"content": "$1",
+				"example": "January 1"
+			}
+		}
+	},
+	"ai_lock_subscribe_pitch": {
+		"message": "Subscribe for 500 KRW a month to use more AI and save memos without a limit."
+	},
+	"ai_lock_payment_title": {
+		"message": "AI is available with a subscription"
+	},
+	"ai_lock_exhausted_title": {
+		"message": "You've used all your AI for this period"
+	},
+	"ai_lock_exhausted_reset": {
+		"message": "You can use it again from $date$.",
+		"placeholders": {
+			"date": {
+				"content": "$1",
+				"example": "January 4"
+			}
+		}
+	},
+	"ai_error_busy": {
+		"message": "Please try again in a moment"
+	},
+	"ai_error_unavailable": {
+		"message": "AI is temporarily unavailable. Please try again in a moment"
+	},
+	"ai_error_signin": {
+		"message": "Sign in first to use AI"
+	},
+	"ai_usage_free_remaining": {
+		"message": "$count$ free AI uses left this month",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "3"
+			}
+		}
+	},
+	"ai_usage_paid": {
+		"message": "$count$ used · resets $date$",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "12"
+			},
+			"date": {
+				"content": "$2",
+				"example": "January 4"
+			}
+		}
+	},
+	"ai_usage_paid_no_reset": {
+		"message": "$count$ used",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "12"
+			}
+		}
+	},
+	"category_ai_applied": {
+		"message": "Set the category to '$name$'",
+		"placeholders": {
+			"name": {
+				"content": "$1",
+				"example": "Dev"
+			}
+		}
+	},
+	"category_ai_undo": {
+		"message": "Undo"
+	},
+	"category_ai_applied_label": {
+		"message": "Category chosen by AI"
+	},
+	"save_status_memo_limited": {
+		"message": "Saved on this device only"
+	},
+	"memo_limit_notice": {
+		"message": "You've filled the $limit$ memos you can save for free. We'll keep what you were writing on this device.",
+		"placeholders": {
+			"limit": {
+				"content": "$1",
+				"example": "50"
+			}
+		}
+	},
+	"memo_limit_empty_trash": {
+		"message": "Empty trash"
+	},
+	"memo_limit_remaining": {
+		"message": "You can save $count$ more for free",
+		"placeholders": {
+			"count": {
+				"content": "$1",
+				"example": "4"
+			}
+		}
+	},
+	"control_disabled_memo_limit": {
+		"message": "Not available while the memo limit is reached"
+	},
+	"memo_limit_context_menu": {
+		"message": "You've filled the memos you can save for free. Subscribe in Web Memo settings or empty the trash."
 	}
 }

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
 import type { GetMemoResponse } from "../../../types";
 import { MemoService } from "../../../utils";
+import { toMemoSaveError } from "../../../utils/memoLimit";
 
 import { useSupabaseClientQuery } from "../queries";
 
@@ -23,7 +24,12 @@ const useMemosUpsertMutation = () => {
 			operation: "bulk-upsert",
 			stage: "save",
 		},
-		mutationFn: new MemoService(supabaseClient).upsertMemos,
+		mutationFn: async (request) => {
+			const result = await new MemoService(supabaseClient).upsertMemos(request);
+			// 한도 거절·RLS 거절을 성공으로 넘기지 않는다. 한도면 호출한 쪽이 안내할 수 있게 바꾼다.
+			if (result.error) throw toMemoSaveError(result.error);
+			return result;
+		},
 		onSuccess: async () => {
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: QUERY_KEY.category() }),

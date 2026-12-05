@@ -127,8 +127,10 @@ test.describe("카테고리 추천 - Jev 제안 수락과 페이지 전환", () 
 
 		// 1. 카테고리 API 즉시 응답 모킹 (페이지 전환 없이)
 		let categoryRequestCount = 0;
+		const categoryAuthorizations: Array<string | undefined> = [];
 		await sidePanelPage.route("**/api/openai/category", async (route) => {
 			categoryRequestCount += 1;
+			categoryAuthorizations.push(route.request().headers().authorization);
 			await route.fulfill({
 				status: 200,
 				contentType: "application/json",
@@ -177,6 +179,11 @@ test.describe("카테고리 추천 - Jev 제안 수락과 페이지 전환", () 
 			sidePanelPage.getByTestId("category-suggestion"),
 		).toContainText(CATEGORY_NAME);
 		expect(categoryRequestCount).toBe(2);
+		// 서버가 사용자를 알 수 있도록 로그인 세션의 Bearer 토큰을 매 요청에 붙인다.
+		expect(categoryAuthorizations).toEqual([
+			expect.stringMatching(/^Bearer .+/),
+			expect.stringMatching(/^Bearer .+/),
+		]);
 	});
 
 	test("메모 입력에 포커스가 있어도 Cmd/Ctrl+Enter로 추천을 수락한다", async ({
@@ -222,5 +229,51 @@ test.describe("카테고리 추천 - Jev 제안 수락과 페이지 전환", () 
 			{ timeout: 5000 },
 		);
 		await expect(sidePanelPage.locator("#memo-textarea")).toHaveValue(memoText);
+	});
+
+	test("Jev가 정한 카테고리는 Sparkles 표식과 되돌리기 토스트로 알리고, 되돌리면 해제한다", async ({
+		page,
+	}) => {
+		const sidePanelPage = await findSidePanelPage(page);
+
+		const pageUrl = `${PAGE_URL_ROOT}/ai-mark`;
+		const pageMemoQuery = waitForSidePanelMemoQuery({
+			sidePanelPage,
+			url: pageUrl,
+		});
+		await page.goto(pageUrl);
+		await pageMemoQuery;
+
+		await sidePanelPage.route("**/api/openai/category", async (route) => {
+			await route.fulfill({
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify({
+					suggestion: {
+						categoryName: CATEGORY_NAME,
+						isExisting: true,
+						existingCategoryId: categoryId,
+						confidence: 0.9,
+						source: "jev",
+					},
+				}),
+			});
+		});
+
+		await fillMemo(sidePanelPage, "Sparkles mark test");
+		await expect(
+			sidePanelPage.getByTestId("category-suggestion"),
+		).toContainText(CATEGORY_NAME, { timeout: 5000 });
+		await sidePanelPage.getByTestId("category-suggestion-accept").click();
+
+		const badge = sidePanelPage.getByTestId("category-badge");
+		await expect(badge).toContainText(CATEGORY_NAME, { timeout: 5000 });
+		await expect(badge.getByTestId("category-ai-mark")).toBeVisible();
+		await expect(
+			sidePanelPage.getByText(new RegExp(`'${CATEGORY_NAME}'`)),
+		).toBeVisible();
+
+		await sidePanelPage.getByRole("button", { name: /되돌리기|Undo/i }).click();
+		await expect(badge).toHaveCount(0);
 	});
 });

@@ -13,6 +13,9 @@ import SettingGuide from "./SettingGuide";
 import SettingLanguage from "./SettingLanguage";
 import SettingMemoFields from "./SettingMemoFields";
 import SettingSection from "./SettingSection";
+import SettingSubscription, {
+	SubscriptionSkeleton,
+} from "./SettingSubscription";
 import SettingWeeklyReport from "./SettingWeeklyReport";
 
 interface IFSettingProps extends LanguageType {}
@@ -65,6 +68,10 @@ export default function Setting({ lng }: IFSettingProps) {
 					<SettingWeeklyReport lng={lng} />
 				</Suspense>
 			</SettingSection>
+
+			<Suspense fallback={<SubscriptionSkeleton title={t("billing.title")} />}>
+				<SettingSubscription lng={lng} />
+			</Suspense>
 
 			<SettingSection title={t("setting.sectionData")}>
 				<SettingExport lng={lng} />

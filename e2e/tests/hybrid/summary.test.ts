@@ -16,6 +16,32 @@ import {
 	setupSupabaseMocks,
 } from "../lib/mocks";
 
+/** 무료 체험 중인 계정의 구독 조회 응답. 3회 썼다. */
+const FREE_SUBSCRIPTION = {
+	plan: "free",
+	status: "free",
+	paidThrough: null,
+	nextBillingAt: null,
+	cancelAtPeriodEnd: false,
+	memoCount: 3,
+	memoLimit: 50,
+	memoLimitGraceUntil: null,
+	aiUsed: 0,
+	aiLimit: 0,
+	aiAvailable: true,
+	aiFreeUsed: 3,
+	aiFreeLimit: 10,
+	aiResetAt: "2099-01-01T00:00:00+09:00",
+	cardMasked: null,
+};
+
+/** 무료 체험 10회를 모두 쓴 계정의 구독 조회 응답. */
+const EXHAUSTED_FREE_SUBSCRIPTION = {
+	...FREE_SUBSCRIPTION,
+	aiAvailable: false,
+	aiFreeUsed: 10,
+};
+
 const SUMMARY_CHUNKS = ["E2E mock summary: ", "the key point of this page."];
 
 test.describe("사이드 패널 - 페이지 요약", () => {
@@ -34,6 +60,14 @@ test.describe("사이드 패널 - 페이지 요약", () => {
 			context,
 			summaryChunks: SUMMARY_CHUNKS,
 		});
+		// 요약 아래 남은 횟수 안내가 실서버 계정 상태에 기대지 않도록 구독 조회를 고정한다.
+		await context.route("**/api/billing/subscription", (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify(FREE_SUBSCRIPTION),
+			}),
+		);
 
 		// 로그인 뒤의 메모 화면(localhost:3000)은 content script가 붙는 일반 웹 페이지다.
 		// 사이드 패널은 이 탭에서 열리며 열릴 때 이 페이지의 본문을 읽어 둔다.
@@ -61,6 +95,48 @@ test.describe("사이드 패널 - 페이지 요약", () => {
 			sidePanelPage.getByRole("button", { name: generateLabel, exact: true }),
 		).toHaveCount(0);
 		expect(summaryApi.getSummaryRequestCount()).toBe(1);
+		expect(summaryApi.getSummaryAuthorizations()[0]).toMatch(/^Bearer .+/);
+	});
+
+	test("무료 체험 중이면 요약 결과 아래에 남은 무료 AI 횟수를 보여준다", async ({
+		page,
+	}) => {
+		const sidePanelPage = await findSidePanelPage(page);
+		const remaining = await getExtensionMessage({
+			sidePanelPage,
+			key: "ai_usage_free_remaining",
+			substitutions: ["7"],
+		});
+
+		await openSummary(sidePanelPage);
+
+		await expect(
+			sidePanelPage.getByText(SUMMARY_CHUNKS.join("")),
+		).toBeVisible();
+		await expect(sidePanelPage.getByTestId("ai-usage-note")).toHaveText(
+			remaining,
+		);
+	});
+
+	test("구독 조회에 실패하면 남은 횟수 안내만 생략하고 요약은 그대로 보여준다", async ({
+		page,
+		context,
+	}) => {
+		await context.route("**/api/billing/subscription", (route) =>
+			route.fulfill({
+				status: 503,
+				contentType: "application/json",
+				body: JSON.stringify({ code: "SUBSCRIPTION_UNAVAILABLE" }),
+			}),
+		);
+		const sidePanelPage = await findSidePanelPage(page);
+
+		await openSummary(sidePanelPage);
+
+		await expect(
+			sidePanelPage.getByText(SUMMARY_CHUNKS.join("")),
+		).toBeVisible();
+		await expect(sidePanelPage.getByTestId("ai-usage-note")).toHaveCount(0);
 	});
 
 	test("요약 열기와 접기는 GA 이벤트를 각각 한 번 기록하고 페이지 전환은 기록하지 않는다", async ({
@@ -249,6 +325,71 @@ test.describe("사이드 패널 - 페이지 요약", () => {
 		expect(requestCount).toBe(2);
 	});
 
+	test("무료 AI 체험을 다 쓰면(403) 잠금 안내를 보이고 잠긴 동안 요약 API를 다시 부르지 않는다", async ({
+		page,
+		context,
+	}) => {
+		let requestCount = 0;
+		await context.route("**/api/openai", async (route) => {
+			requestCount += 1;
+			await route.fulfill({
+				status: 403,
+				contentType: "application/json",
+				body: JSON.stringify({
+					error: "PAYMENT_REQUIRED",
+					message: "free trial exhausted",
+					code: "PAYMENT_REQUIRED",
+					reason: "trial_exhausted",
+					resetAt: "2099-01-01T00:00:00+09:00",
+				}),
+			});
+		});
+		// 구독 조회가 실서버 계정 상태로 잠금을 풀지 않도록 소진 상태로 고정한다.
+		await context.route("**/api/billing/subscription", (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify(EXHAUSTED_FREE_SUBSCRIPTION),
+			}),
+		);
+		const sidePanelPage = await findSidePanelPage(page);
+		const hideLabel = await getExtensionMessage({
+			sidePanelPage,
+			key: "summary_hide_label",
+		});
+		const title = await getExtensionMessage({
+			sidePanelPage,
+			key: "ai_lock_trial_title",
+		});
+		const subscribe = await getExtensionMessage({
+			sidePanelPage,
+			key: "billing_subscribe",
+		});
+
+		await openSummary(sidePanelPage);
+		const lockedState = sidePanelPage.getByTestId("ai-locked-state");
+		await expect(lockedState).toBeVisible();
+		await expect(lockedState).toContainText(title);
+		await expect(
+			lockedState.getByRole("button", { name: subscribe }),
+		).toBeVisible();
+		// 실패 오류 문구·다시 시도 버튼 대신 잠금 안내만 보인다.
+		const retryLabel = await getExtensionMessage({
+			sidePanelPage,
+			key: "summary_retry_label",
+		});
+		await expect(
+			sidePanelPage.getByRole("button", { name: retryLabel, exact: true }),
+		).toHaveCount(0);
+
+		await sidePanelPage
+			.getByRole("button", { name: hideLabel, exact: true })
+			.click();
+		await openSummary(sidePanelPage);
+		await expect(lockedState).toBeVisible();
+		expect(requestCount).toBe(1);
+	});
+
 	test("생성 요청 중에는 재실행할 수 없어 중복 요청하지 않는다", async ({
 		page,
 		context,
@@ -314,10 +455,12 @@ const openSummary = async (sidePanelPage: Page) => {
 const getExtensionMessage = async ({
 	sidePanelPage,
 	key,
+	substitutions,
 }: IFGetExtensionMessageParams) => {
 	const message = await sidePanelPage.evaluate(
-		(messageKey) => chrome.i18n.getMessage(messageKey),
-		key,
+		({ messageKey, messageSubstitutions }) =>
+			chrome.i18n.getMessage(messageKey, messageSubstitutions),
+		{ messageKey: key, messageSubstitutions: substitutions },
 	);
 
 	if (!message) {
@@ -333,4 +476,6 @@ interface IFGetExtensionMessageParams {
 	sidePanelPage: Page;
 	/** `_locales/<언어>/messages.json`의 키 */
 	key: string;
+	/** 문구의 `$1`, `$2`…에 들어갈 값 */
+	substitutions?: string[];
 }

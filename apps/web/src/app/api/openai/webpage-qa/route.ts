@@ -1,10 +1,16 @@
-import { createClient } from "@supabase/supabase-js";
-import { SUPABASE } from "@web-memo/shared/constants";
+import { AI_MAX_OUTPUT_TOKENS } from "@src/modules/billing/aiUsage";
 import { type NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import { getOpenAIApiKey } from "../config";
-import { CORS_HEADERS, ERROR_MESSAGES, HTTP_STATUS } from "../constant";
-import { createErrorResponse, handleOpenAIError } from "../util";
+import { CORS_HEADERS, HTTP_STATUS } from "../constant";
+import {
+	authenticateAiRequest,
+	createErrorResponse,
+	finishAiReservation,
+	handleOpenAIError,
+	isOpenAIRejection,
+	reserveAiForRequest,
+} from "../util";
 import {
 	OPENAI_MODEL,
 	OPENAI_SETTINGS,
@@ -12,22 +18,6 @@ import {
 	QA_SYSTEM_MESSAGE,
 	SUMMARIZE_SYSTEM_MESSAGE,
 } from "./constant";
-
-/** 요청의 Bearer 토큰이 로그인한 사용자의 것인지 검증한다 (앱은 origin 헤더를 보내지 않음) */
-const verifyUser = async (request: NextRequest) => {
-	const authHeader = request.headers.get("authorization");
-	const token = authHeader?.replace("Bearer ", "");
-	if (!token) {
-		return null;
-	}
-
-	const supabase = createClient(SUPABASE.url, SUPABASE.anonKey);
-	const {
-		data: { user },
-	} = await supabase.auth.getUser(token);
-
-	return user;
-};
 
 /** 로그인한 사용자의 페이지 요약과 질의응답을 제공한다. */
 export const POST = async (request: NextRequest) => {
@@ -41,12 +31,9 @@ export const POST = async (request: NextRequest) => {
 	}
 
 	try {
-		const user = await verifyUser(request);
-		if (!user) {
-			return createErrorResponse(
-				ERROR_MESSAGES.UNAUTHORIZED,
-				HTTP_STATUS.FORBIDDEN,
-			);
+		const auth = await authenticateAiRequest(request);
+		if (!auth.ok) {
+			return auth.response;
 		}
 
 		const body = await request.json();
@@ -63,24 +50,52 @@ export const POST = async (request: NextRequest) => {
 		const truncatedContent = content.slice(0, PAGE_CONTENT_MAX_LENGTH);
 		const isQuestion = !!question.trim();
 
+		const reserved = await reserveAiForRequest(auth.userId, "webpage-qa");
+		if (!reserved.ok) {
+			return reserved.response;
+		}
+		const { reservation } = reserved;
+
 		const openai = new OpenAI({ apiKey: openAIApiKey });
 
-		const completion = await openai.chat.completions.create({
-			model: OPENAI_MODEL,
-			reasoning_effort: "none",
-			messages: [
-				{
-					role: "system",
-					content: isQuestion ? QA_SYSTEM_MESSAGE : SUMMARIZE_SYSTEM_MESSAGE,
-				},
-				{
-					role: "user",
-					content: isQuestion
-						? `기사 본문:\n${truncatedContent}\n\n질문: ${question.trim()}`
-						: `다음 기사를 요약해줘:\n${truncatedContent}`,
-				},
-			],
-			temperature: OPENAI_SETTINGS.temperature,
+		let completion: Awaited<ReturnType<typeof openai.chat.completions.create>>;
+		try {
+			completion = await openai.chat.completions.create({
+				model: OPENAI_MODEL,
+				reasoning_effort: "none",
+				messages: [
+					{
+						role: "system",
+						content: isQuestion ? QA_SYSTEM_MESSAGE : SUMMARIZE_SYSTEM_MESSAGE,
+					},
+					{
+						role: "user",
+						content: isQuestion
+							? `기사 본문:\n${truncatedContent}\n\n질문: ${question.trim()}`
+							: `다음 기사를 요약해줘:\n${truncatedContent}`,
+					},
+				],
+				temperature: OPENAI_SETTINGS.temperature,
+				max_completion_tokens: AI_MAX_OUTPUT_TOKENS,
+			});
+		} catch (error) {
+			await finishAiReservation(
+				reservation,
+				isOpenAIRejection(error)
+					? { kind: "rejected_before_billing" }
+					: { kind: "unknown" },
+			);
+			throw error;
+		}
+
+		await finishAiReservation(reservation, {
+			kind: "completed",
+			usage: completion.usage
+				? {
+						promptTokens: completion.usage.prompt_tokens,
+						completionTokens: completion.usage.completion_tokens,
+					}
+				: undefined,
 		});
 
 		const responseContent = completion.choices[0]?.message?.content;

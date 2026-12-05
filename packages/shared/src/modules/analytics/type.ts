@@ -38,6 +38,16 @@ export interface IFGa4EventParams {
 }
 
 /**
+ * 구독을 권하는 잠금·한도 안내의 종류.
+ * @description memo_limit은 무료 저장 한도, ai_trial_exhausted는 AI 무료 체험 소진,
+ * ai_payment_required는 AI가 구독을 요구하는 경우입니다.
+ */
+export type TPaywallGate =
+	| "memo_limit"
+	| "ai_trial_exhausted"
+	| "ai_payment_required";
+
+/**
  * 요약 실행을 시작한 자리.
  * @description disclosure는 사이드 패널 진입 행, empty_state는 빈 상태의 수동 실행 버튼입니다.
  * tab_trigger는 이전 탭 아이콘 재생성 버튼의 과거 이벤트와 호환하기 위해 남깁니다.
@@ -389,7 +399,10 @@ export type TAnalyticsEvent =
 	| {
 			name: "blog_source_filter_change";
 			params: { is_all: boolean };
-	  };
+	  }
+	| { name: "paywall_shown"; params: { gate: TPaywallGate } }
+	| { name: "subscribe_cta_clicked"; params: { gate: TPaywallGate } }
+	| { name: "checkout_started"; params: { entry: "setting" } };
 
 /** 이벤트 이름만 추린 유니온. */
 export type TAnalyticsEventName = TAnalyticsEvent["name"];
@@ -497,4 +510,7 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	highlight_bubble_position_change: "engagement",
 	blog_reading_sort_change: "engagement",
 	blog_source_filter_change: "engagement",
+	paywall_shown: "core_action",
+	subscribe_cta_clicked: "core_action",
+	checkout_started: "core_action",
 };

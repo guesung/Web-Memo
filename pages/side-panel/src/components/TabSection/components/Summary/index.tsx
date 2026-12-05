@@ -1,5 +1,8 @@
+import AiLockedState from "@src/components/AiLockedState";
+import AiUsageNote from "@src/components/AiUsageNote";
 import LoginSection from "@src/components/LoginSection";
 import { usePageContentContext } from "@src/components/PageContentProvider";
+import { useAiLock } from "@src/hooks";
 import { useSupabaseUserQuery, useTabQuery } from "@web-memo/shared/hooks";
 import { I18n } from "@web-memo/shared/utils/extension";
 import { Button, ErrorBoundary, TextShimmer } from "@web-memo/ui";
@@ -69,10 +72,17 @@ export default function Summary({
 
 function AuthenticatedSummary() {
 	const { user } = useSupabaseUserQuery();
-	const { summary, errorMessage, isSummaryLoading, generateSummary } =
-		useSummaryContext();
+	const {
+		summary,
+		errorMessage,
+		isSummaryLoading,
+		isSigninRequired,
+		generateSummary,
+	} = useSummaryContext();
+	const aiLock = useAiLock();
 
-	if (!user?.data.user) {
+	// 세션이 만료돼 서버가 401로 거절한 경우도 로그인 폴백으로 돌린다.
+	if (!user?.data.user || isSigninRequired) {
 		return <LoginSection />;
 	}
 
@@ -101,6 +111,14 @@ function AuthenticatedSummary() {
 		);
 	}
 
+	if (!summary && !isSummaryLoading && aiLock) {
+		return (
+			<div className="pt-4">
+				<AiLockedState lock={aiLock} />
+			</div>
+		);
+	}
+
 	if (!summary && !isSummaryLoading) {
 		return (
 			<div className="flex h-full flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
@@ -119,8 +137,16 @@ function AuthenticatedSummary() {
 	}
 
 	return (
-		<div className="break-words pt-4 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
-			{formatSummaryText(summary)}
-		</div>
+		<>
+			<div className="break-words pt-4 text-sm leading-relaxed whitespace-pre-wrap text-foreground">
+				{formatSummaryText(summary)}
+			</div>
+			{!isSummaryLoading && (
+				<AiUsageNote
+					kind="freeRemaining"
+					className="pt-3 text-xs text-muted-foreground"
+				/>
+			)}
+		</>
 	);
 }

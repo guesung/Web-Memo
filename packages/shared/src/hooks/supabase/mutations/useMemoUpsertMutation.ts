@@ -3,6 +3,7 @@ import { QUERY_KEY } from "../../../constants";
 import { analytics } from "../../../modules/analytics";
 import type { MemoRow, MemoSupabaseResponse, MemoTable } from "../../../types";
 import { getPageKey, getPathKey, MemoService } from "../../../utils";
+import { toMemoSaveError } from "../../../utils/memoLimit";
 
 import { useSupabaseClientQuery } from "../queries";
 
@@ -89,7 +90,7 @@ export default function useMemoUpsertMutation() {
 							request: { ...data, url: existingMemo.url },
 						})
 					: await memoService.insertMemo(data);
-				if (result.error) throw result.error;
+				if (result.error) throw toMemoSaveError(result.error);
 			} catch (error) {
 				if (analyticsSource && analyticsUserId) {
 					analytics.trackMemoSaveResult({

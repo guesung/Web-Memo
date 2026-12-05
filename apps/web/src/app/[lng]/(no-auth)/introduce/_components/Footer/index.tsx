@@ -152,13 +152,22 @@ export default async function Footer({ lng }: FooterProps) {
 						&copy; {new Date().getFullYear()} {t("introduce.footer.copyright")}
 					</p>
 
-					<LocalizedLink
-						lng={lng}
-						href="/privacy"
-						className="transition-colors duration-base hover:text-foreground"
-					>
-						{t("introduce.footer.legal.privacy_policy")}
-					</LocalizedLink>
+					<div className="flex items-center gap-6">
+						<LocalizedLink
+							lng={lng}
+							href="/terms"
+							className="transition-colors duration-base hover:text-foreground"
+						>
+							{t("introduce.footer.legal.terms_of_service")}
+						</LocalizedLink>
+						<LocalizedLink
+							lng={lng}
+							href="/privacy"
+							className="transition-colors duration-base hover:text-foreground"
+						>
+							{t("introduce.footer.legal.privacy_policy")}
+						</LocalizedLink>
+					</div>
 				</div>
 			</div>
 		</footer>

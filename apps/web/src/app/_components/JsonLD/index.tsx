@@ -2,6 +2,7 @@ import { type Language, SUPPORTED_LANGUAGES } from "@src/modules/i18n";
 import { CONFIG } from "@web-memo/env";
 import { EXTERNAL_LINK } from "@web-memo/shared/constants";
 import JsonLdScript from "../JsonLdScript";
+import { SOFTWARE_OFFERS } from "./softwareOffers";
 
 const baseUrl = CONFIG.webUrl;
 
@@ -47,11 +48,7 @@ const getSoftwareApplicationSchema = (lng: Language) => ({
 	applicationCategory: "BrowserApplication",
 	operatingSystem: "Chrome, Edge, Brave, Arc",
 	inLanguage: SUPPORTED_LANGUAGES,
-	offers: {
-		"@type": "Offer",
-		price: "0",
-		priceCurrency: "USD",
-	},
+	offers: SOFTWARE_OFFERS,
 	author: {
 		"@type": "Organization",
 		name: "Web Memo",

@@ -20,6 +20,7 @@ import {
 } from "@/lib/analytics/AnalyticsTrackers";
 import { AuthProvider, useAuth } from "@/lib/auth/AuthProvider";
 import { ThemeProvider, useTheme } from "@/lib/context/ThemeContext";
+import { MEMO_LIMIT_NOTICE } from "@/lib/memoLimitNotice";
 import {
 	recordEntryTrace,
 	reportEntryError,
@@ -56,7 +57,10 @@ function SyncOnAuth() {
 					queryClient.invalidateQueries({ queryKey: ["memos"] });
 					queryClient.invalidateQueries({ queryKey: ["localMemos"] });
 					queryClient.invalidateQueries({ queryKey: ["localMemo"] });
-					if (result.failed > 0) {
+					if (result.limited > 0) {
+						setSyncToast(MEMO_LIMIT_NOTICE);
+						setTimeout(() => setSyncToast(null), 3000);
+					} else if (result.failed > 0) {
 						setSyncToast(
 							`${result.failed}개의 메모가 선택을 기다리고 있습니다`,
 						);

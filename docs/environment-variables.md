@@ -114,10 +114,14 @@
 | `VERCEL_TOKEN` | vercel pull, build, deploy, alias가 인증에 실패해 웹 배포가 멈추고, e2e가 웹 서버 환경 변수를 받지 못한다 | `.github/workflows/cd-web.yml`, `.github/workflows/e2e.yml`, `.github/workflows/audit-env-registry.yml`, `.github/workflows/chore-e2e-coverage.yml` |
 | `WEBHOOK_SECRET` | API 배포가 env 작성 단계에서 멈춘다. VM에 값이 없으면 API가 시작 검증에서 죽는다 | `apps/api/src/config/env.validation.ts`, `apps/api/src/webhook/webhook-secret.guard.ts`, `.github/workflows/cd-api-oracle.yml` |
 
-### Vercel 프로젝트 환경변수 (20개)
+### Vercel 프로젝트 환경변수 (31개)
 
 | 이름 | 환경 | 없으면 생기는 일 | 읽는 곳 |
 | --- | --- | --- | --- |
+| `BILLING_ENABLED` (선택) | 전체 | 정확히 true일 때만 구독 시작·결제 확정이 동작한다. 없으면 503 BILLING_DISABLED로 신규 결제를 막는다(기존 권한·갱신은 유지) | `apps/web/src/app/api/billing/session/route.ts`, `apps/web/src/app/api/billing/confirm/route.ts` |
+| `BILLING_JOBS_SECRET` | 전체 | Supabase Cron의 갱신 청구·재조정 호출이 401로 끝나 반복 청구가 멈춘다 | `apps/web/src/modules/billing/auth.ts` |
+| `BILLING_KEY_ENCRYPTION_KEY` | 전체 | 빌링키를 암호화·복호화하지 못해 첫 결제와 갱신 청구가 실패한다 | `apps/web/src/modules/billing/crypto.ts` |
+| `BILLING_SESSION_SECRET` | 전체 | 결제 세션 토큰을 서명·검증하지 못해 구독 시작과 결제 확정이 실패한다 | `apps/web/src/modules/billing/crypto.ts` |
 | `BUILD_ENV` | production, preview | 대시보드에서 수동 재배포할 때 development로 구워져 운영에 localhost:3000이 실린다. tsup.config.ts의 가드가 빌드를 실패시켜 막는다 | `packages/env/src/config.ts`, `packages/env/tsup.config.ts`, `apps/web/next.config.mjs`, `packages/zipper/index.ts` |
 | `ENABLE_EXPERIMENTAL_COREPACK` | 전체 | corepack이 꺼져 packageManager의 pnpm 버전이 무시된다 | 코드 밖 |
 | `GA4_SERVICE_ACCOUNT_JSON` | 전체 | GitHub는 GA 리포트와 SEO Sheets 적재가, Vercel은 관리자 대시보드 활성 사용자 그래프가 동작하지 않는다(연결 없음으로 표시) | `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/workflows/report-seo.yml`, `apps/web/src/modules/ga/config.ts`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/collect-context.mjs` |
@@ -128,6 +132,10 @@
 | `NEXT_PUBLIC_FARO_URL` (선택) | 전체 | 메모 화면의 브라우저 지연 측정값이 Grafana Faro에 전송되지 않는다 | `apps/web/src/modules/observability/client.ts` |
 | `NOTION_TOKEN` | 전체 | GitHub는 주간 리팩토링 점검 카드와 백로그 제안(자리 계산·카드 갱신)이, Vercel은 Slack 제안 버튼([만들자]·[보류]·[다신 제안 X])의 노션 카드 갱신이 동작하지 않는다 | `.github/workflows/audit-refactor.yml`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/collect-context.mjs`, `apps/web/src/modules/slack/config.ts` |
 | `OPENAI_API_KEY` | 전체 | AI 기능 전체가 실패한다 | `apps/web/src/app/api/openai/config.ts` |
+| `OPENAI_INPUT_USD_PER_MTOK` | 전체 | 입력 토큰 단가가 없어 AI 원가를 예약하지 못하고 AI 기능 전체가 503으로 멈춘다 | `apps/web/src/modules/billing/aiUsage.ts` |
+| `OPENAI_OUTPUT_USD_PER_MTOK` | 전체 | 출력 토큰 단가가 없어 AI 원가를 예약하지 못하고 AI 기능 전체가 503으로 멈춘다 | `apps/web/src/modules/billing/aiUsage.ts` |
+| `OPENAI_PRICE_VERSION` | 전체 | AI 원가 단가 버전이 없어 요약·채팅·카테고리·페이지 질의응답이 호출 전에 503 AI_UNAVAILABLE로 멈춘다 | `apps/web/src/modules/billing/aiUsage.ts` |
+| `OPENAI_USD_TO_KRW_RATE` | 전체 | 환율이 없어 원가(원)를 계산하지 못하고 AI 기능 전체가 503으로 멈춘다 | `apps/web/src/modules/billing/aiUsage.ts` |
 | `SENTRY_AI_TRIAGE_ENABLED` (선택) | 전체 | 값이 \"true\"가 아니면 Sentry AI 분석 워크플로(chore-sentry-triage.yml)를 디스패치하지 않는다. 알림 릴레이는 그대로다 | `apps/web/src/modules/sentry/config.ts` |
 | `SENTRY_API_TOKEN` (선택) | 전체 | Sentry 알림에 대표 이벤트 상세(환경·릴리스·브라우저·스택·breadcrumb)가 빠지고, AI 분석이 웹훅 입력만으로 진행된다 | `apps/web/src/modules/sentry/config.ts`, `.github/workflows/chore-sentry-triage.yml`, `.github/scripts/sentry/fetch-sentry-context.mjs` |
 | `SENTRY_AUTH_TOKEN` | 전체 | Sentry 소스맵 업로드가 조용히 실패한다. 빌드는 통과하므로 스택 트레이스가 난독화된 채 보여야 알게 된다 | `.github/workflows/cd-extension.yml`, `.github/workflows/cd-app.yml`, `apps/web/next.config.mjs`, `packages/vite-config/lib/withPageConfig.mjs` |
@@ -135,6 +143,9 @@
 | `SLACK_BOT_TOKEN` | 전체 | GitHub는 머지 스레드 생성과 댓글이, Vercel은 Slack 배포 모달이 동작하지 않는다. GA 리포트는 웹훅 폴백으로 #ga-리포트 에 본문만 올라가고 AI 인사이트 댓글과 주간 채널 분리가 빠진다 | `.github/workflows/ci.yml`, `apps/web/src/modules/slack/config.ts`, `.github/workflows/report-seo.yml`, `.github/workflows/chore-sentry-triage.yml`, `.github/scripts/sentry/report-sentry-triage.mjs`, `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/scripts/ga/report-delivery.mjs`, `.github/scripts/ga/send-ga-insight.mjs`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/post-proposals.mjs` |
 | `SLACK_SENTRY_ALERT_CHANNEL` | 전체 | Sentry 알림을 보낼 채널을 몰라 릴레이가 실패한다 | `apps/web/src/modules/sentry/config.ts` |
 | `SLACK_SIGNING_SECRET` | 전체 | Slack 요청 서명을 검증하지 못해 배포 버튼과 슬래시 커맨드가 실패한다 | `apps/web/src/modules/slack/config.ts` |
+| `SUPABASE_SERVICE_ROLE_KEY` | 전체 | 웹의 결제 원장(billing 스키마) 읽기·쓰기가 실패해 구독 조회·결제 확정·갱신 청구·AI 사용량 예약이 503으로 멈춘다 | `packages/supabase-edge-functions/supabase/functions/blog-catalog-ingest/index.ts`, `packages/supabase-edge-functions/supabase/functions/daily-article-reminder/index.ts`, `packages/supabase-edge-functions/supabase/functions/kakao-auth/index.ts`, `packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts`, `packages/supabase-edge-functions/supabase/functions/weekly-report-click/index.ts`, `packages/supabase-edge-functions/supabase/functions/weekly-report-unsubscribe/index.ts`, `apps/web/src/modules/billing/admin.ts` |
+| `TOSS_PAYMENTS_CLIENT_KEY` | 전체 | 결제 세션 응답에 클라이언트 키가 없어 토스 카드 등록 창을 열지 못한다 | `apps/web/src/app/api/billing/session/route.ts`, `apps/web/src/modules/billing/toss.ts` |
+| `TOSS_PAYMENTS_SECRET_KEY` | 전체 | 빌링키 발급·청구·결제 조회가 모두 실패해 구독 시작·갱신·재조정이 멈춘다 | `apps/web/src/modules/billing/toss.ts` |
 | `TYPESAFE_API_KEY` | 전체 | Jev 카테고리 판정을 건너뛰고 기존 OpenAI 추천으로 대체하고, 과거 메모 판정(POST /api/past-memo)의 jev 판정이 조용히 꺼진다 | `apps/web/src/app/api/openai/category/route.ts`, `apps/web/src/modules/pastMemo/findPastMemo.ts` |
 | `UPSTASH_REDIS_REST_TOKEN` | 전체 | OpenAI API와 과거 메모 판정의 레이트 리밋이 조용히 꺼진다 | `apps/web/src/modules/ratelimit/rateLimit.ts` |
 | `UPSTASH_REDIS_REST_URL` | 전체 | OpenAI API와 과거 메모 판정의 레이트 리밋이 조용히 꺼진다 | `apps/web/src/modules/ratelimit/rateLimit.ts` |
@@ -183,7 +194,6 @@
 | `PROBE_BASE_URL` | 운영 프로브의 대상 주소를 바꿀 때 셸에서 넣는 선택 값. 없으면 운영 도메인을 본다. 등록하지 않는다 | `e2e/playwright.probe.config.ts` |
 | `PW_CHROMIUM_ATTACH_TO_OTHER` | Playwright가 넣는 내부 플래그 | `e2e/tests/fixtures/extension.ts` |
 | `SUPABASE_ANON_KEY` | Supabase가 Edge Function에 주입한다. 테스트 발송에서 사용자 토큰을 auth.getUser로 검증할 때만 쓴다 | `packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase가 Edge Function에 주입한다. Vercel에는 등록하지 않는다 | `packages/supabase-edge-functions/supabase/functions/blog-catalog-ingest/index.ts`, `packages/supabase-edge-functions/supabase/functions/daily-article-reminder/index.ts`, `packages/supabase-edge-functions/supabase/functions/kakao-auth/index.ts`, `packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts`, `packages/supabase-edge-functions/supabase/functions/weekly-report-click/index.ts`, `packages/supabase-edge-functions/supabase/functions/weekly-report-unsubscribe/index.ts` |
 | `SUPABASE_URL` | Supabase가 Edge Function에 주입한다 | `packages/supabase-edge-functions/supabase/functions/blog-catalog-ingest/index.ts`, `packages/supabase-edge-functions/supabase/functions/daily-article-reminder/index.ts`, `packages/supabase-edge-functions/supabase/functions/kakao-auth/index.ts`, `packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts`, `packages/supabase-edge-functions/supabase/functions/weekly-report-click/index.ts`, `packages/supabase-edge-functions/supabase/functions/weekly-report-unsubscribe/index.ts` |
 | `VERCEL` | Vercel 빌드와 런타임이 넣는다 | `packages/env/tsup.config.ts` |
 | `VERCEL_ENV` | Vercel이 배포 환경(production, preview, development)을 넣는다 | `apps/web/src/app/api/version/route.ts` |

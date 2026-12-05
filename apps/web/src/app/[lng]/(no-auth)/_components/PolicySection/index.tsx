@@ -1,12 +1,13 @@
 import type { LanguageType } from "@src/modules/i18n";
 import getTranslation from "@src/modules/i18n/util.server";
 import type { ReactNode } from "react";
-import type { TPrivacySectionKey } from "../_constants";
-import { toStringArray } from "../_utils";
+import { toStringArray } from "../../_utils";
+import type { TPolicyNamespace } from "../policyNamespace";
 
-/** 방침 본문의 한 섹션. 번호가 붙은 제목과 문단·불릿을 렌더하고, 표 등 추가 내용은 children으로 받는다 */
+/** 약관·방침 본문의 한 섹션. 번호가 붙은 제목과 문단·불릿을 렌더하고, 표 등 추가 내용은 children으로 받는다 */
 export default async function PolicySection({
 	lng,
+	namespace,
 	sectionKey,
 	index,
 	children,
@@ -14,16 +15,16 @@ export default async function PolicySection({
 	const { t } = await getTranslation(lng);
 
 	const paragraphs = toStringArray(
-		t(`privacy.sections.${sectionKey}.body`, { returnObjects: true }),
+		t(`${namespace}.sections.${sectionKey}.body`, { returnObjects: true }),
 	);
 	const items = toStringArray(
-		t(`privacy.sections.${sectionKey}.items`, { returnObjects: true }),
+		t(`${namespace}.sections.${sectionKey}.items`, { returnObjects: true }),
 	);
 
 	return (
 		<section id={sectionKey} className="scroll-mt-24">
 			<h2 className="mb-4 font-semibold text-2xl text-foreground">
-				{index}. {t(`privacy.sections.${sectionKey}.title`)}
+				{index}. {t(`${namespace}.sections.${sectionKey}.title`)}
 			</h2>
 
 			<div className="space-y-4">
@@ -56,8 +57,10 @@ export default async function PolicySection({
 }
 
 interface PolicySectionProps extends LanguageType {
+	/** 문구를 읽을 번역 키 접두사 */
+	namespace: TPolicyNamespace;
 	/** 렌더할 섹션의 번역 키 */
-	sectionKey: TPrivacySectionKey;
+	sectionKey: string;
 	/** 제목 앞에 붙는 섹션 번호 */
 	index: number;
 	/** 표 등 섹션 하단에 덧붙일 내용 */

@@ -27,6 +27,7 @@ import { EllipsisVerticalIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 import { useRef, useState } from "react";
+import { useMemoSaveErrorToast } from "../../_hooks";
 
 interface MemoOptionProps extends LanguageType {
 	memos: GetMemoResponse[];
@@ -58,7 +59,8 @@ export default function MemoOption({
 	const isDeleteClosePendingRef = useRef(false);
 	const { categories } = useCategoryQuery();
 	const queryClient = useQueryClient();
-	const { mutate: mutateUpsertMemo } = useMemosUpsertMutation();
+	const notifyMemoSaveError = useMemoSaveErrorToast(lng);
+	const { mutateAsync: upsertMemos } = useMemosUpsertMutation();
 	const { mutateAsync: mutateDeleteMemo } = useDeleteMemosMutation();
 
 	const handleDeleteMemo = async (event?: MouseEvent<HTMLDivElement>) => {
@@ -73,7 +75,8 @@ export default function MemoOption({
 
 		const handleToastActionClick = async () => {
 			analytics.trackEvent({ name: "memo_undo", params: { action: "delete" } });
-			mutateUpsertMemo(memos);
+			// 되살리기도 보유 수에 들어가므로 한도에 걸려 거절될 수 있다
+			upsertMemos(memos).catch(notifyMemoSaveError);
 
 			queryClient.invalidateQueries({ queryKey: QUERY_KEY.memos() });
 		};
@@ -104,18 +107,23 @@ export default function MemoOption({
 		const currentCategory = categories?.find(
 			(category) => category.id === Number(categoryId),
 		);
-		mutateUpsertMemo(
-			memos.map((memo) => ({
-				...memo,
-				category_id: Number(categoryId),
-				category: currentCategory ?? null,
-			})),
-		);
+		setIsOpen(false);
 
-		const category = categories?.find(
-			(category) => category.id === Number(categoryId),
-		);
-		if (!category) return;
+		// 저장이 끝난 뒤에만 성공을 알린다. 거절·실패를 성공 토스트로 덮지 않는다
+		try {
+			await upsertMemos(
+				memos.map((memo) => ({
+					...memo,
+					category_id: Number(categoryId),
+					category: currentCategory ?? null,
+				})),
+			);
+		} catch (error) {
+			notifyMemoSaveError(error);
+			return;
+		}
+
+		if (!currentCategory) return;
 
 		toast({
 			title: t("toastTitle.categoryEdited"),
@@ -123,7 +131,7 @@ export default function MemoOption({
 				<ToastAction
 					altText={t("toastActionMessage.goTo")}
 					onClick={() => {
-						searchParams.set("category", category.name);
+						searchParams.set("category", currentCategory.name);
 
 						router.push(searchParams.getUrl());
 					}}
@@ -134,8 +142,6 @@ export default function MemoOption({
 		});
 
 		queryClient.invalidateQueries({ queryKey: QUERY_KEY.memos() });
-
-		setIsOpen(false);
 	};
 
 	const handleDropdownMenuTriggerClick = (

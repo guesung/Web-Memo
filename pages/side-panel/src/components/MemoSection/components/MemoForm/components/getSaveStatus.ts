@@ -11,6 +11,8 @@ interface IFGetSaveStatusParams {
 	/** 마지막 flush 시도가 네트워크 오류로 중단됐는지 */
 	hasSyncNetworkError: boolean;
 	isSyncFailed: boolean;
+	/** 저장 한도로 거절돼 새 메모가 이 기기에만 보관 중인지 */
+	isMemoLimitDraft?: boolean;
 }
 
 /**
@@ -28,10 +30,13 @@ export const getSaveStatus = ({
 	pendingOfflineStatus,
 	hasSyncNetworkError,
 	isSyncFailed,
+	isMemoLimitDraft = false,
 }: IFGetSaveStatusParams): TSaveStatus => {
 	if (pendingOfflineStatus === "error") return "failed";
 	if (pendingOfflineStatus === "loading") return "slow";
 	if (saveStatus === "failed" || saveStatus === "retrying") return saveStatus;
+	// 오프라인 대기와 달리 연결이 돌아와도 한도가 풀리기 전에는 서버에 올라가지 않는다.
+	if (isMemoLimitDraft) return "memoLimited";
 	if (hasPendingOfflineItem) {
 		if (isOffline || hasSyncNetworkError) {
 			return "offline";

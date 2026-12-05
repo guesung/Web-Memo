@@ -10,3 +10,6 @@ export {
 	saveCampaignUtm,
 } from "./campaignUtm";
 export { createPublicPageMetadata } from "./createPublicPageMetadata";
+
+/** i18next 번역 값을 문자열 배열로 안전하게 변환합니다. */
+export { toStringArray } from "./toStringArray";

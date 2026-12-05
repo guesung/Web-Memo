@@ -21,7 +21,10 @@ vi.mock("@web-memo/shared/utils", () => ({
 }));
 vi.mock("@web-memo/shared/utils/extension", () => ({
 	getSupabaseClient: mocks.getClient,
-	I18n: { get: () => "저장에 실패했습니다" },
+	I18n: {
+		get: (key: string) =>
+			key === "memo_limit_context_menu" ? "한도 안내" : "저장에 실패했습니다",
+	},
 }));
 
 const PAYLOAD = {
@@ -139,6 +142,25 @@ describe("background 메모 생성", () => {
 		expect(mocks.report).toHaveBeenCalledWith(
 			expect.objectContaining({ stage: "insert" }),
 		);
+	});
+	it("무료 메모 한도에 걸리면 오류로 보고하지 않고 한도 안내 문구를 돌려준다", async () => {
+		mocks.insertMemo.mockResolvedValue({
+			data: null,
+			error: { code: "PT402", message: "MEMO_LIMIT" },
+		});
+		expect(await handleCreateMemo(PAYLOAD)).toEqual({
+			success: false,
+			error: "한도 안내",
+		});
+		expect(mocks.report).not.toHaveBeenCalled();
+	});
+	it("한도에 닿은 계정도 같은 URL의 기존 메모에는 이어 붙인다", async () => {
+		mocks.getMemoByUrl.mockResolvedValue({
+			data: [{ id: 7, memo: "기존 메모" }],
+			error: null,
+		});
+		expect(await handleCreateMemo(PAYLOAD)).toEqual({ success: true });
+		expect(mocks.insertMemo).not.toHaveBeenCalled();
 	});
 	it("예기치 못한 예외는 handler 단계로 보고하고 예외 메시지를 돌려준다", async () => {
 		mocks.getClient.mockRejectedValue(new Error("네트워크 오류"));

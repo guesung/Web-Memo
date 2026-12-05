@@ -106,4 +106,32 @@ describe("getSaveStatus", () => {
 			}),
 		).toBe("syncing");
 	});
+
+	it("한도로 새 메모를 이 기기에만 보관 중이면 memoLimited를 보여준다", () => {
+		expect(
+			getSaveStatus({
+				...BASE_PARAMS,
+				hasPendingOfflineItem: true,
+				isMemoLimitDraft: true,
+			}),
+		).toBe("memoLimited");
+	});
+
+	it("한도 보관 중이라도 저장 실패·큐 조회 오류는 가리지 않는다", () => {
+		expect(
+			getSaveStatus({
+				...BASE_PARAMS,
+				saveStatus: "failed",
+				hasPendingOfflineItem: true,
+				isMemoLimitDraft: true,
+			}),
+		).toBe("failed");
+		expect(
+			getSaveStatus({
+				...BASE_PARAMS,
+				pendingOfflineStatus: "error",
+				isMemoLimitDraft: true,
+			}),
+		).toBe("failed");
+	});
 });

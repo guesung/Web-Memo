@@ -5,6 +5,7 @@ const PUBLIC_PATHS = [
 	"introduce",
 	"compare/chrome-memo-extensions",
 	"privacy",
+	"terms",
 	"features/memo",
 	"features/save-articles",
 	"use-cases/developer",
@@ -75,7 +76,7 @@ test.describe("공개 검색 계약", () => {
 			await response.text(),
 		);
 		expect(sitemap.parseErrors).toBe(0);
-		expect(sitemap.lastModifiedCount).toBe(24);
+		expect(sitemap.lastModifiedCount).toBe(26);
 		expect(
 			sitemap.lastModifiedValues.every((value) =>
 				/^2026-\d{2}-\d{2}(?:T00:00:00.000Z)?$/.test(value ?? ""),
@@ -91,7 +92,7 @@ test.describe("공개 검색 계약", () => {
 		expect(sitemap.entries.map((entry) => entry.url).sort()).toEqual(
 			expectedUrls.sort(),
 		);
-		expect(new Set(sitemap.entries.map((entry) => entry.url)).size).toBe(24);
+		expect(new Set(sitemap.entries.map((entry) => entry.url)).size).toBe(26);
 
 		for (const entry of sitemap.entries) {
 			const path = new URL(entry.url ?? "").pathname.slice(4);

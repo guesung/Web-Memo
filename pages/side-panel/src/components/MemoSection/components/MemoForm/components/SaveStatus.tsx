@@ -49,7 +49,8 @@ export default function SaveStatus({
 			(previousSaveStatus === "failed" ||
 				previousSaveStatus === "retrying" ||
 				previousSaveStatus === "offline" ||
-				previousSaveStatus === "syncFailed");
+				previousSaveStatus === "syncFailed" ||
+				previousSaveStatus === "memoLimited");
 
 		if (!isRecoveredFromFailure) {
 			return;
@@ -75,6 +76,28 @@ export default function SaveStatus({
 	const handleRetryButtonBlur = () => {
 		wasRetryButtonFocusedRef.current = false;
 	};
+
+	// 한도 때문에 이 기기에만 보관한 상태. 실패가 아니므로 눈에 띄지 않게 muted로 그린다.
+	if (saveStatus === "memoLimited") {
+		const text = I18n.get("save_status_memo_limited");
+
+		return (
+			<div
+				data-save-status={saveStatus}
+				className="flex min-w-0 items-center gap-1"
+				title={text}
+			>
+				<CloudOffIcon
+					aria-hidden="true"
+					className="h-3 w-3 shrink-0 text-muted-foreground"
+				/>
+				<span className="min-w-0 truncate text-xs text-muted-foreground">
+					{text}
+				</span>
+				{recoveredAnnouncementRegion}
+			</div>
+		);
+	}
 
 	if (saveStatus === "empty") {
 		return (

@@ -1,6 +1,7 @@
 import { analytics } from "@web-memo/shared/modules/analytics";
 import type { MemoRow, MemoTable } from "@web-memo/shared/types";
 import { isNetworkError } from "@web-memo/shared/utils";
+import { isMemoLimitError } from "@web-memo/shared/utils/memo-limit";
 import {
 	assertValidOfflineMemo,
 	changeOfflineMemoQueue,
@@ -60,6 +61,8 @@ export interface IFOfflineMemoFlushResult {
 	noOpCount: number;
 	/** Conflict lineage whose latest revision was actually removed by ACK. */
 	acknowledgedConflictCount: number;
+	/** The server rejected an insert for the free memo limit. The item stays queued. */
+	hasMemoLimit: boolean;
 }
 
 type ServerMemoIdentity = Pick<MemoRow, "id" | "updated_at">;
@@ -158,6 +161,10 @@ type FlushOutcome =
 	| { type: "conflict"; serverMemo: ServerMemoIdentity }
 	| { type: "noOp"; serverMemo: ServerMemoIdentity }
 	| { type: "networkError" }
+	/** The server rejected the insert for the memo limit; not a failure to retry blindly. */
+	| { type: "memoLimit" }
+	/** An insert was held back because the account is known to be at its memo limit. */
+	| { type: "skipped" }
 	| { type: "otherError" }
 	| { type: "cancelled" };
 
@@ -231,10 +238,12 @@ const flushItem = async (
 	service: TOfflineMemoQueueService,
 	shouldContinue: () => boolean,
 	onAttempt: () => void,
+	canInsert: boolean,
 ): Promise<FlushOutcome> => {
 	try {
 		const request = buildMemoRequest(item.data);
 		if (item.memoId === undefined) {
+			if (!canInsert) return { type: "skipped" };
 			if (!shouldContinue()) return { type: "cancelled" };
 			onAttempt();
 			const result = await writeAndTrackOfflineMemo({
@@ -273,6 +282,8 @@ const flushItem = async (
 				throw new Error("Missing current memo identity");
 			return { type: "noOp", serverMemo: existing };
 		}
+		// A conflict copy is a new row, so it counts against the memo limit like any insert.
+		if (!canInsert) return { type: "skipped" };
 		if (!shouldContinue()) return { type: "cancelled" };
 		const result = await writeAndTrackOfflineMemo({
 			item,
@@ -285,6 +296,7 @@ const flushItem = async (
 		void analytics.trackMemoCreate(request);
 		return { type: "conflict", serverMemo };
 	} catch (error) {
+		if (isMemoLimitError(error)) return { type: "memoLimit" };
 		return { type: isNetworkError(error) ? "networkError" : "otherError" };
 	}
 };
@@ -341,10 +353,17 @@ export const flushOfflineMemoQueue = async ({
 	userId,
 	memoService,
 	shouldContinue = () => true,
+	canInsert = true,
 }: {
 	userId: string;
 	memoService: TOfflineMemoQueueService;
 	shouldContinue?: () => boolean;
+	/**
+	 * False while the account is known to be at its memo limit. Queued inserts stay put without a
+	 * server call; edits to existing memos still go out. A rejected insert is never retried in the
+	 * same flush, and the caller decides when to flush again.
+	 */
+	canInsert?: boolean;
 }): Promise<IFOfflineMemoFlushResult> => {
 	const result: IFOfflineMemoFlushResult = {
 		conflicts: [],
@@ -358,6 +377,7 @@ export const flushOfflineMemoQueue = async ({
 		ackLatencyCount: 0,
 		noOpCount: 0,
 		acknowledgedConflictCount: 0,
+		hasMemoLimit: false,
 	};
 	try {
 		return await withFlushLock(userId, async () => {
@@ -386,8 +406,15 @@ export const flushOfflineMemoQueue = async ({
 						wasAttempted = true;
 						result.attemptedCount += 1;
 					},
+					canInsert,
 				);
 				if (outcome.type === "cancelled") break;
+				if (outcome.type === "skipped") continue;
+				if (outcome.type === "memoLimit") {
+					// The item stays queued as the user's local draft; only a later release flushes it again.
+					result.hasMemoLimit = true;
+					continue;
+				}
 				if (outcome.type === "networkError") {
 					result.hasNetworkError = true;
 					result.networkErrorCount += 1;

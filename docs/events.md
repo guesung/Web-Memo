@@ -6,7 +6,7 @@
 
 - **코드 계약:** [type.ts](../packages/shared/src/modules/analytics/type.ts)의 `TAnalyticsEvent`와 `EVENT_CATEGORY`.
 - **발생 동작:** 아래 호출부 코드가 원천입니다. 타입에 이름이 있어도 실행 경로가 없을 수 있습니다.
-- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301)을 더해 현재 94개입니다.
+- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301), 결제 퍼널 3종(DB-842)을 더해 현재 97개입니다.
   기존 81종 문서화는 제품 동작을 바꾸지 않았으며, 신규 3종은 PR #788의 구현을 기준으로 기술했습니다.
   아래 한계는 AS-IS 기록이며, 오류 판정·개인정보 공백을 바람직한 동작으로 승인하는 것은 아닙니다.
 - **운영 확인과 구분:** 코드·테스트를 읽은 사실은 테스트 실행·배포·운영 수신의 증거가 아닙니다.
@@ -68,6 +68,7 @@
 - [메모·검색·재열람·오프라인](#메모검색재열람오프라인)
 - [하이라이트·AI·카테고리·설정](#하이라이트ai카테고리설정)
 - [진입·인증·가이드·공지·블로그](#진입인증가이드공지블로그)
+- [결제·구독](#결제구독)
 
 ## 메모·검색·재열람·오프라인
 
@@ -956,6 +957,39 @@
 - **단위·중복:** 필터 변경 콜백당 1회. 사용자·필터별 중복 제거 없음.
 - **근거·테스트:** [useBlogReading.ts](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/blogs/_hooks/useBlogReading.ts); 이벤트 전용 단위 검증 미확인.
 - **한계·이력:** 추가된 작업: —. 도입 버전·일자 미확인.
+
+## 결제·구독
+
+결제 성공·해지·갱신 실패·환불·AI 사용량·원가는 서버 원장(`billing.charges`·`billing.subscriptions`·`billing.ai_usage`)이
+원천이며 GA 이벤트로 중복하지 않는다. 아래 세 이벤트는 "한도·체험 소진 → 구독 전환" 퍼널의 앞부분만 덮고,
+전환 결과는 `user_id`로 원장과 조인해 본다. 확장(`client_id`)과 웹은 GA 퍼널로 이어지지 않으므로 시간 창 조인을 쓴다.
+
+### `paywall_shown`
+
+- **질문:** 무료 메모 한도와 AI 체험 소진을 실제로 몇 명이 만나는가. 어느 게이트가 전환 모수가 되는가.
+- **발생·제외:** 사이드 패널에서 메모 한도 안내(`MemoLimitNotice`)나 AI 잠금 카드(`AiLockedState`)가 렌더될 때, 게이트가 바뀔 때만 1회. 유료 한도 소진(`exhausted`) 잠금은 구독 버튼이 없어 보내지 않는다.
+- **속성:** `gate: "memo_limit" | "ai_trial_exhausted" | "ai_payment_required"`. 금액·메모 개수·한도 수치는 넣지 않는다. 분류는 `core_action`이다.
+- **단위·중복:** 컴포넌트 마운트(게이트 변경)당 1회. 사이드 패널을 열 때마다 다시 마운트되므로 건수가 아니라 사용자 고유 수로 본다.
+- **근거·테스트:** [MemoLimitNotice](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/MemoLimitNotice.tsx), [AiLockedState](../pages/side-panel/src/components/AiLockedState.tsx).
+- **한계·이력:** DB-842. 렌더이며 사용자가 읽었다는 뜻이 아니다. GA 커스텀 차원 `gate` 등록 전에는 이벤트 수만 볼 수 있다. 도입 버전·일자 미확인.
+
+### `subscribe_cta_clicked`
+
+- **질문:** 게이트를 본 사용자가 구독에 관심을 보이는가. 게이트별 클릭률은 어떻게 다른가.
+- **발생·제외:** `MemoLimitNotice`·`AiLockedState`의 "구독 알아보기" 클릭 시점, 웹 설정 새 탭을 열기 직전.
+- **속성:** `gate`(위와 같음). 분류는 `core_action`이다.
+- **단위·중복:** 클릭마다 1회. dedupe 없음.
+- **근거·테스트:** 위 두 컴포넌트.
+- **한계·이력:** DB-842. 새 탭이 실제로 열렸는지·설정 페이지 도착은 확인하지 않는다. 웹 진입 출처를 URL로 넘기지 않으므로 웹 쪽 이벤트와는 `user_id` 시간 창 조인으로만 잇는다.
+
+### `checkout_started`
+
+- **질문:** 구독 확인 Dialog에서 카드 등록창까지 가는 비율은 얼마인가. 원장의 결제 성공과 비교하면 토스창·승인 단계 이탈이 드러나는가.
+- **발생·제외:** 웹 설정에서 `/api/billing/session`이 성공해 세션을 받은 뒤, 토스 `requestBillingAuth` 호출 직전. 세션 생성 실패(409 등)는 제외한다.
+- **속성:** `entry: "setting"` 고정. sessionId·customerKey·금액은 넣지 않는다. 분류는 `core_action`이다.
+- **단위·중복:** 결제 시도마다 1회. 같은 사용자가 창을 닫고 다시 시도하면 다시 찍힌다.
+- **근거·테스트:** [useSubscribeCheckout](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/setting/_hooks/useSubscribeCheckout.ts).
+- **한계·이력:** DB-842. 카드 등록 완료·결제 승인은 이 이벤트가 아니라 `billing.charges`가 원천이다. 도입 버전·일자 미확인.
 
 ## 코드 반영과 운영 보급을 확인해야 할 항목
 

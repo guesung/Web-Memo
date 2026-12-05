@@ -1,12 +1,14 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@web-memo/ui";
-import type { PropsWithChildren } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 
 interface IFSettingSectionProps extends PropsWithChildren {
 	title: string;
 	/** 카드 하나가 무엇을 묶고 있는지 한 줄로 설명한다. 자명하면 넘기지 않는다 */
 	description?: string;
+	/** 제목 옆에 상태를 알리는 표식(Badge 등) */
+	badge?: ReactNode;
 }
 
 /**
@@ -18,12 +20,16 @@ interface IFSettingSectionProps extends PropsWithChildren {
 export default function SettingSection({
 	title,
 	description,
+	badge,
 	children,
 }: IFSettingSectionProps) {
 	return (
 		<Card>
 			<CardHeader className="p-4 pb-2">
-				<CardTitle className="text-base">{title}</CardTitle>
+				<div className="flex items-center gap-2">
+					<CardTitle className="text-base">{title}</CardTitle>
+					{badge}
+				</div>
 				{description && (
 					<p className="text-xs text-muted-foreground">{description}</p>
 				)}

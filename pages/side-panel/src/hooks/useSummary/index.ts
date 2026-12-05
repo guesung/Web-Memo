@@ -1,10 +1,10 @@
-import { skipToken, useQuery } from "@tanstack/react-query";
-import { CONFIG } from "@web-memo/env";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEY } from "@web-memo/shared/constants";
 import {
 	supabaseClientQueryOptions,
 	userQueryOptions,
 } from "@web-memo/shared/hooks";
+import { billingQueryKey } from "@web-memo/shared/hooks/billing";
 import {
 	analytics,
 	type TSummaryRunSource,
@@ -14,6 +14,9 @@ import { I18n } from "@web-memo/shared/utils/extension";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePageContentContext } from "../../components/PageContentProvider";
 import { reportPageFeatureError } from "../../utils";
+import { getAiLock } from "../../utils/aiLock";
+import { AiRequestError, requestAi } from "../../utils/aiRequest";
+import { applyAiFailure } from "../../utils/applyAiFailure";
 import { getSummaryPrompt, processStreamingResponse } from "./util";
 
 const reportSummaryFailure = (error: unknown, stage: string) => {
@@ -30,10 +33,18 @@ interface UseSummaryReturn {
 	hasRequestedSummary: boolean;
 	isAuthenticated: boolean;
 	isAuthPending: boolean;
+	/** 요약 요청이 로그인 필요(401)로 거절됐는지. 로그인 안내로 되돌린다 */
+	isSigninRequired: boolean;
 	summary: string;
 	errorMessage: string;
 	generateSummary: (source: TSummaryRunSource) => Promise<void>;
 }
+
+/** 서버가 알려 준 실패 사유를 요약 오류 문구로 바꾼다. 잠금·로그인은 문구 대신 전용 화면이 맡는다. */
+const getFailureMessage = (failure: ReturnType<typeof applyAiFailure>) => {
+	if (!failure) return I18n.get("error_get_summary");
+	return failure.kind === "retryLater" ? I18n.get(failure.messageKey) : "";
+};
 
 export default function useSummary(): UseSummaryReturn {
 	const [state, setState] = useState({
@@ -42,7 +53,9 @@ export default function useSummary(): UseSummaryReturn {
 		errorMessage: "",
 		isGenerating: false,
 		hasRequestedSummary: false,
+		isSigninRequired: false,
 	});
+	const queryClient = useQueryClient();
 	const activeRequestRef = useRef<{
 		pageKey: string;
 		controller: AbortController;
@@ -75,6 +88,7 @@ export default function useSummary(): UseSummaryReturn {
 			errorMessage: "",
 			isGenerating: false,
 			hasRequestedSummary: false,
+			isSigninRequired: false,
 		});
 		return () => {
 			if (activeRequestRef.current?.pageKey === scope) {
@@ -90,7 +104,9 @@ export default function useSummary(): UseSummaryReturn {
 				!userResponse?.data.user ||
 				!pageKey ||
 				isPageContentLoading ||
-				activeRequestRef.current
+				activeRequestRef.current ||
+				// 서버가 거절한 한도는 풀릴 때까지 같은 요청을 다시 보내지 않는다.
+				getAiLock()
 			) {
 				return;
 			}
@@ -102,6 +118,7 @@ export default function useSummary(): UseSummaryReturn {
 					errorMessage: I18n.get("error_get_page_content"),
 					isGenerating: false,
 					hasRequestedSummary: false,
+					isSigninRequired: false,
 				});
 				return;
 			}
@@ -118,6 +135,7 @@ export default function useSummary(): UseSummaryReturn {
 				errorMessage: "",
 				isGenerating: true,
 				hasRequestedSummary: true,
+				isSigninRequired: false,
 			});
 
 			analytics.trackEvent({ name: "summary_run", params: { source } });
@@ -127,31 +145,13 @@ export default function useSummary(): UseSummaryReturn {
 				const messages = await getSummaryPrompt(content, category);
 				if (!isCurrentRequest()) return;
 
-				const response = await fetch(`${CONFIG.webUrl}/api/openai`, {
-					method: "POST",
+				const response = await requestAi({
+					path: "",
+					body: { messages },
 					signal: controller.signal,
-					headers: {
-						"Content-Type": "application/json",
-					},
-					body: JSON.stringify({ messages }),
+					supabaseClient,
 				});
 				if (!isCurrentRequest()) return;
-
-				if (!response.ok) {
-					reportSummaryFailure(
-						new Error(`요약 API 응답 실패: ${response.status}`),
-						"fetch",
-					);
-					analytics.trackEvent({
-						name: "summary_fail",
-						params: { reason: `http_${response.status}` },
-					});
-					setState((prev) => ({
-						...prev,
-						errorMessage: I18n.get("error_get_summary"),
-					}));
-					return;
-				}
 
 				let hasStreamError = false;
 
@@ -189,23 +189,35 @@ export default function useSummary(): UseSummaryReturn {
 				}
 			} catch (error) {
 				if (isCurrentRequest() && !isAbortError(error)) {
-					console.error("Summary error:", error);
+					const failure = applyAiFailure(error);
+					if (!failure) console.error("Summary error:", error);
 					analytics.trackEvent({
 						name: "summary_fail",
 						params: {
-							reason: error instanceof Error ? error.message : "unknown",
+							reason:
+								error instanceof AiRequestError
+									? `http_${error.status}`
+									: error instanceof Error
+										? error.message
+										: "unknown",
 						},
 					});
-					reportSummaryFailure(error, "general");
+					// 서버가 사유를 알려 준 한도·로그인·일시 장애는 예상된 상태라 오류로 보고하지 않는다.
+					if (!failure) reportSummaryFailure(error, "general");
 					setState((prev) => ({
 						...prev,
-						errorMessage: I18n.get("error_get_summary"),
+						isSigninRequired: failure?.kind === "signin",
+						errorMessage: getFailureMessage(failure),
 					}));
 				}
 			} finally {
 				if (isCurrentRequest()) {
 					activeRequestRef.current = null;
 					setState((prev) => ({ ...prev, isGenerating: false }));
+					// 무료 체험 남은 횟수가 바로 맞도록 구독 상태를 다시 읽는다.
+					void queryClient.invalidateQueries({
+						queryKey: billingQueryKey.all(),
+					});
 				}
 			}
 		},
@@ -215,6 +227,8 @@ export default function useSummary(): UseSummaryReturn {
 			isPageContentLoading,
 			pageContentError,
 			pageKey,
+			queryClient,
+			supabaseClient,
 			userResponse,
 		],
 	);
@@ -227,12 +241,14 @@ export default function useSummary(): UseSummaryReturn {
 					errorMessage: "",
 					isGenerating: false,
 					hasRequestedSummary: false,
+					isSigninRequired: false,
 				};
 
 	return {
 		isSummaryLoading: currentState.isGenerating,
 		hasRequestedSummary: currentState.hasRequestedSummary,
 		isAuthenticated: Boolean(userResponse?.data.user),
+		isSigninRequired: currentState.isSigninRequired,
 		isAuthPending:
 			clientQuery.isPending || (Boolean(supabaseClient) && userQuery.isPending),
 		summary: currentState.summary,

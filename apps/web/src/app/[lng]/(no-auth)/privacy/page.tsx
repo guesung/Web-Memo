@@ -1,11 +1,10 @@
 import { HeaderMargin } from "@src/components/Header";
 import type { Language, LanguageParams } from "@src/modules/i18n";
 
+import { PolicyHero, PolicySection } from "../_components";
 import {
 	DataCollectionGroups,
 	PermissionTable,
-	PolicyHero,
-	PolicySection,
 	ThirdPartyTable,
 } from "./_components";
 import { PRIVACY_SECTIONS, type TPrivacySectionKey } from "./_constants";
@@ -24,13 +23,14 @@ export default async function PrivacyPage({ params }: PrivacyPageProps) {
 		<div className="min-h-screen">
 			<HeaderMargin />
 			<main className="mx-auto max-w-4xl px-4 pb-24">
-				<PolicyHero lng={lng} />
+				<PolicyHero lng={lng} namespace="privacy" />
 
 				<div className="space-y-12">
 					{PRIVACY_SECTIONS.map((sectionKey, sectionIndex) => (
 						<PolicySection
 							key={sectionKey}
 							lng={lng}
+							namespace="privacy"
 							sectionKey={sectionKey}
 							index={sectionIndex + 1}
 						>

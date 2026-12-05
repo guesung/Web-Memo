@@ -29,6 +29,7 @@ export default function SettingGuide({ lng }: IFSettingGuideProps) {
 		}
 
 		LocalStorage.remove("guide");
+		LocalStorage.remove("guideDismissed");
 		localStorage.removeItem("installGuideVisited");
 		router.push(`/${lng}${PATHS.memos}`);
 	};

@@ -1,116 +1,82 @@
 "use client";
 
 import LocalizedLink from "@src/components/LocalizedLink";
+import { useGetExtensionManifest } from "@src/hooks";
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
 import { EXTERNAL_LINK } from "@web-memo/shared/constants";
 import { isMac } from "@web-memo/shared/utils";
-import { Button } from "@web-memo/ui";
-import { motion } from "framer-motion";
-import {
-	BookOpen,
-	Chrome,
-	Keyboard,
-	MousePointer,
-	Sparkles,
-	Zap,
-} from "lucide-react";
+import { Button, Skeleton } from "@web-memo/ui";
 import Link from "next/link";
 
 interface MemoEmptyStateProps extends LanguageType {}
 
 export default function MemoEmptyState({ lng }: MemoEmptyStateProps) {
 	const { t } = useTranslation(lng);
-
-	const tips = [
-		{ icon: MousePointer, text: t("memos.emptyState.tip1") },
+	const manifest = useGetExtensionManifest();
+	const shortcut = isMac() ? "Option" : "Alt";
+	const steps = [
 		{
-			icon: Keyboard,
-			text: t("memos.emptyState.tip2", { key: isMac() ? "Option" : "Alt" }),
+			title: t("memos.emptyState.step1.title"),
+			description: t("memos.emptyState.step1.description"),
 		},
-		{ icon: Zap, text: t("memos.emptyState.tip3") },
+		{
+			title: t("memos.emptyState.step2.title", { key: shortcut }),
+			description: t("memos.emptyState.step2.description"),
+		},
+		{
+			title: t("memos.emptyState.step3.title"),
+			description: t("memos.emptyState.step3.description"),
+		},
 	];
 
 	return (
-		<motion.div
-			initial={{ opacity: 0, y: 20 }}
-			animate={{ opacity: 1, y: 0 }}
-			className="flex flex-col items-center justify-center min-h-[60vh] px-4"
-		>
-			<div className="relative mb-8">
-				<div className="absolute inset-0 flex items-center justify-center">
-					<div className="w-48 h-48 rounded-full bg-primary/10 animate-pulse" />
-				</div>
-				<div className="absolute inset-0 flex items-center justify-center">
-					<motion.div
-						className="w-32 h-32 rounded-full bg-blue-500/10"
-						animate={{ scale: [1, 1.1, 1] }}
-						transition={{
-							duration: 2,
-							repeat: Number.POSITIVE_INFINITY,
-							delay: 0.5,
-						}}
-					/>
-				</div>
-
-				<div className="relative z-10 w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-primary to-cyan-500 flex items-center justify-center shadow-2xl">
-					<Sparkles className="h-12 w-12 text-white" />
-				</div>
-			</div>
-
-			<h3 className="text-2xl lg:text-3xl font-bold text-foreground mb-4 text-center">
+		<section className="mx-auto flex min-h-[60vh] w-full max-w-lg flex-col justify-center px-4 py-12">
+			<h3 className="text-xl font-semibold text-foreground">
 				{t("memos.emptyState.title")}
 			</h3>
-
-			<p className="text-lg text-muted-foreground mb-8 text-center max-w-md">
+			<p className="mt-2 text-sm text-muted-foreground">
 				{t("memos.emptyState.message")}
 			</p>
-
-			<div className="flex flex-col sm:flex-row gap-4">
-				<Button
-					size="lg"
-					className="h-14 px-8 bg-gradient-to-r from-primary to-cyan-500 hover:from-primary/90 hover:to-cyan-500/90 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
-					asChild
-				>
-					<Link
-						href={EXTERNAL_LINK.chromeWebStoreListing}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						<Chrome className="h-5 w-5 mr-2" />
-						{t("memos.emptyState.installExtension")}
-					</Link>
-				</Button>
-
-				<Button
-					variant="outline"
-					size="lg"
-					className="h-14 px-8 border-2 rounded-xl hover:bg-muted transition-all"
-					asChild
-				>
-					<LocalizedLink lng={lng} href="/introduce">
-						<BookOpen className="h-5 w-5 mr-2" />
-						{t("memos.emptyState.learnHow")}
-					</LocalizedLink>
-				</Button>
-			</div>
-
-			<div className="mt-12 grid sm:grid-cols-3 gap-6 max-w-3xl">
-				{tips.map((tip, index) => (
-					<motion.div
-						key={index}
-						initial={{ opacity: 0, y: 10 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ delay: 0.3 + index * 0.1 }}
-						className="flex flex-col items-center text-center"
-					>
-						<div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-3">
-							<tip.icon className="h-6 w-6 text-muted-foreground" />
+			<ol className="mt-6 space-y-4">
+				{steps.map(({ title, description }, index) => (
+					<li key={title} className="flex gap-3">
+						<span
+							aria-hidden="true"
+							className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted text-sm text-primary"
+						>
+							{index + 1}
+						</span>
+						<div>
+							<p className="font-medium">{title}</p>
+							<p className="mt-1 text-sm text-muted-foreground">
+								{description}
+							</p>
 						</div>
-						<p className="text-sm text-muted-foreground">{tip.text}</p>
-					</motion.div>
+					</li>
 				))}
+			</ol>
+			<div className="mt-6">
+				{manifest === null ? (
+					<Skeleton className="h-10 w-40" />
+				) : manifest === "NOT_INSTALLED" ? (
+					<Button asChild>
+						<Link
+							href={EXTERNAL_LINK.chromeWebStoreListing}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							{t("memos.emptyState.installExtension")}
+						</Link>
+					</Button>
+				) : (
+					<Button asChild>
+						<LocalizedLink lng={lng} href="/introduce">
+							{t("memos.emptyState.learnHow")}
+						</LocalizedLink>
+					</Button>
+				)}
 			</div>
-		</motion.div>
+		</section>
 	);
 }

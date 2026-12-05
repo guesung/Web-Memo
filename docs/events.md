@@ -93,8 +93,8 @@
 
 - **질문:** 패널을 연 설치 식별자가 실제 작성 가능한 화면까지 도달하는가?
 - **발생·제외:** 인증·유효 탭·페이지 키와 메모/동일 경로 후보 조회 성공 후, 본문 textarea가 연결·표시되고 편집 가능할 때. 로그인·로딩·조회 오류·잠금·비활성 문서는 제외.
-- **속성:** 필수 `source: "side_panel"`.
-- **단위·중복:** 훅 인스턴스의 사용자·탭·페이지 범위마다 최초 1회 전송 시도. 리마운트 후 전역 중복 제거는 보장하지 않는다.
+- **속성:** 필수 `source: "side_panel"`. 선택 `panel_ready_ms:number` — 사이드 패널 문서가 열린 시점(`performance.now()` 기준)부터 이 이벤트까지 걸린 ms. 패널 문서에서 처음 준비된 범위에만 싣고, 이후 탭 이동으로 생긴 준비에는 없다. 패널이 가려져 있었거나 로그인을 나중에 마친 경우 그 시간까지 포함되므로 평균보다 중앙값·p75로 본다.
+- **단위·중복:** 훅 인스턴스의 사용자·탭·페이지 범위마다 최초 1회 전송 시도. 리마운트 후 전역 중복 제거는 보장하지 않는다. `panel_ready_ms`는 패널 문서당 최대 1회.
 - **근거·테스트:** [useMemoEditorReady.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useMemoEditorReady.ts) · [단위 테스트](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useMemoEditorReady.test.ts) · [확장 E2E](../e2e/tests/extension/firstMemoTracking.test.ts).
 - **한계·이력:** 입력·서버 저장 완료가 아니다. DB-1250, [PR #788](https://github.com/guesung/Web-Memo/pull/788), 확장 버전 1.11.4에 포함 예정. 운영 보급·수신은 별도 확인한다.
 

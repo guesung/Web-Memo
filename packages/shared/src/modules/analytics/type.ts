@@ -84,7 +84,10 @@ export type TAnalyticsEvent =
 			};
 	  }
 	| { name: "side_panel_open" }
-	| { name: "memo_editor_ready"; params: { source: "side_panel" } }
+	| {
+			name: "memo_editor_ready";
+			params: { source: "side_panel"; panel_ready_ms?: number };
+	  }
 	| { name: "memo_content_saved"; params: { source: TMemoSaveSource } }
 	| {
 			name: "memo_save_result";

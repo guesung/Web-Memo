@@ -1,5 +1,14 @@
 # 웹 배포 기록
 
+## web · 2026-12-05 11:50 KST · 4c30430
+<!-- ref: 4c3043065a892981394dad7065e3ae38e21b8b98 -->
+
+- #912 fix: Sentry WEB-MEMO-WEB-65 apps/web/src/modules/ratelimit/rateLimit.ts의 getRe…
+- #911 [DB-1348] feat: 메모 목록 정렬 선택(생성순·수정순) 추가
+- #908 [DB-1350] fix: 브라우저 확대 시 드래그 박스 크기 오차 수정
+- #907 [DB-1346] fix: 로그인 연동과 첫 메모 작성 가이드 개선
+- #910 [DB-1353] feat: 카테고리 팝업 번호 단축키 추가
+
 ## web · 2026-12-04 19:33 KST · 4da23fc
 <!-- ref: 4da23fc8dc74b15163d7534d3de3092efac098c2 -->
 

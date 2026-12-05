@@ -64,7 +64,6 @@ export default function useGuide({ lng }: UseGuideProps) {
 		}
 
 		let isCleanedUp = false;
-		let isCompleted = false;
 		let isSettled = false;
 		let sidePanelPollingInterval: ReturnType<typeof setInterval> | undefined;
 
@@ -154,6 +153,31 @@ export default function useGuide({ lng }: UseGuideProps) {
 				: allGuideSteps;
 		let lastDisplayedStepName = guideSteps[0].name;
 
+		const settleGuide = (isCompleted: boolean) => {
+			if (isSettled) return;
+			isSettled = true;
+			stopSidePanelPolling();
+			guideRef.current = null;
+			if (isCleanedUp) return;
+
+			setIsGuideStarted(false);
+			if (isCompleted) {
+				analytics.trackEvent({ name: "guide_finish" });
+				setLocalStorageTrue("guide");
+				toast({
+					title: t("toastTitle.guideDone"),
+					description: t("toastTitle.guideDoneDescription"),
+				});
+				return;
+			}
+
+			analytics.trackEvent({
+				name: "guide_exit",
+				params: { step_name: lastDisplayedStepName },
+			});
+			setLocalStorageTrue("guideDismissed");
+		};
+
 		/**
 		 * 대상 요소가 DOM에 있는 다음 단계로 넘어가고, 없으면 가이드를 끝낸다.
 		 * @description driver.js는 요소가 없으면 건너뛰지 않고 화면 중앙에 설명만 띄운다.
@@ -173,7 +197,7 @@ export default function useGuide({ lng }: UseGuideProps) {
 			});
 
 			if (nextIndex === undefined) {
-				isCompleted = true;
+				settleGuide(true);
 				driverObj.destroy();
 				return;
 			}
@@ -222,34 +246,8 @@ export default function useGuide({ lng }: UseGuideProps) {
 				});
 			},
 			onDestroyStarted: () => {
-				if (isSettled) {
-					return;
-				}
-				isSettled = true;
-				stopSidePanelPolling();
-				guideRef.current = null;
-				// driver.js는 false로 종료 시작 훅의 재호출을 건너뛰지만 타입 선언에는 인자가 없다.
-				(driverObj.destroy as (runOnDestroyStarted: boolean) => void)(false);
-				if (isCleanedUp) {
-					return;
-				}
-
-				setIsGuideStarted(false);
-				if (!isCompleted) {
-					analytics.trackEvent({
-						name: "guide_exit",
-						params: { step_name: lastDisplayedStepName },
-					});
-					setLocalStorageTrue("guideDismissed");
-					return;
-				}
-
-				analytics.trackEvent({ name: "guide_finish" });
-				setLocalStorageTrue("guide");
-				toast({
-					title: t("toastTitle.guideDone"),
-					description: t("toastTitle.guideDoneDescription"),
-				});
+				settleGuide(false);
+				driverObj.destroy();
 			},
 			onNextClick: moveToNextAvailableStep,
 			onPrevClick: moveToPreviousAvailableStep,
@@ -263,9 +261,11 @@ export default function useGuide({ lng }: UseGuideProps) {
 						popover.closeButton.setAttribute("aria-label", t("guide.close"));
 						const exitButton = document.createElement("button");
 						exitButton.type = "button";
-						exitButton.className = "driver-popover-btn";
 						exitButton.textContent = t("guide.exit");
-						exitButton.addEventListener("click", () => driverObj.destroy());
+						exitButton.addEventListener("click", () => {
+							settleGuide(false);
+							driverObj.destroy();
+						});
 						popover.footerButtons.prepend(exitButton);
 					},
 				},

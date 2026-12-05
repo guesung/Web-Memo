@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
 	getSidePanelOpen: vi.fn(),
 	moveTo: vi.fn(),
 	destroyTour: () => {},
+	closeTour: () => {},
 }));
 
 vi.mock("@src/hooks", () => ({
@@ -53,20 +54,8 @@ vi.mock("driver.js", () => ({
 				mocks.index = index;
 				mocks.moveTo(index);
 			},
-			destroy: (allowOnDestroyStarted = true) => {
+			destroy: () => {
 				if (!mocks.active) return;
-				if (allowOnDestroyStarted && config.onDestroyStarted) {
-					config.onDestroyStarted(
-						undefined,
-						config.steps?.[mocks.index] ?? {},
-						{
-							config,
-							state: {},
-							driver: driverObj as import("driver.js").Driver,
-						},
-					);
-					return;
-				}
 				mocks.active = false;
 				if (mocks.highlightReady) {
 					config.onDestroyed?.(undefined, config.steps?.[mocks.index] ?? {}, {
@@ -78,6 +67,12 @@ vi.mock("driver.js", () => ({
 			},
 		};
 		mocks.destroyTour = driverObj.destroy;
+		mocks.closeTour = () =>
+			config.onDestroyStarted?.(undefined, config.steps?.[mocks.index] ?? {}, {
+				config,
+				state: {},
+				driver: driverObj as import("driver.js").Driver,
+			});
 		return driverObj;
 	},
 }));
@@ -91,6 +86,7 @@ beforeEach(() => {
 	mocks.highlightReady = false;
 	mocks.index = 0;
 	mocks.destroyTour = () => {};
+	mocks.closeTour = () => {};
 });
 
 afterEach(() => {
@@ -232,7 +228,7 @@ describe("선택형 가이드", () => {
 			});
 			expect(mocks.getSidePanelOpen).toHaveBeenCalledTimes(1);
 			if (closure === "exit") {
-				await act(async () => mocks.destroyTour());
+				await act(async () => mocks.closeTour());
 				expect(localStorage.getItem("guideDismissed")).toBe("true");
 				expect(mocks.trackEvent).toHaveBeenCalledTimes(2);
 				expect(mocks.trackEvent).toHaveBeenCalledWith({

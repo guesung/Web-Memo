@@ -91,6 +91,21 @@ test.describe("가이드 기능", () => {
 		);
 		await page.locator(".driver-popover-next-btn").click();
 		await expect(page.locator("#driver-popover-content")).toBeHidden();
+		await expect
+			.poll(() =>
+				page.evaluate(() => ({
+					completed: localStorage.getItem("guide"),
+					dismissed: localStorage.getItem("guideDismissed"),
+				})),
+			)
+			.toEqual({ completed: "true", dismissed: null });
+		await page.reload();
+		await expect(
+			page.getByText("Go to a page you want to remember"),
+		).toBeVisible();
+		await expect(page.getByRole("button", { name: "View guide" })).toHaveCount(
+			0,
+		);
 	});
 
 	test("처음에는 가이드를 자동으로 열지 않고 선택을 기다린다.", async ({
@@ -175,6 +190,13 @@ test.describe("가이드 기능", () => {
 		await expect(
 			await page.evaluate(() => localStorage.getItem("guide")),
 		).toBeNull();
+		await page.reload();
+		await expect(
+			page.getByText("Go to a page you want to remember"),
+		).toBeVisible();
+		await expect(page.getByRole("button", { name: "View guide" })).toHaveCount(
+			0,
+		);
 	});
 
 	test("닫기 버튼도 중단으로 저장하고, 설정에서 다시 선택할 수 있다.", async ({
@@ -193,6 +215,13 @@ test.describe("가이드 기능", () => {
 		await expect(
 			await page.evaluate(() => localStorage.getItem("guide")),
 		).toBeNull();
+		await page.reload();
+		await expect(
+			page.getByText("Go to a page you want to remember"),
+		).toBeVisible();
+		await expect(page.getByRole("button", { name: "View guide" })).toHaveCount(
+			0,
+		);
 
 		await page.goto(`/${LANGUAGE}${PATHS.memosSetting}`);
 		await page.getByRole("button", { name: "Restart guide" }).click();
@@ -270,5 +299,13 @@ test.describe("가이드 기능", () => {
 		await page.locator("#refresh").click();
 
 		await expect(page.locator("#driver-popover-content")).toBeHidden();
+		await expect
+			.poll(() =>
+				page.evaluate(() => ({
+					completed: localStorage.getItem("guide"),
+					dismissed: localStorage.getItem("guideDismissed"),
+				})),
+			)
+			.toEqual({ completed: "true", dismissed: null });
 	});
 });

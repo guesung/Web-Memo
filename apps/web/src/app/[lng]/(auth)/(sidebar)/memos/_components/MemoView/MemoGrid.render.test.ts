@@ -13,6 +13,9 @@ const { headerRender, handleSelectMemoItem } = vi.hoisted(() => ({
 vi.mock("@src/modules/i18n/util.client", () => ({
 	default: () => ({ t: (key: string) => key }),
 }));
+vi.mock("@src/hooks", () => ({
+	useGetExtensionManifest: () => "NOT_INSTALLED",
+}));
 vi.mock("@src/modules/observability/client", () => ({
 	reportMemoLoadStage: vi.fn(),
 }));

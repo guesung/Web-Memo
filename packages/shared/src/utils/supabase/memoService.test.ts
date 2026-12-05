@@ -53,3 +53,77 @@ describe("MemoService 저장 경로의 NUL 제거", () => {
 		]);
 	});
 });
+
+describe("MemoService.getMemosBySamePath", () => {
+	const createDeferredService = () => {
+		const pending: {
+			filter: string;
+			resolve: (value: { data: unknown[] | null; error: unknown }) => void;
+		}[] = [];
+		const createChain = () => {
+			let filter = "";
+			const chain: Record<string, unknown> = {};
+			for (const name of ["select", "is", "gt", "order"]) {
+				chain[name] = () => chain;
+			}
+			chain.like = (column: string) => {
+				filter ||= column === "page_key" ? "like" : filter;
+				return chain;
+			};
+			chain.eq = () => {
+				filter = "empty";
+				return chain;
+			};
+			chain.limit = () =>
+				new Promise((resolve) => pending.push({ filter, resolve }));
+			return chain;
+		};
+		const client = {
+			schema: () => ({ from: () => createChain() }),
+		} as never;
+		return { service: new MemoService(client), pending };
+	};
+	const memoRow = (id: number, url: string, page_key: string) => ({
+		id,
+		url,
+		page_key,
+		updated_at: `2026-12-0${id}`,
+	});
+
+	it("page_key 조회와 빈 page_key 조회를 서로 기다리지 않고 함께 보낸다", async () => {
+		const { service, pending } = createDeferredService();
+		const result = service.getMemosBySamePath("https://a.com/post?x=1");
+		await vi.waitFor(() => expect(pending).toHaveLength(2));
+		expect(pending.map((request) => request.filter).sort()).toEqual([
+			"empty",
+			"like",
+		]);
+		for (const request of pending) {
+			request.resolve({
+				data:
+					request.filter === "like"
+						? [memoRow(1, "https://a.com/post?x=1", "https://a.com/post?x=1")]
+						: [memoRow(2, "https://a.com/post?x=2", "")],
+				error: null,
+			});
+		}
+		const { data, error } = await result;
+		expect(error).toBeNull();
+		expect(data?.map((memo) => memo.id)).toEqual([2, 1]);
+	});
+
+	it("한쪽 조회가 실패하면 결과 없이 그 오류를 돌려준다", async () => {
+		const { service, pending } = createDeferredService();
+		const result = service.getMemosBySamePath("https://a.com/post");
+		await vi.waitFor(() => expect(pending).toHaveLength(2));
+		const failure = { message: "failed" };
+		for (const request of pending) {
+			request.resolve(
+				request.filter === "empty"
+					? { data: null, error: failure }
+					: { data: [], error: null },
+			);
+		}
+		expect(await result).toEqual({ data: null, error: failure });
+	});
+});

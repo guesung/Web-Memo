@@ -131,38 +131,40 @@ export class MemoService implements IFMemoStore {
 	getMemosBySamePath = async (url: string) => {
 		const pathKey = getPathKey(url);
 		const pathPattern = toLikePrefixPattern(pathKey);
-		const memos: GetMemoResponse[] = [];
-
-		for (const pageKeyFilter of ["like", "empty"] as const) {
-			const { data, error } = await fetchAllByPageKeyBatched<GetMemoResponse>({
-				fetchBatch: (lastId, batchSize) => {
-					const baseQuery = this.supabaseClient
-						.schema(SUPABASE.table.memo)
-						.from(SUPABASE.table.memo)
-						.select("*, category(id, name, color)")
-						.is("deleted_at", null);
-					const filteredQuery =
-						pageKeyFilter === "like"
-							? baseQuery.like("page_key", pathPattern)
-							: baseQuery.eq("page_key", "").like("url", pathPattern);
-					return filteredQuery
-						.gt("id", lastId)
-						.order("id", { ascending: true })
-						.limit(batchSize);
-				},
-				matches: (memo) => {
-					try {
-						return getPathKey(memo.page_key || memo.url) === pathKey;
-					} catch {
-						return false;
-					}
-				},
-			});
-			if (error) {
-				return { data: null, error };
-			}
-			memos.push(...(data ?? []));
+		// 두 조회는 서로 기다릴 이유가 없다. 차례로 부르면 사이드 패널 입력창이 왕복 한 번만큼 더 잠긴다.
+		const results = await Promise.all(
+			(["like", "empty"] as const).map((pageKeyFilter) =>
+				fetchAllByPageKeyBatched<GetMemoResponse>({
+					fetchBatch: (lastId, batchSize) => {
+						const baseQuery = this.supabaseClient
+							.schema(SUPABASE.table.memo)
+							.from(SUPABASE.table.memo)
+							.select("*, category(id, name, color)")
+							.is("deleted_at", null);
+						const filteredQuery =
+							pageKeyFilter === "like"
+								? baseQuery.like("page_key", pathPattern)
+								: baseQuery.eq("page_key", "").like("url", pathPattern);
+						return filteredQuery
+							.gt("id", lastId)
+							.order("id", { ascending: true })
+							.limit(batchSize);
+					},
+					matches: (memo) => {
+						try {
+							return getPathKey(memo.page_key || memo.url) === pathKey;
+						} catch {
+							return false;
+						}
+					},
+				}),
+			),
+		);
+		const failed = results.find((result) => result.error);
+		if (failed) {
+			return { data: null, error: failed.error };
 		}
+		const memos = results.flatMap((result) => result.data ?? []);
 		// 두 조회는 실제 DB에서 겹치지 않지만, 필터를 무시하는 목에서도 한 메모가 두 번 나오지 않게 한다.
 		const uniqueMemos = Array.from(
 			new Map(memos.map((memo) => [memo.id, memo])).values(),

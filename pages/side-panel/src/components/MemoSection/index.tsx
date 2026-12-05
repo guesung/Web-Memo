@@ -82,6 +82,12 @@ export default function MemoSection({
 	);
 	const queryClient = useQueryClient();
 	const { data: tab } = useTabQuery();
+	// React는 Suspense 대체 화면을 한 번 보이면 300ms가 지나야 내용으로 바꾼다(FALLBACK_THROTTLE_MS).
+	// 데이터가 ~170ms에 와도 ~360ms에 열리므로, 폼이 Suspense로 기다리는 조회가 끝날 때까지는
+	// 스켈레톤을 Suspense 밖에서 그려 대체 화면을 아예 커밋하지 않는다.
+	const [isFormQueryReady, setIsFormQueryReady] = useState(
+		() => queryClient.getQueryData(QUERY_KEY.user()) !== undefined,
+	);
 
 	useSyncLoginStatus(loginBoundaryRef);
 
@@ -102,6 +108,8 @@ export default function MemoSection({
 					]);
 				} catch {
 					// 세션이 없어 클라이언트를 준비하지 못하면 기기 저장소로 동작하므로 미리 받을 것이 없다.
+				} finally {
+					setIsFormQueryReady(true);
 				}
 			};
 
@@ -153,9 +161,13 @@ export default function MemoSection({
 				ref={loginBoundaryRef}
 				FallbackComponent={MemoErrorFallback}
 			>
-				<Suspense fallback={<MemoFormSkeleton />}>
-					<MemoSectionContent tracking={tracking} isAiTabOpen={isAiTabOpen} />
-				</Suspense>
+				{isFormQueryReady ? (
+					<Suspense fallback={<MemoFormSkeleton />}>
+						<MemoSectionContent tracking={tracking} isAiTabOpen={isAiTabOpen} />
+					</Suspense>
+				) : (
+					<MemoFormSkeleton />
+				)}
 			</ErrorBoundary>
 		</section>
 	);

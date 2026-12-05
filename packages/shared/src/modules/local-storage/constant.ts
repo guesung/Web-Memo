@@ -8,6 +8,7 @@ export const checkUpdateVersionKey = (
 
 export const LOCAL_STORAGE_KEYS = [
 	"guide",
+	"guideDismissed",
 	"updateVersion",
 	"install",
 	"dismissedUpdateVersion",

@@ -21,6 +21,12 @@ GA4 속성 설정과 대조한 결과입니다. 코드와 이 문서가 어긋�
 `development` 빌드는 커스텀 이벤트를 보내지 않습니다. `staging`은 보냅니다 — 테스트 서버에서
 도착을 눈으로 확인해야 하기 때문이며, 그 트래픽은 `build_env` 차원으로 걸러 냅니다.
 
+웹 온보딩은 `guide_choice(action=start|skip)`로 시작 선택을,
+`guide_exit(step_name)`로 진행 중 종료를 구분합니다. `guide_finish`는 사용 가능한
+마지막 단계까지 완료한 경우에만 기록하며 건너뛰기·중도 종료·언마운트는 제외합니다.
+첫 메모 저장은 기존 `memo_content_saved`·`memo_save_result`를 사용합니다.
+각 이벤트의 발생·제외 조건은 [이벤트 명세](events.md)의 가이드 절을 따릅니다.
+
 주간 메모 리포트 메일의 웹 메모 링크에는 UTM이 붙습니다(`weekly-memo-report/template.ts`의 `withUtm`).
 커스텀 이벤트가 아니라 GA4 유입 경로로 집계되므로 "트래픽 획득"에서 소스 `weekly_report` · 매체 `email`로 봅니다.
 캠페인은 정기 `weekly_memo_report` · 다시 꺼내기 `weekly_memo_resurface` / 테스트는 각각 `_test`, `utm_content`는 누른 자리

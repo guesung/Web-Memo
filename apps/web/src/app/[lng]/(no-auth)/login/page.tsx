@@ -9,7 +9,7 @@ import { PATHS } from "@web-memo/shared/constants";
 import { AuthService } from "@web-memo/shared/utils";
 import { redirect } from "next/navigation";
 
-import { LoginErrorAlert, LoginSection } from "./_components";
+import { LoginErrorAlert, LoginSection, RedirectOnLogin } from "./_components";
 import { getLoginMetadata } from "./_utils";
 
 export async function generateMetadata({ params }: LanguageParams) {
@@ -33,6 +33,7 @@ const LoginPage = async ({ params, searchParams }: IFPageProps) => {
 
 	return (
 		<main className="relative min-h-screen">
+			<RedirectOnLogin lng={lng} nextPath={nextPath} />
 			<div className="absolute inset-0 gradient-mesh dark:gradient-mesh-dark opacity-5" />
 
 			<div className="relative z-10 flex min-h-screen items-center justify-center px-4 py-12">

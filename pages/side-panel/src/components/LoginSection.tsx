@@ -1,8 +1,13 @@
-import { type QueryState, useQueryClient } from "@tanstack/react-query";
+import {
+	type QueryClient,
+	type QueryState,
+	useIsFetching,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { CONFIG } from "@web-memo/env";
 import { PATHS, QUERY_KEY } from "@web-memo/shared/constants";
 import { analytics } from "@web-memo/shared/modules/analytics";
-import { getResultError, isNetworkError } from "@web-memo/shared/utils";
+import { getResultError, isTransientAuthError } from "@web-memo/shared/utils";
 import { I18n, Identity, Tab } from "@web-memo/shared/utils/extension";
 import { Button, Loading } from "@web-memo/ui";
 import {
@@ -11,11 +16,12 @@ import {
 	PencilLineIcon,
 	SearchIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import googleLogo from "../assets/google.svg";
 import kakaoLogo from "../assets/kakao.svg";
 import useOnlineStatus from "../hooks/useOnlineStatus";
 import { PANEL_LOGIN_EVENT } from "../hooks/useSyncLoginStatus";
+import { reportSessionLost } from "../utils/reportLoginFailure";
 
 /**
  * 로그인이 필요할 때 메모 영역 자리에 대신 보여주는 안내
@@ -31,9 +37,35 @@ export default function LoginSection() {
 	const [pendingProviderId, setPendingProviderId] =
 		useState<TLoginProviderId | null>(null);
 	const [hasLoginError, setHasLoginError] = useState(false);
+	// 클라이언트·사용자 쿼리 진행 여부를 구독해, 재조회가 끝나는 순간 이 화면을 다시 그린다.
+	useIsFetching({ queryKey: QUERY_KEY.supabaseClient() });
+	useIsFetching({ queryKey: QUERY_KEY.user() });
 	const isNetworkUnavailable =
-		!isOnline ||
-		getIsUserCheckNetworkError(queryClient.getQueryState(QUERY_KEY.user()));
+		!isOnline || getIsLoginCheckUnsettled(queryClient);
+
+	// 로그인돼 있던 패널이 로그인 화면으로 바뀐 경우만 보고한다. 연결 안내(일시 오류)는 로그인 화면이 아니다.
+	// 복귀 직후에는 재조회 결과가 나오기 전에 로그인 화면이 잠깐 그려질 수 있어, 일정 시간 뒤에도 같은
+	// 화면이 유지될 때만 표식을 소모하고 보낸다. 그 전에 사라지면 타이머를 취소해 표식을 남긴다.
+	useEffect(
+		function reportSessionLostOnLoginScreen() {
+			if (isNetworkUnavailable) return;
+
+			const timer = setTimeout(() => {
+				if (
+					!navigator.onLine ||
+					getIsLoginCheckUnsettled(queryClient) ||
+					getIsLoginCheckFetching(queryClient)
+				) {
+					return;
+				}
+
+				void reportSessionLost(queryClient);
+			}, SESSION_LOST_REPORT_DELAY_MS);
+
+			return () => clearTimeout(timer);
+		},
+		[isNetworkUnavailable, queryClient],
+	);
 
 	/**
 	 * 고른 제공자의 로그인 창을 띄우고, 끝나면 패널을 로그인 상태로 바꿉니다.
@@ -234,13 +266,58 @@ const LOGIN_BENEFITS = [
 ] as const;
 
 /**
- * 사용자 확인 쿼리가 네트워크 오류로 끝났는지 본다.
- * @description Supabase `getUser`는 요청 실패를 던지지 않고 `{ error }` 값으로 돌려주므로,
- * 던진 오류와 결과에 담긴 오류를 둘 다 확인한다. `navigator.onLine`이 true여도 DNS·서버에
+ * 사용자 확인 쿼리가 일시 오류(네트워크·5xx·429)로 끝났는지 본다.
+ * @description 사용자 쿼리는 일시 오류를 던지고 재시도하지만, 다른 경로는 `{ error }` 값으로 담을 수
+ * 있어 던진 오류와 결과에 담긴 오류를 둘 다 확인한다. `navigator.onLine`이 true여도 DNS·서버에
  * 닿지 못하는 경우를 여기서 잡는다.
  */
 const getIsUserCheckNetworkError = (
 	userQueryState: QueryState | undefined,
 ): boolean =>
-	isNetworkError(userQueryState?.error) ||
-	isNetworkError(getResultError(userQueryState?.data));
+	isTransientAuthError(userQueryState?.error) ||
+	isTransientAuthError(getResultError(userQueryState?.data));
+
+/** 로그인 화면이 이 시간 넘게 유지돼야 session_lost를 보낸다. 온라인 복귀 직후의 일시적인 화면을 거른다. */
+const SESSION_LOST_REPORT_DELAY_MS = 2_000;
+
+/** 클라이언트·사용자 쿼리 중 하나라도 재조회 중인지(결과가 곧 바뀔 수 있는지) 본다. */
+const getIsLoginCheckFetching = (queryClient: QueryClient): boolean =>
+	queryClient.isFetching({ queryKey: QUERY_KEY.supabaseClient() }) > 0 ||
+	queryClient.isFetching({ queryKey: QUERY_KEY.user() }) > 0;
+
+/**
+ * 로그인 여부를 아직 단정할 수 없는지 본다. 클라이언트·사용자 쿼리가 일시 오류로 끝났거나 재조회 중이면 `true`.
+ */
+const getIsLoginCheckUnsettled = (queryClient: QueryClient): boolean => {
+	const clientQueryState = queryClient.getQueryState(
+		QUERY_KEY.supabaseClient(),
+	);
+	const userQueryState = queryClient.getQueryState(QUERY_KEY.user());
+
+	return (
+		getIsUserCheckNetworkError(userQueryState) ||
+		getIsClientCheckTransientError(clientQueryState) ||
+		getIsCheckPending(clientQueryState) ||
+		getIsCheckPending(userQueryState)
+	);
+};
+
+/**
+ * 로그인 확인 쿼리(클라이언트·사용자)를 아직 끝내지 못한 채 재조회 중인지 본다.
+ * @description 일시 오류 뒤 재조회가 시작되면 React Query가 오류를 비운 채 pending으로 돌려놓는다. 이때
+ * 결과를 모르는데 로그인 화면을 그리면 잠깐 깜빡이고 풀림으로 잘못 보고된다. 오프라인으로 처음 열면
+ * 사용자 쿼리보다 앞 단계인 클라이언트 쿼리가 실패하므로 둘 다 본다. 확인된 결과(데이터)가 있으면
+ * 재조회 중에도 그 결과대로 그린다.
+ */
+const getIsCheckPending = (queryState: QueryState | undefined): boolean =>
+	queryState?.fetchStatus === "fetching" && queryState.data === undefined;
+
+/**
+ * 클라이언트 쿼리가 일시 오류(네트워크 등)로 끝났는지 본다.
+ * @description 세션 복원 오류는 원인을 `cause`에 담아 던지므로 `cause`를 확인한다. 거부(4xx)·세션 없음은
+ * 일시 오류가 아니라 로그인 화면이다.
+ */
+const getIsClientCheckTransientError = (
+	clientQueryState: QueryState | undefined,
+): boolean =>
+	isTransientAuthError((clientQueryState?.error as Error | null)?.cause);

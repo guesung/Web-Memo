@@ -60,7 +60,7 @@ export class SupabaseSessionRequiredError extends Error {}
  * 장애가 아니라 로그인 만료 상태다. 네트워크·5xx(`AuthRetryableFetchError` 포함)는 제외한다.
  * `supabase-js` 모듈 의존을 피하려고 name·status로 덕타이핑한다.
  */
-const isAuthRejectionError = (error: unknown): boolean => {
+export const isAuthRejectionError = (error: unknown): boolean => {
 	if (!(error instanceof Error)) {
 		return false;
 	}
@@ -105,7 +105,13 @@ const toSessionRequiredError = (error: unknown): unknown => {
 	return error;
 };
 
-/** 확장 세션을 복원하고 안전한 사용자용 오류 메시지와 원인 정보를 유지한다. */
+/**
+ * 확장 세션을 복원하고 안전한 사용자용 오류 메시지와 원인 정보를 유지한다.
+ *
+ * @description 저장 세션을 갱신하다 거부(4xx)돼도 던지지 않고 웹이 심은 확장용 쿠키로 복구를 시도한다.
+ * 쿠키도 없거나 거부되면 로그인 필요 오류를 던지며, 저장 세션의 거부 원인은 `cause`로 남긴다.
+ * 네트워크·5xx 같은 일시 오류는 그대로 던져 호출 쪽 재시도에 맡긴다.
+ */
 export const getSupabaseClient = async () => {
 	try {
 		if (!memoSupabaseClient) {
@@ -116,8 +122,8 @@ export const getSupabaseClient = async () => {
 			data: { session },
 			error: sessionError,
 		} = await memoSupabaseClient.auth.getSession();
-		if (sessionError) {
-			throw toSessionRequiredError(sessionError);
+		if (sessionError && !isAuthRejectionError(sessionError)) {
+			throw sessionError;
 		}
 		if (session) {
 			return memoSupabaseClient;
@@ -133,7 +139,9 @@ export const getSupabaseClient = async () => {
 		});
 
 		if (!accessTokenFromWeb || !refreshTokenCookieFromWeb) {
-			throw new SupabaseSessionRequiredError("로그인을 먼저 해주세요");
+			throw new SupabaseSessionRequiredError("로그인을 먼저 해주세요", {
+				cause: sessionError ?? undefined,
+			});
 		}
 
 		const { error: restoreError } = await memoSupabaseClient.auth.setSession({

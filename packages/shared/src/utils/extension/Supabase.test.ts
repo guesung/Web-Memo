@@ -75,45 +75,91 @@ describe("확장 Supabase 초기화 오류 계약", () => {
 			expect(error).not.toBeInstanceOf(SupabaseSessionRequiredError);
 		},
 	);
-	it.each(["getSession", "setSession"] as const)(
-		"%s가 4xx AuthApiError를 반환하면 로그인 필요 오류로 변환한다",
-		async (method) => {
-			const cause = Object.assign(new Error("Invalid Refresh Token"), {
-				name: "AuthApiError",
-				status: 400,
-			});
-			if (method === "getSession") {
-				mocks.getSession.mockResolvedValue({
-					data: { session: null },
-					error: cause,
-				});
-			} else {
-				mocks.getCookie.mockResolvedValue({ value: "test-token" });
-				mocks.setSession.mockResolvedValue({ error: cause });
-			}
-			const { getSupabaseClient, SupabaseSessionRequiredError } = await import(
-				"./Supabase"
-			);
-			const error = await getSupabaseClient().catch(
-				(caught: unknown) => caught,
-			);
-			expect(error).toBeInstanceOf(SupabaseSessionRequiredError);
-			expect(error).toMatchObject({ cause });
-		},
-	);
-	it("AuthSessionMissingError도 로그인 필요 오류로 변환한다", async () => {
+	it("setSession이 4xx AuthApiError를 반환하면 로그인 필요 오류로 변환한다", async () => {
+		const cause = Object.assign(new Error("Invalid Refresh Token"), {
+			name: "AuthApiError",
+			status: 400,
+		});
+		mocks.getCookie.mockResolvedValue({ value: "test-token" });
+		mocks.setSession.mockResolvedValue({ error: cause });
+		const { getSupabaseClient, SupabaseSessionRequiredError } = await import(
+			"./Supabase"
+		);
+		const error = await getSupabaseClient().catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(SupabaseSessionRequiredError);
+		expect(error).toMatchObject({ cause });
+	});
+	it("AuthSessionMissingError도 쿠키가 없으면 로그인 필요 오류를 보낸다", async () => {
+		const cause = Object.assign(new Error("Auth session missing!"), {
+			name: "AuthSessionMissingError",
+		});
 		mocks.getSession.mockResolvedValue({
 			data: { session: null },
-			error: Object.assign(new Error("Auth session missing!"), {
-				name: "AuthSessionMissingError",
-			}),
+			error: cause,
 		});
 		const { getSupabaseClient, SupabaseSessionRequiredError } = await import(
 			"./Supabase"
 		);
-		await expect(getSupabaseClient()).rejects.toBeInstanceOf(
-			SupabaseSessionRequiredError,
+		const error = await getSupabaseClient().catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(SupabaseSessionRequiredError);
+		expect(error).toMatchObject({ cause });
+	});
+	it("저장 세션이 거부돼도 확장용 쿠키가 유효하면 같은 호출에서 복구한다", async () => {
+		mocks.getSession.mockResolvedValue({
+			data: { session: null },
+			error: Object.assign(new Error("Invalid Refresh Token"), {
+				name: "AuthApiError",
+				status: 400,
+			}),
+		});
+		mocks.getCookie
+			.mockResolvedValueOnce({ value: "access" })
+			.mockResolvedValueOnce({ value: "refresh" });
+		const { getSupabaseClient } = await import("./Supabase");
+
+		await expect(getSupabaseClient()).resolves.toBeDefined();
+		expect(mocks.setSession).toHaveBeenCalledWith({
+			access_token: "access",
+			refresh_token: "refresh",
+		});
+	});
+	it("저장 세션이 거부되고 쿠키도 거부되면 로그인 필요 오류를 보낸다", async () => {
+		mocks.getSession.mockResolvedValue({
+			data: { session: null },
+			error: Object.assign(new Error("Invalid Refresh Token"), {
+				name: "AuthApiError",
+				status: 400,
+			}),
+		});
+		const cookieCause = Object.assign(new Error("Invalid Refresh Token"), {
+			name: "AuthApiError",
+			status: 400,
+		});
+		mocks.getCookie.mockResolvedValue({ value: "token" });
+		mocks.setSession.mockResolvedValue({ error: cookieCause });
+		const { getSupabaseClient, SupabaseSessionRequiredError } = await import(
+			"./Supabase"
 		);
+		const error = await getSupabaseClient().catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(SupabaseSessionRequiredError);
+	});
+	it("저장 세션 갱신이 일시 오류면 쿠키로 넘어가지 않고 던진다", async () => {
+		const cause = Object.assign(new Error("server side"), {
+			name: "AuthApiError",
+			status: 500,
+		});
+		mocks.getSession.mockResolvedValue({
+			data: { session: null },
+			error: cause,
+		});
+		mocks.getCookie.mockResolvedValue({ value: "token" });
+		const { getSupabaseClient, SupabaseSessionRequiredError } = await import(
+			"./Supabase"
+		);
+		const error = await getSupabaseClient().catch((caught: unknown) => caught);
+		expect(error).toMatchObject({ message: "로그인을 먼저 해주세요", cause });
+		expect(error).not.toBeInstanceOf(SupabaseSessionRequiredError);
+		expect(mocks.setSession).not.toHaveBeenCalled();
 	});
 	it.each([500, 429])(
 		"AuthApiError %i는 기존 사용자 메시지와 원인을 유지한다",

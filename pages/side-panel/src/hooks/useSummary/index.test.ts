@@ -35,6 +35,7 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 vi.mock("@web-memo/shared/hooks", () => ({
 	supabaseClientQueryOptions: () => ({ queryKey: ["client"] }),
+	USER_QUERY_POLICY: { retry: false, refetchOnReconnect: false },
 	userQueryOptions: () => ({ queryFn: vi.fn() }),
 }));
 vi.mock("@web-memo/shared/constants", () => ({

@@ -960,6 +960,22 @@ it("본문이 빈 새 메모는 제목만 바꿔도 저장하지 않고, 떠날 
 	expect(mocks.upsert).not.toHaveBeenCalled();
 });
 
+it("폼이 언마운트되면 대기 중인 자동 저장을 취소해 다른 탭의 메모와 뒤섞이지 않는다", async () => {
+	await render();
+	await act(async () => form.handleMemoChange("언마운트 전 입력"));
+	await act(async () => root.unmount());
+
+	// 탭 전환으로 실제로 돌아오는 값: 다른 탭 id·URL.
+	mocks.tab = { id: 2, url: "https://example.com/b", title: "B" };
+	mocks.getTabInfo.mockResolvedValue(mocks.tab);
+
+	await act(async () => {
+		await vi.advanceTimersByTimeAsync(350);
+	});
+
+	expect(mocks.upsert).not.toHaveBeenCalled();
+});
+
 it("본문이 있는 새 메모는 떠나기 전에 forceInsert로 저장한다", async () => {
 	mocks.hookProps = { isNewMemo: true };
 	mocks.values.memo = "쓰던 내용";

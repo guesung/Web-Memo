@@ -23,7 +23,7 @@
 - 트리거: "셀프 QA", "QA 체크리스트 만들어", "QA 명세 뽑아줘", "QA 돌려". /web-memo:implement-loop의 §0-5(--checklist-only)와 ②(--run)에서 호출된다. 회사 작업은 /nudge:self-qa.
 
 ## /web-memo:implement-loop
-- 설명: 확정된 설계서를 받아 구현 → 셀프 QA → develop 머지 → PR까지 돌리는 개인 프로젝트 오케스트레이터. 중간에 사람에게 묻지 않고, 끝에 AI 결정 사항과 수동 QA 항목을 보고한 뒤 /common:problem-log 승인을 묻는다.
+- 설명: 확정된 설계서를 받아 구현 → 셀프 QA → develop 머지 → PR까지 돌리는 개인 프로젝트 오케스트레이터. 중간에 사람에게 묻지 않고, 끝에 AI 결정 사항과 수동 QA 항목을 보고한 뒤 /common:problem-log로 문제 해결 기록을 묻지 않고 남긴다.
 - 트리거: "구현 루프 돌려", "설계서대로 만들어서 PR까지", "implement loop". /web-memo:design 또는 discuss의 도장이 필요하며 cashwalk 레포에서는 거부한다.
 
 ## /web-memo:improve-loop

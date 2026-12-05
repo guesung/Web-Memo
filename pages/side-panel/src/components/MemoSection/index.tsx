@@ -43,6 +43,8 @@ import {
 } from "react";
 import GuestLoginBanner from "../GuestLoginBanner";
 import useGuestLoginBanner from "../GuestLoginBanner/useGuestLoginBanner";
+import MigrationStatus from "../MigrationStatus";
+import useGuestMigration from "../MigrationStatus/useGuestMigration";
 import NoticeBanner from "../NoticeBanner";
 import ReviewPromptBanner from "../ReviewPromptBanner";
 import useReviewPrompt from "../ReviewPromptBanner/useReviewPrompt";
@@ -217,6 +219,7 @@ const MemoSectionBody = ({
 	const { data: tab } = useTabQuery();
 	const reviewPrompt = useReviewPrompt({ userId, isAiTabOpen });
 	const guestBanner = useGuestLoginBanner({ isGuest });
+	const migration = useGuestMigration({ userId });
 	const { notifySaved: notifyReviewPromptSaved } = reviewPrompt;
 	const { notifySaved: notifyGuestBannerSaved } = guestBanner;
 	const handleServerSaveSuccess = useCallback(() => {
@@ -602,6 +605,14 @@ const MemoSectionBody = ({
 		/>
 	);
 
+	const migrationStatus = (
+		<MigrationStatus
+			status={migration.status}
+			onRetry={() => void migration.retry()}
+			onClose={migration.dismiss}
+		/>
+	);
+
 	const guestLoginBanner = guestBanner.variant && (
 		<GuestLoginBanner
 			variant={guestBanner.variant}
@@ -615,6 +626,7 @@ const MemoSectionBody = ({
 		return (
 			<>
 				<MemoHeader />
+				{migrationStatus}
 				<MemoForm
 					key={editorScope}
 					fieldResizeState={fieldResizeState}
@@ -645,6 +657,7 @@ const MemoSectionBody = ({
 						: undefined
 				}
 			/>
+			{migrationStatus}
 			{currentOpenedPastMemo && (
 				<PastMemoView
 					memoId={currentOpenedPastMemo.memoId}

@@ -20,8 +20,14 @@ export {
 	default as useFavoritesQuery,
 	favoritesQueryOptions,
 } from "./useFavoritesQuery";
-export { default as useFeedbackQuery } from "./useFeedbackQuery";
-export { default as useFeedbacksQuery } from "./useFeedbacksQuery";
+export {
+	default as useFeedbackQuery,
+	feedbackQueryOptions,
+} from "./useFeedbackQuery";
+export {
+	default as useFeedbacksQuery,
+	feedbacksQueryOptions,
+} from "./useFeedbacksQuery";
 export { default as useMemoDomainsQuery } from "./useMemoDomainsQuery";
 export { default as useMemoQuery, memoQueryOptions } from "./useMemoQuery";
 export { default as useMemosInfiniteQuery } from "./useMemosInfiniteQuery";
@@ -39,7 +45,10 @@ export {
 	default as useSupabaseClientQuery,
 	supabaseClientQueryOptions,
 } from "./useSupabaseClientQuery";
-export { default as useSupabaseFeedbackClientQuery } from "./useSupabaseFeedbackClientQuery";
+export {
+	default as useSupabaseFeedbackClientQuery,
+	supabaseFeedbackClientQueryOptions,
+} from "./useSupabaseFeedbackClientQuery";
 export {
 	default as useSupabaseUserQuery,
 	userQueryOptions,

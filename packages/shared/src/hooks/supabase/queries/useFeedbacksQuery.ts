@@ -1,7 +1,27 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, skipToken, useQuery } from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
+import type { MemoSupabaseClient } from "../../../types";
 import { AdminService, type IFGetFeedbacksParams } from "../../../utils";
 import useSupabaseClientQuery from "./useSupabaseClientQuery";
+
+/**
+ * 관리자 피드백 목록 조회의 queryKey·queryFn을 만든다.
+ * @description 클라이언트가 없으면 queryFn을 skipToken으로 두어 조회하지 않는다.
+ */
+export const feedbacksQueryOptions = (
+	supabaseClient: MemoSupabaseClient | undefined,
+	params: IFGetFeedbacksParams = {},
+) =>
+	queryOptions({
+		queryFn: supabaseClient
+			? () => new AdminService(supabaseClient).getFeedbacks(params)
+			: skipToken,
+		queryKey: QUERY_KEY.feedbacks(
+			params.searchQuery,
+			params.page,
+			params.pageSize,
+		),
+	});
 
 /**
  * 관리자 피드백 목록 조회.
@@ -11,15 +31,7 @@ import useSupabaseClientQuery from "./useSupabaseClientQuery";
 export default function useFeedbacksQuery(params: IFGetFeedbacksParams = {}) {
 	const { data: supabaseClient } = useSupabaseClientQuery();
 
-	const query = useQuery({
-		queryFn: () => new AdminService(supabaseClient).getFeedbacks(params),
-		queryKey: QUERY_KEY.feedbacks(
-			params.searchQuery,
-			params.page,
-			params.pageSize,
-		),
-		enabled: !!supabaseClient,
-	});
+	const query = useQuery(feedbacksQueryOptions(supabaseClient, params));
 
 	return {
 		...query,

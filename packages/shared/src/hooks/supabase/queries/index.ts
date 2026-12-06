@@ -1,6 +1,15 @@
-export { default as useActiveUsersStatsQuery } from "./useActiveUsersStatsQuery";
-export { default as useAdminStatsQuery } from "./useAdminStatsQuery";
-export { default as useAdminUsersQuery } from "./useAdminUsersQuery";
+export {
+	activeUsersStatsQueryOptions,
+	default as useActiveUsersStatsQuery,
+} from "./useActiveUsersStatsQuery";
+export {
+	adminStatsQueryOptions,
+	default as useAdminStatsQuery,
+} from "./useAdminStatsQuery";
+export {
+	adminUsersQueryOptions,
+	default as useAdminUsersQuery,
+} from "./useAdminUsersQuery";
 export { default as useAiFeatureSettingsQuery } from "./useAiFeatureSettingsQuery";
 export {
 	categoryQueryOptions,
@@ -35,4 +44,7 @@ export {
 	default as useSupabaseUserQuery,
 	userQueryOptions,
 } from "./useSupabaseUserQuery";
-export { default as useUserGrowthQuery } from "./useUserGrowthQuery";
+export {
+	default as useUserGrowthQuery,
+	userGrowthQueryOptions,
+} from "./useUserGrowthQuery";

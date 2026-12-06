@@ -96,6 +96,13 @@
 | `content` | `text` |
 | `user_id` | `uuid` |
 | `email` | `text` |
+| `source_path` | `text` |
+
+#### DB 함수 (1개)
+
+| 함수 | 반환 타입 |
+| --- | --- |
+| `notify_feedback_to_api()` | `trigger` |
 
 ### `memo`
 
@@ -194,6 +201,16 @@
 | `title` | `text` |
 | `favIconUrl` | `text` |
 | `created_at` | `timestamp with time zone` |
+
+#### 테이블 `memo.ga_daily_metrics`
+
+| 컬럼 | 타입 |
+| --- | --- |
+| `date` | `date` |
+| `metric` | `text` |
+| `users` | `integer` |
+| `events` | `integer` |
+| `updated_at` | `timestamp with time zone` |
 
 #### 테이블 `memo.highlight`
 
@@ -341,6 +358,17 @@
 | `weekly_report_enabled` | `boolean` |
 | `weekly_report_email` | `text` |
 
+#### 테이블 `memo.weekly_report_click`
+
+| 컬럼 | 타입 |
+| --- | --- |
+| `id` | `bigint` |
+| `user_id` | `uuid` |
+| `week_start` | `date` |
+| `kind` | `text` |
+| `position` | `text` |
+| `clicked_at` | `timestamp with time zone` |
+
 #### 테이블 `memo.weekly_report_log`
 
 | 컬럼 | 타입 |
@@ -352,8 +380,11 @@
 | `is_test` | `boolean` |
 | `status` | `text` |
 | `created_at` | `timestamp with time zone` |
+| `kind` | `text` |
+| `variant` | `text` |
+| `memo_ids` | `bigint[]` |
 
-#### DB 함수 (44개)
+#### DB 함수 (48개)
 
 | 함수 | 반환 타입 |
 | --- | --- |
@@ -378,8 +409,11 @@
 | `get_active_users_stats(include_admin boolean)` | `json` |
 | `get_admin_feedback(feedback_id bigint)` | `json` |
 | `get_admin_feedbacks(search_query text, page_offset integer, page_limit integer)` | `json` |
+| `get_admin_ga_daily_metrics(p_days integer)` | `jsonb` |
+| `get_admin_monthly_rewrite_rate()` | `TABLE(cohort_month date, new_writers integer, rewriters integer, incomplete boolean)` |
 | `get_admin_stats(include_admin boolean)` | `json` |
 | `get_admin_users(search_query text)` | `json` |
+| `get_admin_weekly_retention(p_week_start date, p_weeks integer)` | `TABLE(cohort_week date, cohort_size integer, week_offset integer, active_users integer)` |
 | `get_blog_digest_candidates(p_user_id uuid, p_blog_id text)` | `jsonb` |
 | `get_blog_reading_page(p_blog_id text, p_sort text, p_page_size integer, p_cursor jsonb, p_catalog_version timestamp with time zone)` | `jsonb` |
 | `get_blog_reading_summary()` | `jsonb` |
@@ -401,6 +435,7 @@
 | `update_profile_updated_at()` | `trigger` |
 | `update_shared_at()` | `trigger` |
 | `weekly_creation_retention(p_week_start date, p_weeks integer)` | `TABLE(cohort_week date, cohort_size integer, week_offset integer, active_users integer)` |
+| `weekly_resurface_candidates(p_week_start date, p_range_start timestamp with time zone, p_range_end timestamp with time zone)` | `TABLE(user_id uuid, last_memo_at timestamp with time zone)` |
 
 ### `public`
 
@@ -482,6 +517,8 @@ Supabase가 만들고 관리하는 스키마입니다. 플랫폼 업데이트로
 | `created_at` | `timestamp with time zone` |
 | `updated_at` | `timestamp with time zone` |
 | `custom_claims_allowlist` | `text[]` |
+| `client_auth_method` | `text` |
+| `client_assertion_audience` | `text` |
 
 #### 테이블 `auth.flow_state`
 
@@ -663,6 +700,7 @@ Supabase가 만들고 관리하는 스키마입니다. 플랫폼 업데이트로
 | `created_at` | `timestamp without time zone` |
 | `updated_at` | `timestamp without time zone` |
 | `expires_at` | `timestamp with time zone` |
+| `link_token_hash` | `text` |
 
 #### 테이블 `auth.refresh_tokens`
 
@@ -691,6 +729,7 @@ Supabase가 만들고 관리하는 스키마입니다. 플랫폼 업데이트로
 | `created_at` | `timestamp with time zone` |
 | `updated_at` | `timestamp with time zone` |
 | `name_id_format` | `text` |
+| `dedicated_scope` | `boolean` |
 
 #### 테이블 `auth.saml_relay_states`
 
@@ -990,6 +1029,7 @@ Supabase가 만들고 관리하는 스키마입니다. 플랫폼 업데이트로
 | `id` | `uuid` |
 | `binary_payload` | `bytea` |
 | `skip_broadcast` | `boolean` |
+| `expires_at` | `timestamp without time zone` |
 
 #### 테이블 `realtime.schema_migrations`
 
@@ -1012,7 +1052,7 @@ Supabase가 만들고 관리하는 스키마입니다. 플랫폼 업데이트로
 | `action_filter` | `text` |
 | `selected_columns` | `text[]` |
 
-#### DB 함수 (18개)
+#### DB 함수 (19개)
 
 | 함수 | 반환 타입 |
 | --- | --- |
@@ -1023,6 +1063,7 @@ Supabase가 만들고 관리하는 스키마입니다. 플랫폼 업데이트로
 | `cast(val text, type_ regtype)` | `jsonb` |
 | `check_equality_op(op realtime.equality_op, type_ regtype, val_1 text, val_2 text)` | `boolean` |
 | `check_equality_op(op realtime.equality_op, type_ regtype, val_1 text, val_2 text, negate boolean)` | `boolean` |
+| `filters_hash(filters realtime.user_defined_filter[])` | `bytea` |
 | `is_visible_through_filters(columns realtime.wal_column[], filters realtime.user_defined_filter[])` | `boolean` |
 | `list_changes(publication name, slot_name name, max_changes integer, max_record_bytes integer)` | `TABLE(wal jsonb, is_rls_enabled boolean, subscription_ids uuid[], errors text[], slot_changes_count bigint)` |
 | `list_changes_sync(publication name, slot_name name, max_changes integer, max_record_bytes integer)` | `TABLE(wal jsonb, is_rls_enabled boolean, subscription_ids uuid[], errors text[], slot_changes_count bigint)` |
@@ -1036,6 +1077,24 @@ Supabase가 만들고 관리하는 스키마입니다. 플랫폼 업데이트로
 | `wal2json_escape_identifier(name text)` | `text` |
 
 ### `storage`
+
+#### 테이블 `storage.bucket_lifecycle_states`
+
+| 컬럼 | 타입 |
+| --- | --- |
+| `bucket_id` | `text` |
+| `generation` | `uuid` |
+| `next_run_at` | `timestamp with time zone` |
+| `claim_id` | `uuid` |
+| `claim_until` | `timestamp with time zone` |
+| `continuation` | `jsonb` |
+| `last_started_at` | `timestamp with time zone` |
+| `last_completed_at` | `timestamp with time zone` |
+| `last_success_at` | `timestamp with time zone` |
+| `last_result` | `jsonb` |
+| `failure_count` | `integer` |
+| `last_error` | `jsonb` |
+| `updated_at` | `timestamp with time zone` |
 
 #### 테이블 `storage.buckets`
 
@@ -1076,6 +1135,16 @@ Supabase가 만들고 관리하는 스키마입니다. 플랫폼 업데이트로
 | `type` | `storage.buckettype` |
 | `created_at` | `timestamp with time zone` |
 | `updated_at` | `timestamp with time zone` |
+
+#### 테이블 `storage.lifecycle_abandoned_artifacts`
+
+| 컬럼 | 타입 |
+| --- | --- |
+| `bucket_id` | `text` |
+| `key` | `text` |
+| `name` | `text` |
+| `version` | `text` |
+| `attempted_at` | `timestamp with time zone` |
 
 #### 테이블 `storage.migrations`
 
@@ -1150,15 +1219,17 @@ Supabase가 만들고 관리하는 스키마입니다. 플랫폼 업데이트로
 | `created_at` | `timestamp with time zone` |
 | `updated_at` | `timestamp with time zone` |
 
-#### DB 함수 (19개)
+#### DB 함수 (24개)
 
 | 함수 | 반환 타입 |
 | --- | --- |
 | `allow_any_operation(expected_operations text[])` | `boolean` |
 | `allow_only_operation(expected_operation text)` | `boolean` |
 | `can_insert_object(bucketid text, name text, owner uuid, metadata jsonb)` | `void` |
+| `delete_lifecycle_objects(object_ids uuid[])` | `TABLE(id uuid, is_delete_marker boolean, metadata jsonb)` |
 | `enforce_bucket_lifecycle_service_role()` | `trigger` |
 | `enforce_bucket_name_length()` | `trigger` |
+| `enforce_versioning_status_transition()` | `trigger` |
 | `extension(name text)` | `text` |
 | `filename(name text)` | `text` |
 | `foldername(name text)` | `text[]` |
@@ -1167,12 +1238,15 @@ Supabase가 만들고 관리하는 스키마입니다. 플랫폼 업데이트로
 | `list_multipart_uploads_with_delimiter(bucket_id text, prefix_param text, delimiter_param text, max_keys integer, next_key_token text, next_upload_token text, raw_prefix_param text)` | `TABLE(key text, id text, created_at timestamp with time zone)` |
 | `list_objects_with_delimiter(_bucket_id text, prefix_param text, delimiter_param text, max_keys integer, start_after text, next_token text, sort_order text, noncurrent_versions text, delete_markers text, next_token_archived_at timestamp with time zone, next_token_version text)` | `TABLE(name text, id uuid, metadata jsonb, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, version text, archived_at timestamp with time zone, is_delete_marker boolean, is_versioned boolean)` |
 | `operation()` | `text` |
+| `protect_active_lifecycle_states()` | `trigger` |
 | `protect_bucket_control_columns()` | `trigger` |
 | `protect_delete()` | `trigger` |
+| `reconcile_lifecycle_state(target_bucket_id text, policy_changed boolean)` | `void` |
 | `search(prefix text, bucketname text, limits integer, levels integer, offsets integer, search text, sortcolumn text, sortorder text, noncurrent_versions text, delete_markers text)` | `TABLE(name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb, version text, archived_at timestamp with time zone, is_delete_marker boolean, is_versioned boolean)` |
 | `search_by_timestamp(p_prefix text, p_bucket_id text, p_limit integer, p_level integer, p_start_after text, p_sort_order text, p_sort_column text, p_sort_column_after text, noncurrent_versions text, delete_markers text, p_start_after_version text)` | `TABLE(key text, name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb, version text, archived_at timestamp with time zone, is_delete_marker boolean, is_versioned boolean)` |
 | `search_v2(prefix text, bucket_name text, limits integer, levels integer, start_after text, sort_order text, sort_column text, sort_column_after text, noncurrent_versions text, delete_markers text, start_after_archived_at timestamp with time zone, start_after_version text, start_after_is_continuation boolean)` | `TABLE(key text, name text, id uuid, updated_at timestamp with time zone, created_at timestamp with time zone, last_accessed_at timestamp with time zone, metadata jsonb, version text, archived_at timestamp with time zone, is_delete_marker boolean, is_versioned boolean)` |
 | `update_updated_at_column()` | `trigger` |
+| `wake_lifecycle_state()` | `trigger` |
 
 ### `supabase_functions`
 
@@ -1244,11 +1318,11 @@ Supabase가 만들고 관리하는 스키마입니다. 플랫폼 업데이트로
 
 | 함수 | 배포 버전 |
 | --- | --- |
-| `blog-catalog-ingest` | 4 |
-| `daily-article-reminder` | 10 |
-| `get-categories-with-count` | 13 |
-| `kakao-auth` | 9 |
-| `send-feedback` | 7 |
-| `send-signup-slack-notification` | 3 |
-| `send-welcome-email` | 6 |
-| `weekly-memo-report` | 6 |
+| `blog-catalog-ingest` | 9 |
+| `daily-article-reminder` | 15 |
+| `get-categories-with-count` | 18 |
+| `kakao-auth` | 14 |
+| `send-welcome-email` | 13 |
+| `weekly-memo-report` | 13 |
+| `weekly-report-click` | 6 |
+| `weekly-report-unsubscribe` | 6 |

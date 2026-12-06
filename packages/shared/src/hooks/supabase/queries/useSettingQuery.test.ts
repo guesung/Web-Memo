@@ -1,6 +1,12 @@
+import { skipToken } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { QUERY_KEY } from "../../../constants";
+import type { MemoSupabaseClient } from "../../../types";
 import useAiFeatureSettingsQuery from "./useAiFeatureSettingsQuery";
-import useSettingQuery from "./useSettingQuery";
+import useSettingQuery, {
+	optionalClientSettingQueryOptions,
+	settingQueryOptions,
+} from "./useSettingQuery";
 
 const { useQuery, useSuspenseQuery } = vi.hoisted(() => ({
 	useQuery: vi.fn(),
@@ -68,5 +74,34 @@ describe("요약 설정 기본값", () => {
 			.mockReturnValueOnce({ data: undefined, isSuccess: false });
 
 		expect(useAiFeatureSettingsQuery().showSummary).toBe(false);
+	});
+});
+
+describe("설정 queryOptions", () => {
+	const supabaseClient = {} as MemoSupabaseClient;
+
+	it("queryKey가 기존 QUERY_KEY.setting()과 같다", () => {
+		expect(settingQueryOptions(supabaseClient).queryKey).toEqual(
+			QUERY_KEY.setting(),
+		);
+		expect(optionalClientSettingQueryOptions(supabaseClient).queryKey).toEqual(
+			QUERY_KEY.setting(),
+		);
+	});
+
+	it("두 옵션이 같은 5분 캐시를 쓴다", () => {
+		expect(settingQueryOptions(supabaseClient).staleTime).toBe(5 * 60 * 1000);
+		expect(optionalClientSettingQueryOptions(undefined).staleTime).toBe(
+			5 * 60 * 1000,
+		);
+	});
+
+	it("클라이언트가 없으면 queryFn이 skipToken이다", () => {
+		expect(optionalClientSettingQueryOptions(undefined).queryFn).toBe(
+			skipToken,
+		);
+		expect(
+			optionalClientSettingQueryOptions(supabaseClient).queryFn,
+		).toBeTypeOf("function");
 	});
 });

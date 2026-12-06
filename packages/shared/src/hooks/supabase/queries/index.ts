@@ -51,6 +51,7 @@ export {
 } from "./useSamePathMemoQuery";
 export {
 	default as useSettingQuery,
+	optionalClientSettingQueryOptions,
 	settingQueryOptions,
 } from "./useSettingQuery";
 export {

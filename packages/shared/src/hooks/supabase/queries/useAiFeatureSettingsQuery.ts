@@ -1,7 +1,6 @@
-import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
-import { QUERY_KEY } from "../../../constants";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { memoStoreQueryOptions } from "./useMemoStoreQuery";
-import { settingQueryOptions } from "./useSettingQuery";
+import { optionalClientSettingQueryOptions } from "./useSettingQuery";
 import { supabaseClientQueryOptions } from "./useSupabaseClientQuery";
 
 /**
@@ -19,13 +18,9 @@ const useAiFeatureSettingsQuery = () => {
 		...memoStoreQueryOptions(queryClient),
 		select: (memoStore) => memoStore.kind,
 	});
-	const { data: setting, isSuccess: isSettingLoaded } = useQuery({
-		queryKey: QUERY_KEY.setting(),
-		queryFn: supabaseClient
-			? settingQueryOptions(supabaseClient).queryFn
-			: skipToken,
-		staleTime: 1000 * 60 * 5,
-	});
+	const { data: setting, isSuccess: isSettingLoaded } = useQuery(
+		optionalClientSettingQueryOptions(supabaseClient),
+	);
 
 	if (memoStoreKind === "local") {
 		return { showSummary: true, showAiChat: false };

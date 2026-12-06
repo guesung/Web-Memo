@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
+import type { MemoSupabaseClient } from "../../../types";
 import { MemoService } from "../../../utils";
 
 import useSupabaseClientQuery from "./useSupabaseClientQuery";
@@ -15,20 +16,14 @@ interface IFUseMemoDomainsQueryProps {
 	isReading?: boolean;
 }
 
-/**
- * 현재 탭·카테고리의 메모 url에서 뽑은 도메인 목록을 이름순으로 조회한다.
- * @description 메모 목록을 막지 않도록 Suspense를 쓰지 않는다. 실패하면 `isError`로 알린다.
- */
-const useMemoDomainsQuery = ({
-	category,
-	isWish,
-	isStar,
-	isReading,
-}: IFUseMemoDomainsQueryProps = {}) => {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+/** 도메인 목록 조회의 queryKey·queryFn을 만든다. */
+export const memoDomainsQueryOptions = (
+	supabaseClient: MemoSupabaseClient,
+	{ category, isWish, isStar, isReading }: IFUseMemoDomainsQueryProps = {},
+) => {
 	const memoService = new MemoService(supabaseClient);
 
-	return useQuery({
+	return queryOptions({
 		queryKey: QUERY_KEY.memoDomains(category, isWish, isStar, isReading),
 		queryFn: async () => {
 			const { data, error } = await memoService.getMemoDomains({
@@ -47,6 +42,16 @@ const useMemoDomainsQuery = ({
 		staleTime: STALE_TIME,
 		retry: 1,
 	});
+};
+
+/**
+ * 현재 탭·카테고리의 메모 url에서 뽑은 도메인 목록을 이름순으로 조회한다.
+ * @description 메모 목록을 막지 않도록 Suspense를 쓰지 않는다. 실패하면 `isError`로 알린다.
+ */
+const useMemoDomainsQuery = (props: IFUseMemoDomainsQueryProps = {}) => {
+	const { data: supabaseClient } = useSupabaseClientQuery();
+
+	return useQuery(memoDomainsQueryOptions(supabaseClient, props));
 };
 
 export default useMemoDomainsQuery;

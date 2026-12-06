@@ -10,17 +10,14 @@ import type { IFOfflineMemoConflict } from "@src/utils/offlineMemoQueue";
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEY } from "@web-memo/shared/constants";
 import {
-	categoryQueryOptions,
 	memoQueryOptions,
 	memoStoreQueryOptions,
 	samePathMemoQueryOptions,
-	settingQueryOptions,
 	supabaseClientQueryOptions,
 	useDeleteMemosMutation,
 	useHighlightStoreQuery,
 	useMemoStoreQuery,
 	useRestoreMemosMutation,
-	userQueryOptions,
 	useSupabaseUserQuery,
 	useTabQuery,
 } from "@web-memo/shared/hooks";
@@ -61,6 +58,10 @@ import PastMemoView from "./components/PastMemoView";
 import useMemoCandidatesQuery from "./hooks/useMemoCandidatesQuery";
 import { isNewMemoScreen } from "./utils/isNewMemoScreen";
 import {
+	hasMemoFormQueries,
+	prefetchMemoFormQueries,
+} from "./utils/memoFormQueries";
+import {
 	type PastMemoAttempt,
 	PastMemoTracking,
 } from "./utils/pastMemoTracking";
@@ -85,8 +86,8 @@ export default function MemoSection({
 	// React는 Suspense 대체 화면을 한 번 보이면 300ms가 지나야 내용으로 바꾼다(FALLBACK_THROTTLE_MS).
 	// 데이터가 ~170ms에 와도 ~360ms에 열리므로, 폼이 Suspense로 기다리는 조회가 끝날 때까지는
 	// 스켈레톤을 Suspense 밖에서 그려 대체 화면을 아예 커밋하지 않는다.
-	const [isFormQueryReady, setIsFormQueryReady] = useState(
-		() => queryClient.getQueryData(QUERY_KEY.user()) !== undefined,
+	const [isFormQueryReady, setIsFormQueryReady] = useState(() =>
+		hasMemoFormQueries(queryClient),
 	);
 
 	useSyncLoginStatus(loginBoundaryRef);
@@ -101,11 +102,7 @@ export default function MemoSection({
 						supabaseClientQueryOptions(),
 					);
 
-					await Promise.all([
-						queryClient.prefetchQuery(userQueryOptions(supabaseClient)),
-						queryClient.prefetchQuery(settingQueryOptions(supabaseClient)),
-						queryClient.prefetchQuery(categoryQueryOptions(supabaseClient)),
-					]);
+					await prefetchMemoFormQueries(queryClient, supabaseClient);
 				} catch {
 					// 세션이 없어 클라이언트를 준비하지 못하면 기기 저장소로 동작하므로 미리 받을 것이 없다.
 				} finally {

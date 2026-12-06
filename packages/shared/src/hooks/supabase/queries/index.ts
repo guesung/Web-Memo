@@ -15,7 +15,10 @@ export {
 	categoryQueryOptions,
 	default as useCategoryQuery,
 } from "./useCategoryQuery";
-export { default as useDeletedMemosQuery } from "./useDeletedMemosQuery";
+export {
+	default as useDeletedMemosQuery,
+	deletedMemosQueryOptions,
+} from "./useDeletedMemosQuery";
 export {
 	default as useFavoritesQuery,
 	favoritesQueryOptions,
@@ -28,11 +31,20 @@ export {
 	default as useFeedbacksQuery,
 	feedbacksQueryOptions,
 } from "./useFeedbacksQuery";
-export { default as useMemoDomainsQuery } from "./useMemoDomainsQuery";
+export {
+	default as useMemoDomainsQuery,
+	memoDomainsQueryOptions,
+} from "./useMemoDomainsQuery";
 export { default as useMemoQuery, memoQueryOptions } from "./useMemoQuery";
 export { default as useMemosInfiniteQuery } from "./useMemosInfiniteQuery";
-export { default as useNoticeQuery } from "./useNoticeQuery";
-export { default as usePlannedMemosQuery } from "./usePlannedMemosQuery";
+export {
+	default as useNoticeQuery,
+	noticeQueryOptions,
+} from "./useNoticeQuery";
+export {
+	default as usePlannedMemosQuery,
+	plannedMemosQueryOptions,
+} from "./usePlannedMemosQuery";
 export {
 	default as useSamePathMemoQuery,
 	samePathMemoQueryOptions,

@@ -100,8 +100,13 @@ export default function useMemoForm({
 		isMountedRef.current = true;
 		return () => {
 			isMountedRef.current = false;
+			// 폼은 탭 전환으로 key가 바뀌면 저장이 끝나기를 기다리지 않고 바로 언마운트된다.
+			// 대기 중인 디바운스를 그대로 두면 새 탭의 URL과 이 폼이 들고 있던 memoId로
+			// 뒤늦게 저장을 보내 "선택한 메모가 현재 페이지에 속하지 않습니다" 오류가 난다.
+			abortDebounce();
+			abortTitleDebounce();
 		};
-	}, []);
+	}, [abortDebounce, abortTitleDebounce]);
 	const currentUserIdRef = useRef(userId);
 	currentUserIdRef.current = userId;
 	const authEpochRef = useRef({ userId, epoch: 0 });

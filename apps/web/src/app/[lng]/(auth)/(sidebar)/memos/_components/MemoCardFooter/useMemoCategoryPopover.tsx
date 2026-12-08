@@ -8,7 +8,7 @@ import {
 import { useSearchParams } from "@web-memo/shared/modules/search-params";
 import type { CategoryRow, GetMemoResponse } from "@web-memo/shared/types";
 import { generateRandomPastelColor } from "@web-memo/shared/utils";
-import { ToastAction, toast } from "@web-memo/ui";
+import { type TCategorySelectTrigger, ToastAction, toast } from "@web-memo/ui";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -72,12 +72,15 @@ export default function useMemoCategoryPopover({
 		toast({ title: t(titleKey), variant: "destructive" });
 	};
 
-	const patchCategory = async (categoryId: number | null) => {
+	const patchCategory = async (
+		categoryId: number | null,
+		trigger?: TCategorySelectTrigger,
+	) => {
 		try {
 			await patchMemo({
 				id: memo.id,
 				request: { category_id: categoryId },
-				categorySource: hashOptionsRef.current ? "hash" : "button",
+				categorySource: trigger ?? (hashOptionsRef.current ? "hash" : "button"),
 			});
 			return true;
 		} catch {
@@ -86,7 +89,10 @@ export default function useMemoCategoryPopover({
 		}
 	};
 
-	const assignCategory = async (category: Pick<CategoryRow, "id" | "name">) => {
+	const assignCategory = async (
+		category: Pick<CategoryRow, "id" | "name">,
+		trigger?: TCategorySelectTrigger,
+	) => {
 		hashOptionsRef.current?.onSelect();
 
 		if (category.id === currentCategoryId) {
@@ -94,7 +100,7 @@ export default function useMemoCategoryPopover({
 			return;
 		}
 
-		const isSaved = await patchCategory(category.id);
+		const isSaved = await patchCategory(category.id, trigger);
 		if (!isSaved) return;
 
 		setIsOpen(false);

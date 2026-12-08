@@ -47,9 +47,10 @@ export type TSummaryRunSource = "empty_state" | "tab_trigger" | "disclosure";
 /**
  * 메모 카테고리를 바꾼 경로.
  * @description button은 사이드 패널의 칩·배지·해제 버튼, hash는 본문의 # 입력, ai는 AI 추천 자동
- * 적용입니다. "사람들이 #을 모른다"는 가정을 확인하려고 경로별 비율을 봅니다.
+ * 적용, shortcut은 카테고리 팝업에서 Alt/Option+숫자로 고른 경우입니다(팝업을 연 경로와 무관).
+ * "사람들이 #을 모른다"는 가정과 번호 단축키 사용 여부를 확인하려고 경로별 비율을 봅니다.
  */
-export type TCategoryChangeSource = "button" | "hash" | "ai";
+export type TCategoryChangeSource = "button" | "hash" | "ai" | "shortcut";
 
 /** 카테고리 추천을 수락한 방식. 클릭과 Cmd/Ctrl+Enter 단축키를 구분합니다. */
 export type TCategorySuggestionTrigger = "click" | "shortcut";
@@ -83,7 +84,10 @@ export type TAnalyticsEvent =
 			};
 	  }
 	| { name: "side_panel_open" }
-	| { name: "memo_editor_ready"; params: { source: "side_panel" } }
+	| {
+			name: "memo_editor_ready";
+			params: { source: "side_panel"; panel_ready_ms?: number };
+	  }
 	| { name: "memo_content_saved"; params: { source: TMemoSaveSource } }
 	| {
 			name: "memo_save_result";
@@ -220,6 +224,7 @@ export type TAnalyticsEvent =
 	| { name: "install_guide_load" }
 	| { name: "install_guide_login_click" }
 	| { name: "install_guide_panel_open_click"; params: { is_success: boolean } }
+	| { name: "install_guide_memos_click" }
 	| { name: "guide_finish" }
 	| { name: "extension_setting_change"; params: { keys: string } }
 	| { name: "guide_step"; params: { step_name: string } }
@@ -229,6 +234,13 @@ export type TAnalyticsEvent =
 	  }
 	| { name: "export_run"; params: { format: ExportFormat } }
 	| { name: "search_no_result"; params: { has_domain_filter: boolean } }
+	| {
+			name: "memo_sort_change";
+			params: {
+				sort: "created_at" | "updated_at";
+				view: "grid" | "list" | "domain";
+			};
+	  }
 	| {
 			name: "memo_domain_filter_change";
 			params: {
@@ -380,6 +392,14 @@ export type TAnalyticsEvent =
 	| {
 			name: "highlight_bubble_position_change";
 			params: { position: "above" | "below" };
+	  }
+	| {
+			name: "blog_reading_sort_change";
+			params: { sort: TBlogReadingSort };
+	  }
+	| {
+			name: "blog_source_filter_change";
+			params: { is_all: boolean };
 	  };
 
 /** 이벤트 이름만 추린 유니온. */
@@ -447,6 +467,7 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	install_guide_load: "engagement",
 	install_guide_login_click: "engagement",
 	install_guide_panel_open_click: "engagement",
+	install_guide_memos_click: "engagement",
 	guide_finish: "engagement",
 	extension_setting_change: "engagement",
 	guide_step: "engagement",
@@ -454,6 +475,7 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	export_run: "core_action",
 	search_no_result: "engagement",
 	memo_domain_filter_change: "engagement",
+	memo_sort_change: "engagement",
 	highlight_create: "core_action",
 	highlight_bubble_disable: "engagement",
 	highlight_bubble_dismiss: "engagement",
@@ -486,4 +508,6 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	memo_candidate_select: "core_action",
 	plan_past_section_expand: "engagement",
 	highlight_bubble_position_change: "engagement",
+	blog_reading_sort_change: "engagement",
+	blog_source_filter_change: "engagement",
 };

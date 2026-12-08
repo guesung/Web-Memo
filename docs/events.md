@@ -6,7 +6,7 @@
 
 - **코드 계약:** [type.ts](../packages/shared/src/modules/analytics/type.ts)의 `TAnalyticsEvent`와 `EVENT_CATEGORY`.
 - **발생 동작:** 아래 호출부 코드가 원천입니다. 타입에 이름이 있어도 실행 경로가 없을 수 있습니다.
-- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301)을 더해 현재 94개입니다.
+- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301), 메모 정렬 변경 1종(DB-1348)을 더해 현재 95개입니다.
   기존 81종 문서화는 제품 동작을 바꾸지 않았으며, 신규 3종은 PR #788의 구현을 기준으로 기술했습니다.
   아래 한계는 AS-IS 기록이며, 오류 판정·개인정보 공백을 바람직한 동작으로 승인하는 것은 아닙니다.
 - **운영 확인과 구분:** 코드·테스트를 읽은 사실은 테스트 실행·배포·운영 수신의 증거가 아닙니다.
@@ -93,8 +93,8 @@
 
 - **질문:** 패널을 연 설치 식별자가 실제 작성 가능한 화면까지 도달하는가?
 - **발생·제외:** 인증·유효 탭·페이지 키와 메모/동일 경로 후보 조회 성공 후, 본문 textarea가 연결·표시되고 편집 가능할 때. 로그인·로딩·조회 오류·잠금·비활성 문서는 제외.
-- **속성:** 필수 `source: "side_panel"`.
-- **단위·중복:** 훅 인스턴스의 사용자·탭·페이지 범위마다 최초 1회 전송 시도. 리마운트 후 전역 중복 제거는 보장하지 않는다.
+- **속성:** 필수 `source: "side_panel"`. 선택 `panel_ready_ms:number` — 사이드 패널 문서가 열린 시점(`performance.now()` 기준)부터 이 이벤트까지 걸린 ms. 패널 문서에서 처음 준비된 범위에만 싣고, 이후 탭 이동으로 생긴 준비에는 없다. 패널이 가려져 있었거나 로그인을 나중에 마친 경우 그 시간까지 포함되므로 평균보다 중앙값·p75로 본다.
+- **단위·중복:** 훅 인스턴스의 사용자·탭·페이지 범위마다 최초 1회 전송 시도. 리마운트 후 전역 중복 제거는 보장하지 않는다. `panel_ready_ms`는 패널 문서당 최대 1회.
 - **근거·테스트:** [useMemoEditorReady.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useMemoEditorReady.ts) · [단위 테스트](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useMemoEditorReady.test.ts) · [확장 E2E](../e2e/tests/extension/firstMemoTracking.test.ts).
 - **한계·이력:** 입력·서버 저장 완료가 아니다. DB-1250, [PR #788](https://github.com/guesung/Web-Memo/pull/788), 확장 버전 1.11.4에 포함 예정. 운영 보급·수신은 별도 확인한다.
 
@@ -197,6 +197,15 @@
 - **근거·테스트:** [MemoDomainFilter.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoView/MemoDomainFilter.tsx) · [MemoDomainEmptyState.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoView/MemoDomainEmptyState.tsx); 테스트: [memo-domain-filter.test.ts](../e2e/tests/web/memo-domain-filter.test.ts).
 - **한계·이력:** 조회 완료·필터 만족·사용자 의도 성공을 의미하지 않는다. DB-1081. 운영 도입 버전·일자 미확인.
 
+### `memo_sort_change`
+
+- **질문:** 메모 목록의 정렬 선택이 실제로 쓰이는가? 어느 보기에서 기본값과 반대쪽으로 바꾸는가?
+- **발생·제외:** 정렬 Select에서 다른 값을 고르면 URL pushState 직후 발생. 현재 값과 같은 항목은 Radix Select가 onValueChange를 부르지 않아 제외. URL 직접 진입·새로고침·뒤로 가기는 제외.
+- **속성:** 필수 `sort: "created_at"|"updated_at"`, `view: "grid"|"list"|"domain"`. 기본 정렬(list=created_at, 그 외 updated_at)은 코드 규칙이라 파생 속성을 두지 않음.
+- **단위·중복:** 선택 변경당 1회.
+- **근거·테스트:** [MemoSortSelect.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoView/MemoSortSelect.tsx); 테스트: [memo-pagination.test.ts](../e2e/tests/web/memo-pagination.test.ts)(정렬 흐름, 이벤트 검증 없음).
+- **한계·이력:** 정렬 결과를 실제로 읽었는지는 의미하지 않는다. DB-1348. 운영 도입 버전·일자 미확인.
+
 ### `memo_status_toggle`
 
 - **질문:** 위시·중요·읽는 중 상태를 어떻게 바꾸는가?
@@ -228,10 +237,10 @@
 
 - **질문:** 카테고리 변경과 입력 경로가 사용되는가?
 - **발생·제외:** 공용 patch 성공 뒤 category_id 키가 있으면 발생(source 전달 가능). upsert 수정은 변경값만 전달. 웹 일괄 MemoOption은 mutation 호출 전에 params 없이 별도 기록한다.
-- **속성:** params 자체 선택; 존재하면 필수 `action: "set"|"clear"`, 선택 `source: "button"|"hash"|"ai"`(TCategoryChangeSource). 공용 해석은 category_id=null일 때 clear.
+- **속성:** params 자체 선택; 존재하면 필수 `action: "set"|"clear"`, 선택 `source: "button"|"hash"|"ai"|"shortcut"`(TCategoryChangeSource; shortcut은 카테고리 팝업의 Alt/Option+숫자 선택). 공용 해석은 category_id=null일 때 clear.
 - **단위·중복:** 공용 변경 해석당 1회 또는 웹 일괄 조작당 1회. 일괄 경로는 메모 수만큼 발화하지 않음.
 - **근거·테스트:** [memoUpdateEvents.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.ts) · [useMemoPatchMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts) · [MemoOption.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoCardFooter/MemoOption.tsx); 테스트: [memoUpdateEvents.test.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.test.ts).
-- **한계·이력:** params 없는 행을 경로/성공으로 추정하지 않는다. 모든 행이 서버 성공 뒤 발생하는 이벤트가 아니다. DB-1158. 운영 도입 버전·일자 미확인.
+- **한계·이력:** params 없는 행을 경로/성공으로 추정하지 않는다. 모든 행이 서버 성공 뒤 발생하는 이벤트가 아니다. DB-1158. source `shortcut` 추가: DB-1353. 운영 도입 버전·일자 미확인.
 
 ### `memo_undo`
 
@@ -822,6 +831,15 @@
 - **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28no-auth%29/install/_components/openSidePanelCTA.tsx); [관련 테스트](../e2e/tests/web/installGuide.test.ts).
 - **한계·이력:** 확장 API 완료 대리 지표이며 편집 준비·메모 저장을 뜻하지 않음. 툴바/단축키로 연 것은 이 클릭에 포함하지 않는다. DB-1230. 도입 버전·일자 미확인.
 
+### `install_guide_memos_click`
+
+- **질문:** 새 메모의 서버 저장이 확인된 뒤 가이드에서 내 메모 목록으로 이어지는가?
+- **발생·제외:** 설치 가이드의 활성화된 ‘내 메모 보기’ 버튼을 사용자가 클릭할 때, 언어별 메모 목록 이동 직전에 전송한다. 비활성 버튼·조회/저장 상태 변화·기존 메모 최초 조회는 제외한다.
+- **속성:** 추가 속성 없음. 메모 본문·ID·URL은 전송하지 않는다.
+- **단위·중복:** 활성 클릭당 1회 시도. 자동 조회는 클릭 수에 포함하지 않는다.
+- **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28no-auth%29/install/_components/installGuideSteps.tsx); [관련 테스트](../e2e/tests/web/installGuide.test.ts).
+- **한계·이력:** 목록 도착/열람 성공을 뜻하지 않는다. DB-1346 메모 중심 3단계·저장 후 목록 CTA 추가.
+
 ### `notice_view`
 
 - **질문:** 표시 가능한 공지가 패널에 노출됐는가?
@@ -938,6 +956,24 @@
 - **단위·중복:** POST 요청 완료당 1회. 오류 후 재시도는 별도 이벤트.
 - **근거·테스트:** [UnsubscribeCard.tsx](../apps/web/src/app/%5Blng%5D/%28no-auth%29/unsubscribe/_components/UnsubscribeCard.tsx); 이벤트 전용 단위 검증 미확인.
 - **한계·이력:** 토큰 없이 페이지를 연 사용자의 의도는 측정할 수 없다. 수신 거부 성공이 메일 발송 실제 중단을 보장하지 않는다. 도입 버전·일자 미확인.
+
+### `blog_reading_sort_change`
+
+- **질문:** 정주행 목록에서 사용자가 정렬 방향을 바꾸는가, 어느 방향을 선호하는가?
+- **발생·제외:** useBlogReading의 handleSortChange가 호출될 때. BlogSourceFilter의 피드 블로그 필터 선택으로 인해 handleBlogFilterClick 내부에서 발생하는 자동 정렬 변경은 제외한다.
+- **속성:** 필수 `sort: TBlogReadingSort`=oldest/newest.
+- **단위·중복:** 사용자 정렬 변경 콜백당 1회. 사용자·방향별 중복 제거 없음.
+- **근거·테스트:** [useBlogReading.ts](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/blogs/_hooks/useBlogReading.ts); 이벤트 전용 단위 검증 미확인.
+- **한계·이력:** 추가된 작업: —. 도입 버전·일자 미확인.
+
+### `blog_source_filter_change`
+
+- **질문:** 정주행 목록에서 사용자가 특정 블로그 출처로 필터링하는가, 아니면 전체 보기를 유지하는가?
+- **발생·제외:** useBlogReading의 handleBlogFilterClick가 호출될 때. BlogSourceFilter의 출처 버튼(전체 또는 특정 블로그)을 클릭한 직후.
+- **속성:** 필수 `is_all: boolean`(전체 보기 선택이면 true, 특정 블로그 선택이면 false).
+- **단위·중복:** 필터 변경 콜백당 1회. 사용자·필터별 중복 제거 없음.
+- **근거·테스트:** [useBlogReading.ts](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/blogs/_hooks/useBlogReading.ts); 이벤트 전용 단위 검증 미확인.
+- **한계·이력:** 추가된 작업: —. 도입 버전·일자 미확인.
 
 ## 코드 반영과 운영 보급을 확인해야 할 항목
 

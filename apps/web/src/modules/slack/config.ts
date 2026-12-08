@@ -22,6 +22,15 @@ export const getSlackBotToken = (): string =>
 export const getGithubDispatchToken = (): string =>
 	requireServerEnv("GITHUB_DISPATCH_TOKEN");
 
+/** 제안 버튼이 업무 로그 카드를 갱신할 때 쓰는 노션 내부 통합 토큰. */
+export const getNotionToken = (): string => requireServerEnv("NOTION_TOKEN");
+
+/**
+ * 제안 버튼([만들자]·[보류]·[다신 제안 X])을 누를 수 있는 유일한 사람(웹 메모 Slack 멤버 ID).
+ * 환경과 무관한 고정값이라 환경변수가 아닌 상수로 둡니다.
+ */
+export const SLACK_APPROVER_USER_ID = "U0BRTBF6EP5";
+
 /** 배포를 트리거할 대상 레포지토리. 환경마다 다르지 않아 환경변수 없이 상수로 둡니다. */
 export const GITHUB_REPOSITORY = "guesung/Web-Memo";
 

@@ -57,6 +57,204 @@
   consumers: [.github/workflows/cd-web.yml]
   impact: "스테이징 배포에 alias 도메인이 붙지 않는다"
 
+- name: WEBHOOK_SECRET
+  kind: secret
+  stores: [github]
+  consumers: [apps/api/src/config/env.validation.ts, apps/api/src/webhook/webhook-secret.guard.ts, .github/workflows/cd-api-oracle.yml]
+  impact: "API 배포가 env 작성 단계에서 멈춘다. VM에 값이 없으면 API가 시작 검증에서 죽는다"
+  note: "Supabase(DB 웹훅·가입 트리거)가 API를 부를 때 x-webhook-secret 헤더에 싣는 공유 비밀. 32자 이상 무작위 값. 웹훅 전환(Phase 1-C) 때 Supabase 쪽에도 같은 값을 넣고, 바꿀 때는 양쪽을 함께 바꾼다. CRON_SECRET·BLOG_CATALOG_INGEST_SECRET을 재사용하지 않는다"
+
+- name: DATABASE_URL
+  kind: secret
+  stores: [github]
+  consumers: [apps/api/src/config/env.validation.ts, apps/api/src/prisma/prisma.service.ts, apps/api/prisma.config.ts, .github/workflows/cd-api-oracle.yml]
+  impact: "API 배포가 env 작성 단계에서 멈춘다. VM에 값이 없으면 API가 시작 검증에서 죽는다"
+  note: "API 서버 전용 DB 역할(api_server)의 Postgres 접속 주소. Supabase 풀러의 세션 모드(포트 5432)에 sslmode=verify-full로 붙는다(CA는 이미지에 들어 있다). 배포 때 VM env/api.env에 쓴다. postgres·service_role 계정의 주소를 넣지 않는다"
+
+- name: ORACLE_SSH_HOST
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-web-oracle.yml, .github/workflows/cd-api-oracle.yml]
+  impact: "Oracle VM에 접속하지 못해 VM staging 배포·롤백이 멈춘다. Vercel 배포에는 영향 없다"
+  note: "VM 공인 IP(또는 호스트명). ORACLE_DEPLOY_ENABLED를 켜기 전에 등록한다"
+
+- name: ORACLE_SSH_KEY
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-web-oracle.yml, .github/workflows/cd-api-oracle.yml]
+  impact: "Oracle VM의 deploy 사용자로 SSH 인증하지 못해 VM 배포·롤백이 멈춘다"
+  note: "~/.ssh/webmemo_oci 개인키 전문. 배포 전용 키로 바꿀 수 있다"
+
+- name: ORACLE_SSH_KNOWN_HOSTS
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-web-oracle.yml, .github/workflows/cd-api-oracle.yml]
+  impact: "호스트 키 검증이 실패해 VM 배포·롤백이 멈춘다"
+  note: "ssh-keyscan <VM IP> 결과. VM을 다시 만들면 갱신한다"
+
+- name: GRAFANA_CLOUD_LOKI_URL
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-web-oracle.yml]
+  impact: "VM 컨테이너 로그가 Loki로 가지 않아 5xx 알림이 오지 않는다. 앱·배포에는 영향 없다"
+  note: "Grafana Cloud Loki push 주소(.../loki/api/v1/push). 비어 있으면 alloy를 띄우지 않는다"
+
+- name: GRAFANA_CLOUD_LOKI_USER
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-web-oracle.yml]
+  impact: "Loki 인증 실패로 로그 수집이 멈춘다"
+  note: "Loki 사용자(숫자 ID)"
+
+- name: GRAFANA_CLOUD_PROM_URL
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-web-oracle.yml]
+  impact: "VM 지표가 가지 않아 메모리·OOM·수집 끊김 알림이 오지 않는다"
+  note: "Grafana Cloud Prometheus remote_write 주소(.../api/prom/push)"
+
+- name: GRAFANA_CLOUD_PROM_USER
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-web-oracle.yml]
+  impact: "Prometheus 인증 실패로 지표 수집이 멈춘다"
+  note: "Prometheus 사용자(숫자 ID)"
+
+- name: GRAFANA_CLOUD_WRITE_TOKEN
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-web-oracle.yml]
+  impact: "Alloy가 로그·지표를 쓰지 못한다"
+  note: "Cloud Access Policy 토큰(logs:write·metrics:write만)"
+
+- name: GRAFANA_URL
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "알림 규칙을 Terraform으로 적용하지 못한다"
+  note: "Grafana Cloud 스택 주소"
+
+- name: GRAFANA_TF_TOKEN
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "알림 규칙·연락처를 적용하지 못한다"
+  note: "Terraform 전용 서비스 계정 토큰(Editor)"
+
+- name: GRAFANA_SM_URL
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "외부 헬스체크를 적용하지 못한다"
+  note: "Synthetic Monitoring API 주소(스택 리전별)"
+
+- name: GRAFANA_SM_TOKEN
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "외부 헬스체크를 적용하지 못한다"
+  note: "Synthetic Monitoring 액세스 토큰"
+
+- name: GRAFANA_PROM_DATASOURCE_UID
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "지표 기반 알림 규칙을 만들지 못한다"
+  note: "grafanacloud-<stack>-prom 데이터 소스 UID"
+
+- name: GRAFANA_LOKI_DATASOURCE_UID
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "5xx 알림 규칙을 만들지 못한다"
+  note: "grafanacloud-<stack>-logs 데이터 소스 UID"
+
+- name: TF_STATE_BUCKET
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "Terraform state를 읽지 못해 plan·apply가 문법 확인만 하고 끝난다"
+  note: "Oracle Object Storage 버킷 이름"
+
+- name: TF_STATE_ENDPOINT
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "Terraform state 저장소에 접속하지 못한다"
+  note: "https://<namespace>.compat.objectstorage.ap-osaka-1.oraclecloud.com"
+
+- name: TF_STATE_ACCESS_KEY
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "Terraform state 저장소 인증에 실패한다"
+  note: "OCI Customer Secret Key의 access key"
+
+- name: TF_STATE_SECRET_KEY
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "Terraform state 저장소 인증에 실패한다"
+  note: "OCI Customer Secret Key의 secret"
+
+- name: CLOUDFLARE_API_TOKEN
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "staging DNS·SSL·Access를 Terraform으로 적용하지 못한다"
+  note: "webmemo.xyz Zone DNS·Zone Settings 편집 + 계정 Access 앱·정책 편집 권한만 가진 토큰"
+
+- name: CLOUDFLARE_ACCOUNT_ID
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "Access 앱을 적용하지 못한다"
+  note: "Cloudflare 계정 ID"
+
+- name: CLOUDFLARE_ZONE_ID
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "staging DNS·SSL 설정을 적용하지 못한다"
+  note: "webmemo.xyz zone ID"
+
+- name: STAGING_ACCESS_EMAILS
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-terraform.yml]
+  impact: "Access 허용 정책을 만들지 못해 staging에 아무도 들어가지 못한다"
+  note: "staging에 들어갈 이메일 JSON 배열. 공개 레포라 Secret에 둔다"
+
+- name: ORACLE_DEPLOY_ENABLED
+  kind: config
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/ci.yml]
+  impact: "값이 \"true\"가 아니면 develop 푸시가 Oracle VM staging에 배포되지 않는다. Vercel 배포는 그대로다"
+  note: "GitHub Actions 변수(vars)다. VM과 ORACLE_SSH_* 준비가 끝난 뒤 켠다"
+
 - name: CLIENT_ID
   kind: secret
   stores: [github]
@@ -102,19 +300,20 @@
 - name: CLAUDE_CODE_OAUTH_TOKEN
   kind: secret
   stores: [github]
-  consumers: [.github/workflows/audit-refactor.yml, .github/workflows/report-seo.yml, .github/workflows/chore-ga-events.yml, .github/workflows/chore-sentry-triage.yml, .github/workflows/chore-e2e-coverage.yml, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml]
+  consumers: [.github/workflows/audit-refactor.yml, .github/workflows/report-seo.yml, .github/workflows/chore-ga-events.yml, .github/workflows/chore-sentry-triage.yml, .github/workflows/chore-e2e-coverage.yml, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/propose-backlog.yml]
   impact: "주간 리팩토링 점검과 SEO AI 리포트, GA 이벤트 점검, Sentry AI 분석, GA 리포트 AI 인사이트가 인증에 실패한다. 리팩토링 점검은 노션 카드와 Slack 알림이 오지 않고, SEO는 기존 기계 판정 알림으로 대신하며, GA 리포트는 본문만 나가고 인사이트 스레드 댓글이 빠진다. 구독 토큰이라 만료·한도 소진으로도 실패한다"
 
 - name: NOTION_TOKEN
   kind: secret
-  stores: [github]
-  consumers: [.github/workflows/audit-refactor.yml]
-  impact: "주간 리팩토링 점검 결과가 노션 작업 카드로 만들어지지 않는다"
+  stores: [github, vercel]
+  consumers: [.github/workflows/audit-refactor.yml, .github/workflows/propose-backlog.yml, .github/scripts/propose/collect-context.mjs, apps/web/src/modules/slack/config.ts]
+  impact: "GitHub는 주간 리팩토링 점검 카드와 백로그 제안(자리 계산·카드 갱신)이, Vercel은 Slack 제안 버튼([만들자]·[보류]·[다신 제안 X])의 노션 카드 갱신이 동작하지 않는다"
+  note: "개인 업무 로그 DB에 연결된 노션 내부 통합 토큰이다. GitHub와 Vercel은 서로 읽지 못해 같은 값을 따로 등록한다"
 
 - name: SLACK_WEBHOOK_URL
   kind: secret
   stores: [github]
-  consumers: [.github/workflows/ci.yml, .github/workflows/cd-web.yml, .github/workflows/chore-ga-events.yml, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/audit-refactor.yml, .github/workflows/release-notify.yml, .github/workflows/versions.yml, .github/workflows/audit-env-registry.yml, .github/workflows/report-seo.yml, .github/workflows/audit-ga-cid-adoption.yml, .github/workflows/notify-extension-published.yml, .github/workflows/chore-e2e-coverage.yml, .github/workflows/chore-oracle-vm-retry.yml]
+  consumers: [.github/workflows/ci.yml, .github/workflows/cd-web.yml, .github/workflows/chore-ga-events.yml, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/audit-refactor.yml, .github/workflows/release-notify.yml, .github/workflows/versions.yml, .github/workflows/audit-env-registry.yml, .github/workflows/report-seo.yml, .github/workflows/audit-ga-cid-adoption.yml, .github/workflows/notify-extension-published.yml, .github/workflows/chore-e2e-coverage.yml, .github/workflows/chore-oracle-vm-retry.yml, .github/workflows/cd-terraform.yml, .github/workflows/propose-backlog.yml]
   impact: "빌드, 배포, 릴리스 결과와 리포트 알림이 오지 않는다"
 
 - name: OCI_CLI_USER
@@ -227,9 +426,9 @@
 - name: SLACK_BOT_TOKEN
   kind: secret
   stores: [github, vercel]
-  consumers: [.github/workflows/ci.yml, apps/web/src/modules/slack/config.ts, .github/workflows/report-seo.yml, .github/workflows/chore-sentry-triage.yml, .github/scripts/sentry/report-sentry-triage.mjs, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/scripts/ga/report-delivery.mjs, .github/scripts/ga/send-ga-insight.mjs]
+  consumers: [.github/workflows/ci.yml, apps/web/src/modules/slack/config.ts, .github/workflows/report-seo.yml, .github/workflows/chore-sentry-triage.yml, .github/scripts/sentry/report-sentry-triage.mjs, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/scripts/ga/report-delivery.mjs, .github/scripts/ga/send-ga-insight.mjs, .github/workflows/propose-backlog.yml, .github/scripts/propose/post-proposals.mjs]
   impact: "GitHub는 머지 스레드 생성과 댓글이, Vercel은 Slack 배포 모달이 동작하지 않는다. GA 리포트는 웹훅 폴백으로 #ga-리포트 에 본문만 올라가고 AI 인사이트 댓글과 주간 채널 분리가 빠진다"
-  note: "같은 값이어야 하지만 서로 읽지 못해 따로 등록한다. 봇(Web Memo CI)이 #ga-리포트(C0C19MXDLKD)와 #ga-주간-리포트(C0CJ1031UAV)에 초대돼 있어야 GA 리포트를 올린다"
+  note: "같은 값이어야 하지만 서로 읽지 못해 따로 등록한다. 봇(Web Memo CI)이 #ga-리포트(C0C19MXDLKD)와 #ga-주간-리포트(C0CJ1031UAV)에 초대돼 있어야 GA 리포트를, #제안(C0CQA5E84AC)에 초대돼 있어야 백로그 제안을 올린다"
 
 - name: BLOG_CATALOG_INGEST_SECRET
   kind: secret
@@ -241,8 +440,8 @@
 - name: GA4_SERVICE_ACCOUNT_JSON
   kind: secret
   stores: [github]
-  consumers: [.github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/report-seo.yml]
-  impact: "GA 리포트와 SEO Sheets 적재가 동작하지 않는다"
+  consumers: [.github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/report-seo.yml, .github/workflows/propose-backlog.yml, .github/scripts/propose/collect-context.mjs]
+  impact: "GA 리포트와 SEO Sheets 적재, 백로그 제안의 GA 근거가 동작하지 않는다"
   note: "GA 리포트 워크플로는 AI 인사이트 단계에도 이 값을 넘긴다. Claude가 query-ga-insight.mjs 로 읽기 전용 추가 조회를 할 때 쓴다"
 
 - name: GA_SHEET_ID
@@ -256,9 +455,9 @@
 - name: SUPABASE_REPORT_SERVICE_ROLE_KEY
   kind: secret
   stores: [github]
-  consumers: [.github/workflows/report-ga-weekly.yml, .github/scripts/ga/report-weekly-ga.mjs, .github/workflows/report-ga-daily.yml, .github/scripts/ga/report-daily-ga.mjs, .github/scripts/ga/ga-daily-snapshot.mjs]
-  impact: "주간 GA 리포트에서 메모 리텐션 섹션과 시트의 리텐션 칸만 빠지고, 데일리 GA 일별 지표가 적재되지 않아 관리자 GA 그래프가 갱신되지 않는다(경고만 남고 나머지 리포트는 그대로 간다)"
-  note: "Supabase 대시보드의 Project Settings > API Keys에서 service_role 키를 복사한다. 주간 워크플로는 집계 함수 memo.weekly_creation_retention 하나만 호출하고, 데일리 워크플로는 memo.ga_daily_metrics 테이블에 일별 지표를 upsert 한다. Edge Function에 플랫폼이 주입하는 SUPABASE_SERVICE_ROLE_KEY와 이름을 나눈다. 번들·Vercel에 넣지 않는다"
+  consumers: [.github/workflows/report-ga-weekly.yml, .github/scripts/ga/report-weekly-ga.mjs, .github/workflows/report-ga-daily.yml, .github/scripts/ga/report-daily-ga.mjs, .github/scripts/ga/ga-daily-snapshot.mjs, .github/workflows/propose-backlog.yml, .github/scripts/propose/collect-context.mjs]
+  impact: "주간 GA 리포트에서 메모 리텐션 섹션과 시트의 리텐션 칸이, 백로그 제안에서 피드백 근거가 빠지고, 데일리 GA 일별 지표가 적재되지 않아 관리자 GA 그래프가 갱신되지 않는다(모두 경고만 남고 나머지는 그대로 돈다)"
+  note: "Supabase 대시보드의 Project Settings > API Keys에서 service_role 키를 복사한다. 주간 GA 리포트는 집계 함수 memo.weekly_creation_retention 을, 데일리 GA 워크플로는 memo.ga_daily_metrics 테이블에 일별 지표를 upsert 하고, 백로그 제안은 feedback.feedbacks 읽기만 한다. Edge Function에 플랫폼이 주입하는 SUPABASE_SERVICE_ROLE_KEY와 이름을 나눈다. 번들·Vercel에 넣지 않는다"
 
 - name: SEO_SHEET_ID
   kind: secret
@@ -338,7 +537,7 @@
   kind: secret
   stores: [vercel]
   consumers: [apps/web/src/modules/slack/config.ts]
-  impact: "Slack에서 release.yml과 versions.yml을 실행하지 못하고, Sentry AI 분석 워크플로(chore-sentry-triage.yml)를 디스패치하지 못한다"
+  impact: "Slack에서 release.yml과 versions.yml을 실행하지 못하고, Sentry AI 분석 워크플로(chore-sentry-triage.yml)와 백로그 제안 워크플로(propose-backlog.yml)를 디스패치하지 못한다"
   note: "Vercel 서버에서 workflow_dispatch에만 쓴다. AI가 도는 워크플로에는 전달하지 않는다"
 
 - name: SENTRY_WEBHOOK_SECRET
@@ -389,8 +588,8 @@
 - name: WEB_URL
   kind: config
   stores: [envpkg, supabase]
-  consumers: [packages/env/src/config.ts, packages/supabase-edge-functions/supabase/functions/send-feedback/index.ts, packages/supabase-edge-functions/supabase/functions/_shared/webUrl.ts]
-  impact: "envpkg는 없으면 모듈 로드 즉시 실패하고, Supabase는 피드백 알림에서 관리자 링크 줄만 빠진다"
+  consumers: [packages/env/src/config.ts, packages/supabase-edge-functions/supabase/functions/_shared/webUrl.ts]
+  impact: "envpkg는 없으면 모듈 로드 즉시 실패하고, Supabase는 없으면 운영 주소(https://www.webmemo.xyz)를 쓴다"
   note: "Supabase secret은 packages/env의 production 값(https://www.webmemo.xyz)과 같아야 한다"
 
 # ---------------------------------------------------------------------------
@@ -400,8 +599,8 @@
 - name: CRON_SECRET
   kind: secret
   stores: [supabase]
-  consumers: [packages/supabase-edge-functions/supabase/functions/send-welcome-email/index.ts, packages/supabase-edge-functions/supabase/functions/send-signup-slack-notification/index.ts, packages/supabase-edge-functions/supabase/functions/daily-article-reminder/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts]
-  impact: "DB 트리거·pg_cron이 부르는 함수의 호출자 확인이 실패해 가입 메일·가입 알림·아티클 리마인더가 401로 끝난다"
+  consumers: [packages/supabase-edge-functions/supabase/functions/send-welcome-email/index.ts, packages/supabase-edge-functions/supabase/functions/daily-article-reminder/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts]
+  impact: "DB 트리거·pg_cron이 부르는 함수의 호출자 확인이 실패해 가입 메일·아티클 리마인더가 401로 끝난다"
   note: "Vault의 cron_secret과 같은 값이어야 한다"
 
 - name: BLOG_DIGEST_ENABLED
@@ -414,10 +613,10 @@
 
 - name: UNSUBSCRIBE_SECRET
   kind: secret
-  stores: [supabase]
-  consumers: [packages/supabase-edge-functions/supabase/functions/_shared/reportToken.ts]
+  stores: [supabase, github]
+  consumers: [packages/supabase-edge-functions/supabase/functions/_shared/reportToken.ts, apps/api/src/config/env.validation.ts, apps/api/src/weekly-report/weekly-report.service.ts, .github/workflows/cd-api-oracle.yml]
   impact: "주간 메일의 수신 거부·클릭 기록 토큰을 서명하지 못해 report·resurface 발송이 시작 전에 실패하고, 수신 거부·클릭 링크가 모두 홈으로만 간다"
-  note: "32자 이상 무작위 값. 바꾸면 이미 보낸 메일의 수신 거부·클릭 링크가 무효가 된다"
+  note: "32자 이상 무작위 값. 바꾸면 이미 보낸 메일의 수신 거부·클릭 링크가 무효가 된다. 토큰을 만드는 Edge Function(Supabase secret)과 검증하는 API 서버(GitHub Secret → VM env/api.env)가 같은 값을 써야 한다"
 
 - name: RESURFACE_ENABLED
   kind: config
@@ -435,19 +634,26 @@
 
 - name: SLACK_FEEDBACK_WEBHOOK_URL
   kind: secret
-  stores: [supabase]
-  consumers: [packages/supabase-edge-functions/supabase/functions/send-feedback/index.ts]
-  impact: "피드백 Slack 알림이 오지 않는다"
+  stores: [github]
+  consumers: [apps/api/src/feedback/feedback.service.ts, .github/workflows/cd-api-oracle.yml]
+  impact: "피드백 Slack 알림이 오지 않는다. 없으면 API 배포가 env 작성 단계에서 멈춘다"
+  note: "API 서버가 쓴다(GitHub Secret → 배포 때 VM env/api.env)"
 
 - name: SLACK_SIGNUP_WEBHOOK_URL
   kind: secret
-  stores: [supabase]
-  consumers: [packages/supabase-edge-functions/supabase/functions/send-signup-slack-notification/index.ts]
-  impact: "신규 가입 Slack 알림이 오지 않는다. 함수가 예외를 던지고 로그에만 남는다"
+  stores: [github]
+  consumers: [apps/api/src/signup/signup.service.ts, .github/workflows/cd-api-oracle.yml]
+  impact: "신규 가입 Slack 알림이 오지 않는다. 없으면 API 배포가 env 작성 단계에서 멈춘다"
+  note: "API 서버가 쓴다(GitHub Secret → 배포 때 VM env/api.env)"
 
 # ---------------------------------------------------------------------------
 # 플랫폼이 주입하는 값: 등록하지 않는다. 코드가 읽으므로 이름만 적어 둔다
 # ---------------------------------------------------------------------------
+
+- name: PORT
+  kind: platform
+  consumers: [apps/api/src/main.ts, apps/api/src/config/env.validation.ts]
+  note: "API 서버가 듣는 포트. infra/oracle/compose.yaml이 4000으로 주입하고, 없으면 4000이다"
 
 - name: SUPABASE_URL
   kind: platform
@@ -469,6 +675,16 @@
   consumers: [apps/chrome-extension/vite.config.mts]
   note: "Next와 Vite 같은 툴체인이 자기 값으로 채운다. 환경 구분에는 쓰지 않고 BUILD_ENV를 쓴다"
 
+- name: DEPLOY_COLOR
+  kind: platform
+  consumers: [apps/web/src/app/api/health/route.ts]
+  note: "Oracle VM의 blue·green 컨테이너에 compose(infra/oracle/compose.yaml)가 넣는다. 없으면 /api/health가 항상 200이다"
+
+- name: DEPLOY_ENV
+  kind: platform
+  consumers: [apps/web/src/app/api/version/route.ts, apps/web/Dockerfile]
+  note: "컨테이너 빌드(apps/web/Dockerfile)가 build arg로 넣는다. Vercel에서는 VERCEL_ENV를 쓰므로 등록하지 않는다"
+
 - name: CI
   kind: platform
   consumers: [e2e/playwright.config.ts]
@@ -476,7 +692,7 @@
 
 - name: VERCEL
   kind: platform
-  consumers: [apps/web/src/modules/slack/afterResponse.ts, packages/env/tsup.config.ts]
+  consumers: [packages/env/tsup.config.ts]
   note: "Vercel 빌드와 런타임이 넣는다"
   phase: build
 

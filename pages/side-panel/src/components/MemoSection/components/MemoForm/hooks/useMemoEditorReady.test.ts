@@ -8,7 +8,9 @@ import {
 	getPageKey,
 	getPathKey,
 } from "../../../../../../../../packages/shared/src/utils/Url";
-import useMemoEditorReady from "./useMemoEditorReady";
+import useMemoEditorReady, {
+	resetPanelReadyForTest,
+} from "./useMemoEditorReady";
 
 const trackEvent = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@web-memo/shared/modules/analytics", () => ({
@@ -78,6 +80,7 @@ beforeEach(() => {
 	isVisible = true;
 	hasRect = true;
 	trackEvent.mockReset().mockResolvedValue(undefined);
+	resetPanelReadyForTest();
 	props = {
 		userId: "user-1",
 		tab: { id: 1, url: "https://example.com/a" },
@@ -108,7 +111,10 @@ it("두 후보 조회가 성공한 실제 입력 가능 화면에서만 한 번 
 	await act(async () => loadCandidates());
 	expect(trackEvent).toHaveBeenCalledTimes(1);
 	expect(trackEvent).toHaveBeenCalledWith(
-		{ name: "memo_editor_ready", params: { source: "side_panel" } },
+		{
+			name: "memo_editor_ready",
+			params: { source: "side_panel", panel_ready_ms: expect.any(Number) },
+		},
 		"user-1",
 	);
 	await render();
@@ -206,4 +212,27 @@ it("유효하지 않은 탭 URL은 제외한다", async () => {
 	props.tab.url = "not a URL";
 	await render();
 	expect(trackEvent).not.toHaveBeenCalled();
+});
+
+it("패널을 연 뒤 처음 준비된 범위에만 소요 시간을 싣는다", async () => {
+	vi.spyOn(performance, "now").mockReturnValue(1234.6);
+	loadCandidates();
+	await render();
+	props.tab = { id: 1, url: "https://example.com/b" };
+	loadCandidates();
+	await render();
+	expect(trackEvent).toHaveBeenCalledTimes(2);
+	expect(trackEvent).toHaveBeenNthCalledWith(
+		1,
+		{
+			name: "memo_editor_ready",
+			params: { source: "side_panel", panel_ready_ms: 1235 },
+		},
+		"user-1",
+	);
+	expect(trackEvent).toHaveBeenNthCalledWith(
+		2,
+		{ name: "memo_editor_ready", params: { source: "side_panel" } },
+		"user-1",
+	);
 });

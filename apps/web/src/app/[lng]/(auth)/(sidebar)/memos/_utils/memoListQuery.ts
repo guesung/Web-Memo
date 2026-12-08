@@ -12,6 +12,24 @@ export function getMemoListView(
 	return view === "list" || view === "domain" ? view : "grid";
 }
 
+/** 목록을 정렬하는 시각 필드. */
+export type TMemoListSort = "created_at" | "updated_at";
+
+/**
+ * 쿼리의 정렬 값. 지원하는 값이 아니면 보기의 기본 정렬을 쓴다.
+ *
+ * @description 작성일별(list)은 작성일 묶음이 자연스러워 생성순, 나머지는 수정순이 기본이다.
+ */
+export function getMemoListSort(
+	view: TMemoListView,
+	sortParam: string | null | undefined,
+): TMemoListSort {
+	if (sortParam === "created_at" || sortParam === "updated_at") {
+		return sortParam;
+	}
+	return view === "list" ? "created_at" : "updated_at";
+}
+
 /**
  * 라우트 필터와 URL 조건을 메모 목록 조회 조건으로 바꾼다.
  *
@@ -24,17 +42,20 @@ export function getMemoListQueryParams({
 	category,
 	view,
 	domainParam,
+	sortParam,
 	searchQuery,
 }: {
 	filter: Exclude<TMemoFilter, "plan">;
 	category: string;
 	view: TMemoListView;
 	domainParam: string | null | undefined;
+	/** 정규화 전 `?sort` 원문 */
+	sortParam: string | null | undefined;
 	searchQuery: string;
 }): IFMemosInfiniteQueryParams {
 	return {
 		category,
-		sortBy: view === "list" ? "created_at" : "updated_at",
+		sortBy: getMemoListSort(view, sortParam),
 		isWish: filter === "wish",
 		isStar: filter === "star" ? true : undefined,
 		isReading: filter === "reading" ? true : undefined,

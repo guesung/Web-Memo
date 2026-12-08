@@ -14,7 +14,7 @@ export default forwardRef<HTMLDivElement, DragBoxProps>(function DragBox(
 	return (
 		<div
 			className={cn(
-				"bg-primary/20 pointer-events-none fixed left-0 top-0 z-[40] h-[1px] w-[1px] origin-top-left",
+				"bg-primary/20 pointer-events-none fixed left-0 top-0 z-[40] h-0 w-0",
 				className,
 			)}
 			ref={ref}

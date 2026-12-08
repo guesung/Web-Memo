@@ -605,6 +605,16 @@
 	"past_memo_dismiss": {
 		"message": "무시"
 	},
+	"category_shortcut_hint": {
+		"message": "단축키 $KEY$",
+		"description": "팝업 항목의 번호 단축키 안내(스크린 리더용)",
+		"placeholders": {
+			"key": {
+				"content": "$1",
+				"example": "Option 2"
+			}
+		}
+	},
 	"category_create_named": {
 		"message": "'$NAME$' 만들기",
 		"description": "팝업에서 검색어로 새 카테고리 만들기",

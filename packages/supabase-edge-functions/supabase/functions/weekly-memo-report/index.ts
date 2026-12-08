@@ -15,6 +15,7 @@ import {
   signUnsubscribeToken,
   type TReportKind,
 } from "../_shared/reportToken.ts";
+import { API_URL } from "../_shared/apiUrl.ts";
 import { readWebUrl } from "../_shared/webUrl.ts";
 import {
   getKstDayStart,
@@ -111,7 +112,7 @@ const fetchWeekMemos = async (
 interface IFUnsubscribeLinks {
   /** 푸터·List-Unsubscribe 두 번째 항목: 웹 확인 페이지 */
   pageUrl: string;
-  /** List-Unsubscribe 첫 항목: One-Click POST를 받는 엣지 함수 */
+  /** List-Unsubscribe 첫 항목: One-Click POST를 받는 API 서버 */
   oneClickUrl: string;
 }
 
@@ -123,12 +124,12 @@ const buildUnsubscribeLinks = (userId: string): IFUnsubscribeLinks => {
 
   return {
     pageUrl: `${readWebUrl()}/ko/unsubscribe?token=${token}`,
-    oneClickUrl: `${Deno.env.get("SUPABASE_URL")}/functions/v1/weekly-report-unsubscribe?token=${token}`,
+    oneClickUrl: `${API_URL}/weekly-report/unsubscribe?token=${token}`,
   };
 };
 
 /**
- * 메일 안의 우리 링크를 클릭 기록 함수(weekly-report-click) 경유 URL로 바꾸는 함수를 만든다
+ * 메일 안의 우리 링크를 API 서버의 클릭 기록(/weekly-report/click) 경유 URL로 바꾸는 함수를 만든다
  */
 const createTrackLink =
   ({
@@ -148,7 +149,7 @@ const createTrackLink =
       secret,
     );
 
-    return `${Deno.env.get("SUPABASE_URL")}/functions/v1/weekly-report-click?t=${encodeURIComponent(token)}`;
+    return `${API_URL}/weekly-report/click?t=${encodeURIComponent(token)}`;
   };
 
 /**

@@ -28,6 +28,26 @@ export function InstallGuideSteps({
 	const { isPanelOpen, isLoggedIn } = useInstallGuideProgress();
 	const activeIndex = getActiveStepIndex({ isPanelOpen, isLoggedIn });
 	const [startedAt] = useState(() => Date.now());
+	const isMountedRef = useRef(false);
+
+	useEffect(() => {
+		if (!isMountedRef.current) {
+			isMountedRef.current = true;
+			return;
+		}
+		if (activeIndex < 1) return;
+		void analytics
+			.trackEvent({
+				name: "install_guide_step_reach",
+				params: { step: activeIndex + 1 },
+			})
+			.catch((error) =>
+				console.warn(
+					"[analytics] install_guide_step_reach 전송에 실패했습니다.",
+					error,
+				),
+			);
+	}, [activeIndex]);
 
 	return (
 		<div className="md:col-span-2">

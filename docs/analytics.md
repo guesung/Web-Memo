@@ -79,7 +79,7 @@ https://www.webmemo.xyz/ko/introduce?utm_source=threads&utm_medium=social&utm_ca
 `core_action`은 분류이지 저장 성공·실제 읽음의 증명이 아닙니다. 자동 수집 `page_view`,
 서버 Measurement Protocol, 확장 전송은 경로가 다르므로 명세의 공통 계약과 개별 예외를 함께 봅니다.
 
-**신규 이벤트 (6종)**
+**신규 이벤트 (8종)**
 
 | 이름 | 분류 | 속성 |
 | --- | --- | --- |
@@ -89,6 +89,8 @@ https://www.webmemo.xyz/ko/introduce?utm_source=threads&utm_medium=social&utm_ca
 | `highlight_bubble_position_change` | `engagement` | `position: "above" \| "below"` |
 | `blog_reading_sort_change` | `engagement` | `sort: TBlogReadingSort` |
 | `blog_source_filter_change` | `engagement` | `is_all: boolean` |
+| `category_filter_apply` | `engagement` | 없음 |
+| `install_guide_step_reach` | `engagement` | `step: number` |
 
 ## 앱(apps/app)
 

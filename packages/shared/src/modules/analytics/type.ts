@@ -400,7 +400,9 @@ export type TAnalyticsEvent =
 	| {
 			name: "blog_source_filter_change";
 			params: { is_all: boolean };
-	  };
+	  }
+	| { name: "category_filter_apply" }
+	| { name: "install_guide_step_reach"; params: { step: number } };
 
 /** 이벤트 이름만 추린 유니온. */
 export type TAnalyticsEventName = TAnalyticsEvent["name"];
@@ -510,4 +512,6 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	highlight_bubble_position_change: "engagement",
 	blog_reading_sort_change: "engagement",
 	blog_source_filter_change: "engagement",
+	category_filter_apply: "engagement",
+	install_guide_step_reach: "engagement",
 };

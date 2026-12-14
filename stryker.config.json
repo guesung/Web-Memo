@@ -1,0 +1,19 @@
+{
+	"$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+	"testRunner": "vitest",
+	"plugins": ["@stryker-mutator/vitest-runner"],
+	"vitest": {
+		"configFile": "vitest.config.ts",
+		"related": true
+	},
+	"mutate": [
+		"pages/side-panel/src/utils/offlineMemoQueue.ts",
+		"packages/shared/src/utils/Url.ts"
+	],
+	"ignorePatterns": [".claude", ".codex", ".agents", "apps/app", "apps/api", "e2e", "infra"],
+	"coverageAnalysis": "perTest",
+	"reporters": ["progress", "clear-text", "html"],
+	"htmlReporter": {
+		"fileName": "reports/mutation/index.html"
+	}
+}

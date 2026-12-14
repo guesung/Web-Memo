@@ -1084,4 +1084,264 @@ describe("flushOfflineMemoQueue", () => {
 		expect(memoService.insertMemo).toHaveBeenCalledTimes(1);
 		expect(await getPendingOfflineMemos()).toEqual([]);
 	});
+
+	const serverRow = (
+		overrides: Partial<{
+			updated_at: string;
+			title: string;
+			memo: string;
+			impression: string;
+			actionItem: string;
+		}> = {},
+	) => ({
+		id: 1,
+		updated_at: "2026-02-02T00:00:00.000Z",
+		title: "제목",
+		memo: "본문",
+		impression: "",
+		actionItem: "",
+		...overrides,
+	});
+
+	it.each([
+		["title", { title: "다른 제목" }],
+		["memo", { memo: "다른 본문" }],
+		["impression", { impression: "다른 소감" }],
+		["actionItem", { actionItem: "다른 실천 항목" }],
+	])(
+		"서버 내용이 %s만 달라도 이미 반영된 것으로 보지 않고 충돌 사본을 만든다",
+		async (_field, diff) => {
+			await enqueueOfflineMemo(createItem({ memoId: 1 }));
+			const memoService = buildMemoService({
+				getMemoById: vi.fn(async () => ({
+					data: [serverRow(diff)],
+					error: null,
+				})),
+				insertMemo: vi.fn(async () => ({
+					data: [{ id: 2, updated_at: "2026-02-03" }],
+					error: null,
+				})),
+			});
+
+			const result = await flushOfflineMemoQueue({
+				userId: "user-1",
+				memoService,
+			});
+
+			expect(memoService.insertMemo).toHaveBeenCalledTimes(1);
+			expect(result.noOpCount).toBe(0);
+			expect(result.conflicts).toEqual([
+				{ oldMemoId: 1, newMemoId: 2, url: "https://example.com/a" },
+			]);
+		},
+	);
+
+	it("새 메모 insert에 제목·본문·소감·실천 항목·URL을 담는다", async () => {
+		await enqueueOfflineMemo(createItem());
+		const memoService = buildMemoService();
+
+		await flushOfflineMemoQueue({ userId: "user-1", memoService });
+
+		expect(memoService.insertMemo).toHaveBeenCalledWith({
+			title: "제목",
+			memo: "본문",
+			impression: "",
+			actionItem: "",
+			url: "https://example.com/a",
+		});
+	});
+
+	it("충돌 사본 insert에도 제목·본문·소감·실천 항목·URL을 담는다", async () => {
+		await enqueueOfflineMemo(createItem({ memoId: 1 }));
+		const memoService = buildMemoService({
+			getMemoById: vi.fn(async () => ({
+				data: [serverRow({ memo: "다른 곳에서 바뀐 본문" })],
+				error: null,
+			})),
+		});
+
+		await flushOfflineMemoQueue({ userId: "user-1", memoService });
+
+		expect(memoService.insertMemo).toHaveBeenCalledWith({
+			title: "제목",
+			memo: "본문",
+			impression: "",
+			actionItem: "",
+			url: "https://example.com/a",
+		});
+	});
+
+	it("새 메모 insert 직전에 인증 범위가 바뀌면 insert를 보내지 않는다", async () => {
+		await enqueueOfflineMemo(createItem());
+		const memoService = buildMemoService();
+		let checks = 0;
+
+		await flushOfflineMemoQueue({
+			userId: "user-1",
+			memoService,
+			// 첫 확인은 flush 루프, 두 번째가 insert 직전이다
+			shouldContinue: () => ++checks <= 1,
+		});
+
+		expect(memoService.insertMemo).not.toHaveBeenCalled();
+		expect(await getPendingOfflineMemos()).toHaveLength(1);
+	});
+
+	it("충돌 사본 insert 직전에 인증 범위가 바뀌면 insert를 보내지 않는다", async () => {
+		await enqueueOfflineMemo(createItem({ memoId: 1 }));
+		const memoService = buildMemoService({
+			getMemoById: vi.fn(async () => ({
+				data: [serverRow({ memo: "다른 곳에서 바뀐 본문" })],
+				error: null,
+			})),
+		});
+		let checks = 0;
+
+		await flushOfflineMemoQueue({
+			userId: "user-1",
+			memoService,
+			// flush 루프 · 조회 직전까지는 유효하고, 세 번째(충돌 insert 직전)에 바뀐다
+			shouldContinue: () => ++checks <= 2,
+		});
+
+		expect(memoService.getMemoById).toHaveBeenCalledTimes(1);
+		expect(memoService.insertMemo).not.toHaveBeenCalled();
+		expect(await getPendingOfflineMemos()).toHaveLength(1);
+	});
+
+	it("update가 저장된 행을 돌려주지 않으면 성공으로 치지 않고 대기열에 남긴다", async () => {
+		await enqueueOfflineMemo(createItem({ memoId: 1 }));
+		const memoService = buildMemoService({
+			getMemoById: vi.fn(async () => ({
+				data: [serverRow({ updated_at: "2026-01-01T00:00:00.000Z" })],
+				error: null,
+			})),
+			updateMemo: vi.fn(async () => ({ data: [], error: null })),
+		});
+
+		const result = await flushOfflineMemoQueue({
+			userId: "user-1",
+			memoService,
+		});
+
+		expect(memoService.updateMemo).toHaveBeenCalledTimes(1);
+		expect(result.syncedCount).toBe(0);
+		expect(await getPendingOfflineMemos()).toHaveLength(1);
+	});
+
+	it("충돌 사본 insert가 저장된 행을 돌려주지 않으면 성공으로 치지 않고 대기열에 남긴다", async () => {
+		await enqueueOfflineMemo(createItem({ memoId: 1 }));
+		const memoService = buildMemoService({
+			getMemoById: vi.fn(async () => ({
+				data: [serverRow({ memo: "다른 곳에서 바뀐 본문" })],
+				error: null,
+			})),
+			insertMemo: vi.fn(async () => ({ data: [], error: null })),
+		});
+
+		const result = await flushOfflineMemoQueue({
+			userId: "user-1",
+			memoService,
+		});
+
+		expect(memoService.insertMemo).toHaveBeenCalledTimes(1);
+		expect(result.syncedCount).toBe(0);
+		expect(result.conflicts).toEqual([]);
+		expect(await getPendingOfflineMemos()).toHaveLength(1);
+	});
+
+	describe("ACK 재기준화", () => {
+		const SENT_BASE = "2026-01-01T00:00:00.000Z";
+		const SERVER_AFTER_UPDATE = "2026-01-02T00:00:00.000Z";
+
+		/**
+		 * memoId 1의 update를 보내는 동안 같은 대상의 다음 세대를 대기열에 끼워 넣는다.
+		 * enqueueOfflineMemo는 기준 시각을 이어받으므로, 다른 계보의 항목은 저장소를 직접 바꿔 만든다.
+		 * 다음 세대는 두 번째 조회에서 실패시켜 대기열에 남은 모습을 확인한다.
+		 */
+		const flushWhileReplacingNext = async (
+			nextPatch: Partial<IFOfflineMemoQueueItem>,
+			extraItems: IFOfflineMemoQueueItem[] = [],
+		) => {
+			for (const item of extraItems) await enqueueOfflineMemo(item);
+			await enqueueOfflineMemo(
+				createItem({ memoId: 1, baseUpdatedAt: SENT_BASE }),
+			);
+			const getMemoById = vi
+				.fn<TOfflineMemoQueueService["getMemoById"]>()
+				.mockResolvedValueOnce({
+					data: [serverRow({ updated_at: SENT_BASE, memo: "옛 본문" })],
+					error: null,
+				})
+				.mockRejectedValue(
+					new Error("다음 세대는 이번 flush에서 보내지 않는다"),
+				);
+			const memoService = buildMemoService({
+				getMemoById,
+				updateMemo: vi.fn(async () => {
+					const queue = storage.offlineMemoQueue as IFOfflineMemoQueueItem[];
+					storage = {
+						...storage,
+						offlineMemoQueue: queue.map((queued) =>
+							queued.userId === "user-1" && queued.memoId === 1
+								? {
+										...queued,
+										...nextPatch,
+										data: { ...queued.data, memo: "다음 세대" },
+										revision: "next-generation",
+									}
+								: queued,
+						),
+					};
+					return {
+						data: [{ id: 1, updated_at: SERVER_AFTER_UPDATE }],
+						error: null,
+					};
+				}),
+			});
+
+			await flushOfflineMemoQueue({ userId: "user-1", memoService });
+
+			return getPendingOfflineMemos();
+		};
+
+		it("뒤이은 수정은 새 기준으로 옮기되 originUrl은 붙이지 않고 다른 대기 항목은 그대로 둔다", async () => {
+			const otherUserItem = createItem({
+				userId: "user-2",
+				url: "https://example.com/other-user",
+			});
+
+			const pending = await flushWhileReplacingNext({}, [otherUserItem]);
+
+			expect(pending).toHaveLength(2);
+			expect(pending).toContainEqual(
+				expect.objectContaining({ userId: "user-2", url: otherUserItem.url }),
+			);
+			const next = pending.find((item) => item.userId === "user-1");
+			expect(next).toMatchObject({
+				memoId: 1,
+				baseUpdatedAt: SERVER_AFTER_UPDATE,
+				data: { memo: "다음 세대" },
+			});
+			expect(next?.originUrl).toBeUndefined();
+		});
+
+		it.each<[string, Partial<IFOfflineMemoQueueItem>]>([
+			["기준 시각", { baseUpdatedAt: "2026-01-05T00:00:00.000Z" }],
+			["URL", { url: "https://example.com/moved" }],
+			["메모 ID", { memoId: 2, originMemoId: 1 }],
+		])(
+			"%s이 다른 항목은 보낸 것의 뒤이은 수정이 아니므로 옮기지 않는다",
+			async (_label, patch) => {
+				const pending = await flushWhileReplacingNext(patch);
+
+				expect(pending).toHaveLength(1);
+				expect(pending[0]).toMatchObject({
+					baseUpdatedAt: patch.baseUpdatedAt ?? SENT_BASE,
+					memoId: patch.memoId ?? 1,
+					data: { memo: "다음 세대" },
+				});
+			},
+		);
+	});
 });

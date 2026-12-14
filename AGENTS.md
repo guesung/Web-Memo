@@ -203,6 +203,7 @@ pnpm lint:syncpack     # 패키지 간 의존성 버전 정합
 pnpm type-check
 pnpm type-check:scripts  # scripts/ai-reviewer (워크스페이스 밖이라 별도)
 pnpm test:jest         # 단위 테스트 (Vitest)
+pnpm test:mutation     # 핵심 모듈 뮤테이션 테스트 (Stryker, 수동 실행 · 대상은 stryker.config.json의 mutate)
 pnpm test:e2e          # E2E (Playwright)
 pnpm test:e2e:ui       # E2E UI 모드
 pnpm test-report:e2e

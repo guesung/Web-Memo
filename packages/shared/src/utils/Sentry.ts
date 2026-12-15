@@ -4,6 +4,7 @@ import {
 	init,
 	setUser,
 } from "@sentry/react";
+import { CONFIG } from "@web-memo/env";
 import { SENTRY } from "../constants";
 import { isExtension, isProduction } from "./Environment";
 import { getSupabaseClient } from "./extension/Supabase";
@@ -36,6 +37,7 @@ export const initSentry = async () => {
 
 	init({
 		dsn: SENTRY_DSN,
+		environment: CONFIG.buildEnv,
 		integrations: [browserTracingIntegration(), browserProfilingIntegration()],
 
 		tracesSampleRate: 1.0,

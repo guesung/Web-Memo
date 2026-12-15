@@ -2,11 +2,10 @@ import { skipToken } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import { QUERY_KEY } from "../../../constants";
 import type { MemoSupabaseClient } from "../../../types";
-import { feedbackQueryOptions } from "./useFeedbackQuery";
-import { feedbacksQueryOptions } from "./useFeedbacksQuery";
+import { feedbackQueryOptions } from "./feedbackQueryOptions";
+import { feedbacksQueryOptions } from "./feedbacksQueryOptions";
 import { supabaseFeedbackClientQueryOptions } from "./useSupabaseFeedbackClientQuery";
 
-vi.mock("./useSupabaseClientQuery", () => ({ default: vi.fn() }));
 vi.mock("../../../utils", () => ({ AdminService: class {} }));
 vi.mock("../../../utils/extension", () => ({
 	getFeedbackSupabaseClient: vi.fn(),
@@ -51,6 +50,19 @@ describe("feedbacksQueryOptions", () => {
 
 	it("클라이언트가 없으면 queryFn이 skipToken이다", () => {
 		expect(feedbacksQueryOptions(undefined).queryFn).toBe(skipToken);
+	});
+
+	it("select가 목록과 전체 수를 나눠 돌려준다", () => {
+		const feedbacks = [
+			{ id: 1, content: "a", user_id: null, email: null, created_at: "" },
+		];
+
+		expect(
+			feedbacksQueryOptions(supabaseClient).select?.({
+				data: feedbacks,
+				count: 7,
+			}),
+		).toEqual({ feedbacks, totalCount: 7 });
 	});
 });
 

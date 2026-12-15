@@ -2,7 +2,12 @@
 
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
-import { useFeedbackQuery, useFeedbacksQuery } from "@web-memo/shared/hooks";
+import { useQuery } from "@tanstack/react-query";
+import {
+	feedbackQueryOptions,
+	feedbacksQueryOptions,
+	useSupabaseClientQuery,
+} from "@web-memo/shared/hooks";
 import { FEEDBACK_PAGE_SIZE, type IFFeedback } from "@web-memo/shared/utils";
 import {
 	Badge,
@@ -53,18 +58,28 @@ export default function FeedbackTable({ lng }: FeedbackTableProps) {
 		highlightedId === null ? [] : [highlightedId],
 	);
 
-	const { feedbacks, totalCount, isLoading } = useFeedbacksQuery({
-		searchQuery: searchQuery || undefined,
-		page: currentPage,
-		pageSize,
-	});
+	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: feedbacksData, isLoading } = useQuery(
+		feedbacksQueryOptions(supabaseClient, {
+			searchQuery: searchQuery || undefined,
+			page: currentPage,
+			pageSize,
+		}),
+	);
+	const feedbacks = feedbacksData?.feedbacks ?? [];
+	const totalCount = feedbacksData?.totalCount ?? 0;
 
 	const isHighlightedMissing =
 		highlightedId !== null &&
 		!isLoading &&
 		!feedbacks.some((feedback) => feedback.id === highlightedId);
-	const { feedback: highlightedFeedback, isLoading: isHighlightedLoading } =
-		useFeedbackQuery(isHighlightedMissing ? highlightedId : null);
+	const { data: highlightedFeedback, isLoading: isHighlightedLoading } =
+		useQuery(
+			feedbackQueryOptions(
+				supabaseClient,
+				isHighlightedMissing ? highlightedId : null,
+			),
+		);
 
 	const handleSortOrderToggle = () => {
 		setSortOrder(sortOrder === "desc" ? "asc" : "desc");

@@ -1,15 +1,8 @@
-export {
-	activeUsersStatsQueryOptions,
-	default as useActiveUsersStatsQuery,
-} from "./useActiveUsersStatsQuery";
-export {
-	adminStatsQueryOptions,
-	default as useAdminStatsQuery,
-} from "./useAdminStatsQuery";
-export {
-	adminUsersQueryOptions,
-	default as useAdminUsersQuery,
-} from "./useAdminUsersQuery";
+export { activeUsersStatsQueryOptions } from "./activeUsersStatsQueryOptions";
+export { adminStatsQueryOptions } from "./adminStatsQueryOptions";
+export { adminUsersQueryOptions } from "./adminUsersQueryOptions";
+export { feedbackQueryOptions } from "./feedbackQueryOptions";
+export { feedbacksQueryOptions } from "./feedbacksQueryOptions";
 export { default as useAiFeatureSettingsQuery } from "./useAiFeatureSettingsQuery";
 export {
 	categoryQueryOptions,
@@ -24,14 +17,6 @@ export {
 	favoritesQueryOptions,
 } from "./useFavoritesQuery";
 export {
-	default as useFeedbackQuery,
-	feedbackQueryOptions,
-} from "./useFeedbackQuery";
-export {
-	default as useFeedbacksQuery,
-	feedbacksQueryOptions,
-} from "./useFeedbacksQuery";
-export {
 	default as useMemoDomainsQuery,
 	memoDomainsQueryOptions,
 } from "./useMemoDomainsQuery";
@@ -45,6 +30,7 @@ export {
 	default as usePlannedMemosQuery,
 	plannedMemosQueryOptions,
 } from "./usePlannedMemosQuery";
+export { userGrowthQueryOptions } from "./userGrowthQueryOptions";
 export {
 	default as useSamePathMemoQuery,
 	samePathMemoQueryOptions,
@@ -66,7 +52,3 @@ export {
 	default as useSupabaseUserQuery,
 	userQueryOptions,
 } from "./useSupabaseUserQuery";
-export {
-	default as useUserGrowthQuery,
-	userGrowthQueryOptions,
-} from "./useUserGrowthQuery";

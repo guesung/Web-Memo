@@ -5,7 +5,11 @@ import "dayjs/locale/ko";
 
 import type { Language, LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
-import { useAdminUsersQuery } from "@web-memo/shared/hooks";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+	adminUsersQueryOptions,
+	useSupabaseClientQuery,
+} from "@web-memo/shared/hooks";
 import type { AdminUser } from "@web-memo/shared/utils";
 import {
 	Button,
@@ -44,9 +48,14 @@ export default function UserTable({ lng }: UserTableProps) {
 	const searchParams = useSearchParams();
 
 	const searchQuery = searchParams.get("q") ?? "";
-	const { users, totalCount } = useAdminUsersQuery({
-		searchQuery: searchQuery || undefined,
-	});
+	const { data: supabaseClient } = useSupabaseClientQuery();
+	const {
+		data: { users, totalCount },
+	} = useSuspenseQuery(
+		adminUsersQueryOptions(supabaseClient, {
+			searchQuery: searchQuery || undefined,
+		}),
+	);
 	const [sortKey, setSortKey] = useState<TSortKey>("created_at");
 	const [sortOrder, setSortOrder] = useState<TSortOrder>("desc");
 

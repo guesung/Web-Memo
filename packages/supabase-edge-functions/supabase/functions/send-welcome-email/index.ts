@@ -84,14 +84,6 @@ serve(async (req) => {
   }
 
   try {
-    const resendApiKey = Deno.env.get("RESEND_API_KEY");
-
-    if (!resendApiKey) {
-      throw new Error(
-        "RESEND_API_KEY 시크릿이 없습니다. supabase secrets set RESEND_API_KEY=... 로 등록하세요.",
-      );
-    }
-
     const triggerPayload = await req.json();
     const record: IFSignedUpUserRecord = triggerPayload.record;
 
@@ -103,6 +95,14 @@ serve(async (req) => {
       return new Response(JSON.stringify({ status: "skipped" }), {
         headers: { "Content-Type": "application/json" },
       });
+    }
+
+    const resendApiKey = Deno.env.get("RESEND_API_KEY");
+
+    if (!resendApiKey) {
+      throw new Error(
+        "RESEND_API_KEY 시크릿이 없습니다. supabase secrets set RESEND_API_KEY=... 로 등록하세요.",
+      );
     }
 
     // 제목 헤더에 줄바꿈이 섞이면 메일이 깨지므로 공백으로 편다.

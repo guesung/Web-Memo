@@ -7,11 +7,18 @@ vi.mock("@web-memo/env", () => ({
 const mocks = vi.hoisted(() => ({
 	getSession: vi.fn(),
 	setSession: vi.fn(),
+	getUser: vi.fn(),
+	signOut: vi.fn(),
 	getCookie: vi.fn(),
 }));
 vi.mock("@supabase/supabase-js", () => ({
 	createClient: () => ({
-		auth: { getSession: mocks.getSession, setSession: mocks.setSession },
+		auth: {
+			getSession: mocks.getSession,
+			setSession: mocks.setSession,
+			getUser: mocks.getUser,
+			signOut: mocks.signOut,
+		},
 	}),
 }));
 vi.mock("../../modules/chrome-storage", () => ({ ChromeSyncStorage: {} }));
@@ -21,6 +28,10 @@ beforeEach(() => {
 	vi.stubGlobal("chrome", { cookies: { get: mocks.getCookie } });
 	mocks.getSession.mockReset().mockResolvedValue({ data: { session: null } });
 	mocks.setSession.mockReset().mockResolvedValue({ error: null });
+	mocks.getUser
+		.mockReset()
+		.mockResolvedValue({ data: { user: { id: "user" } }, error: null });
+	mocks.signOut.mockReset().mockResolvedValue({ error: null });
 	mocks.getCookie.mockReset().mockResolvedValue(null);
 });
 
@@ -51,6 +62,59 @@ describe("확장 Supabase 초기화 오류 계약", () => {
 		const client = await getSupabaseClient();
 		expect(await getSupabaseClient()).toBe(client);
 		expect(mocks.getCookie).not.toHaveBeenCalled();
+	});
+	it("저장된 세션을 서버가 거부하면(웹 로그아웃) 확장 세션을 지우고 로그인 필요 오류를 보낸다", async () => {
+		mocks.getSession.mockResolvedValue({
+			data: { session: { access_token: "revoked" } },
+		});
+		mocks.getUser.mockResolvedValue({
+			data: { user: null },
+			error: Object.assign(new Error("Session not found"), {
+				name: "AuthApiError",
+				status: 403,
+			}),
+		});
+		const { getSupabaseClient, SupabaseSessionRequiredError } = await import(
+			"./Supabase"
+		);
+
+		await expect(getSupabaseClient()).rejects.toBeInstanceOf(
+			SupabaseSessionRequiredError,
+		);
+		expect(mocks.signOut).toHaveBeenCalledWith({ scope: "local" });
+	});
+	it("저장된 세션이 거부돼도 웹에 새로 로그인한 쿠키가 있으면 그 쿠키로 복원한다", async () => {
+		mocks.getSession.mockResolvedValue({
+			data: { session: { access_token: "revoked" } },
+		});
+		mocks.getUser.mockResolvedValue({
+			data: { user: null },
+			error: Object.assign(new Error("Session not found"), {
+				name: "AuthApiError",
+				status: 403,
+			}),
+		});
+		mocks.getCookie.mockResolvedValue({ value: "fresh-token" });
+		const { getSupabaseClient } = await import("./Supabase");
+
+		await expect(getSupabaseClient()).resolves.toBeDefined();
+		expect(mocks.setSession).toHaveBeenCalledWith({
+			access_token: "fresh-token",
+			refresh_token: "fresh-token",
+		});
+	});
+	it("저장된 세션 확인이 네트워크 오류로 실패하면 세션을 지우지 않고 클라이언트를 그대로 쓴다", async () => {
+		mocks.getSession.mockResolvedValue({
+			data: { session: { access_token: "test" } },
+		});
+		mocks.getUser.mockResolvedValue({
+			data: { user: null },
+			error: new TypeError("Failed to fetch"),
+		});
+		const { getSupabaseClient } = await import("./Supabase");
+
+		await expect(getSupabaseClient()).resolves.toBeDefined();
+		expect(mocks.signOut).not.toHaveBeenCalled();
 	});
 	it.each(["getSession", "setSession"] as const)(
 		"%s가 오류 값을 반환하면 원인을 보존하고 실패한다",

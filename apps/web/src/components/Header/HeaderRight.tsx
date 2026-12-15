@@ -21,6 +21,9 @@ import { Button } from "@web-memo/ui";
 import { LogIn, NotebookText } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import LogoutPendingDialog from "./LogoutPendingDialog";
+import { requestPendingGuestCount } from "./requestPendingGuestCount";
 import ToggleTheme from "./ToggleTheme";
 
 export default function HeaderRight({ lng }: LanguageType) {
@@ -38,7 +41,21 @@ export default function HeaderRight({ lng }: LanguageType) {
 
 	const isLoginPage = pathname === `/${lng}${PATHS.login}`;
 
-	const handleSignoutClick = () => {
+	const [pendingGuestCount, setPendingGuestCount] = useState(0);
+	const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+	const handleSignoutClick = async () => {
+		// 메뉴가 열린 채 확인 창이 뜨면 두 오버레이가 겹쳐 닫힐 때 화면이 먹통이 되므로 먼저 닫는다.
+		setIsMenuOpen(false);
+		const pendingCount = await requestPendingGuestCount();
+		if (pendingCount > 0) {
+			setPendingGuestCount(pendingCount);
+			return;
+		}
+		signout();
+	};
+
+	const signout = () => {
 		// 세션 쿠키가 지워진 뒤에 이동해야 로그인 페이지 서버 컴포넌트가 비로그인으로 판단한다.
 		mutateSignout(undefined, {
 			onSuccess: () => {
@@ -57,7 +74,7 @@ export default function HeaderRight({ lng }: LanguageType) {
 			)}
 			<ToggleTheme />
 			{isUserLogin && (
-				<DropdownMenu>
+				<DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
 					<DropdownMenuTrigger>
 						<Avatar className="h-8 w-8">
 							<Image src={userAvatarUrl} alt="avatar" width={32} height={32} />
@@ -65,13 +82,20 @@ export default function HeaderRight({ lng }: LanguageType) {
 					</DropdownMenuTrigger>
 					<DropdownMenuContent>
 						<DropdownMenuLabel>
-							<button type="button" onClick={handleSignoutClick}>
+							<button type="button" onClick={() => void handleSignoutClick()}>
 								{t("header.logout")}
 							</button>
 						</DropdownMenuLabel>
 					</DropdownMenuContent>
 				</DropdownMenu>
 			)}
+			<LogoutPendingDialog
+				lng={lng}
+				open={pendingGuestCount > 0}
+				onOpenChange={(open) => !open && setPendingGuestCount(0)}
+				pendingCount={pendingGuestCount}
+				onConfirm={signout}
+			/>
 		</div>
 	);
 }

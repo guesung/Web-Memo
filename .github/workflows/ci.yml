@@ -84,7 +84,8 @@ jobs:
       actions: read
     outputs:
       app: ${{ steps.detect.outputs.app }}
-      extension: ${{ steps.detect.outputs.extension }}
+      # master는 변경 범위와 무관하게 커밋별 설치 파일과 Slack 다운로드 링크를 제공합니다.
+      build_extension: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/master') || steps.detect.outputs.extension == 'true' }}
       web: ${{ steps.detect.outputs.web }}
       oracle: ${{ steps.detect.outputs.oracle }}
       api: ${{ steps.detect.outputs.api }}
@@ -166,7 +167,7 @@ jobs:
       group: cd-extension-${{ github.ref == 'refs/heads/develop' && github.ref || github.run_id }}
       cancel-in-progress: ${{ github.ref == 'refs/heads/develop' }}
     needs: [ci, changes]
-    if: needs.changes.outputs.extension == 'true'
+    if: needs.changes.outputs.build_extension == 'true'
     uses: ./.github/workflows/cd-extension.yml
     secrets: inherit
     with:
@@ -298,7 +299,7 @@ jobs:
   notify-extension:
     name: Slack 확장 빌드 알림
     needs: [slack-thread, changes, cd-extension]
-    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.changes.outputs.extension == 'true' }}
+    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.changes.outputs.build_extension == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     # 이 실행의 아티팩트 목록을 조회해 확장 다운로드 버튼을 달기 위해 actions: read가 필요합니다.
@@ -320,7 +321,7 @@ jobs:
           SLACK_THREAD_TS: ${{ needs.slack-thread.outputs.thread_ts }}
           GH_TOKEN: ${{ github.token }}
           TARGET: extension
-          CHANGED: ${{ needs.changes.outputs.extension }}
+          CHANGED: ${{ needs.changes.outputs.build_extension }}
           RESULT: ${{ needs['cd-extension'].result }}
         run: node .github/scripts/deploy/notify-thread-reply.mjs
 
@@ -354,7 +355,7 @@ jobs:
   notify-pr-extension:
     name: PR 확장 다운로드 댓글
     needs: [changes, cd-extension]
-    if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.extension == 'true' }}
+    if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.build_extension == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     # 아티팩트 목록 조회에 actions: read, 댓글 작성에 pull-requests: write가 필요합니다.
@@ -377,7 +378,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           # PR 이벤트의 GITHUB_SHA는 base와 합친 가상 머지 커밋이라, 작성자가 푸시한 커밋을 따로 넘깁니다.
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          CHANGED: ${{ needs.changes.outputs.extension }}
+          CHANGED: ${{ needs.changes.outputs.build_extension }}
           RESULT: ${{ needs['cd-extension'].result }}
         run: node .github/scripts/deploy/comment-pr-extension.mjs
 
@@ -418,3 +419,16 @@ jobs:
           CWS_CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
           CWS_REFRESH_TOKEN: ${{ secrets.REFRESH_TOKEN }}
         run: node .github/scripts/deploy/notify-build-ready.mjs
+
+  deploy-preview:
+    permissions:
+      contents: read
+      actions: read
+    needs: [ci, slack-thread, cd-web, cd-extension]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/master' &&
+      needs.ci.result == 'success' && needs.slack-thread.outputs.thread_ts != ''
+    uses: ./.github/workflows/deploy-preview.yml
+    secrets: inherit
+    with:
+      thread_ts: ${{ needs.slack-thread.outputs.thread_ts }}

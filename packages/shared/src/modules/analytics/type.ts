@@ -359,7 +359,9 @@ export type TAnalyticsEvent =
 	| {
 			name: "highlight_bubble_position_change";
 			params: { position: "above" | "below" };
-	  };
+	  }
+	| { name: "category_filter_apply" }
+	| { name: "install_guide_step_reach"; params: { step: number } };
 
 /** 이벤트 이름만 추린 유니온. */
 export type TAnalyticsEventName = TAnalyticsEvent["name"];
@@ -462,4 +464,6 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	email_unsubscribe: "engagement",
 	memo_candidate_select: "core_action",
 	highlight_bubble_position_change: "engagement",
+	category_filter_apply: "engagement",
+	install_guide_step_reach: "engagement",
 };

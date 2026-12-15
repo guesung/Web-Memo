@@ -1,4 +1,5 @@
 import {
+	dispatchDeployPreview,
 	dispatchVersionReport,
 	readVerifiedSlackForm,
 } from "@src/modules/slack";
@@ -11,7 +12,7 @@ import { type NextRequest, NextResponse } from "next/server";
  *   https://<프로덕션 도메인>/api/slack/commands
  *
  * @description 스토어 조회에 필요한 자격 증명은 GitHub Actions에만 두기로 했으므로
- * (노션 「Slack에서 배포하기」(https://app.notion.com/p/40f89de02fde81f88baae972931fbc56) 참고) 여기서는 versions.yml을 킥하기만 하고, 실제 결과는
+ * (노션 「Slack에서 배포하기」(https://app.notion.com/p/40f89de02fde81f88baae972931fbc56) 참고) 여기서는 조회 워크플로를 킥하기만 하고, 실제 결과는
  * 워크플로가 채널에 게시합니다. 그래서 즉시 응답은 "조회 중"이 됩니다.
  */
 
@@ -26,13 +27,23 @@ export async function POST(request: NextRequest) {
 	}
 
 	const userId = form.get("user_id") ?? "";
+	const isDeployPreview =
+		form.get("command") === "/배포예정" ||
+		(form.get("command") === "/버전" &&
+			form.get("text")?.trim() === "배포예정");
 
 	try {
-		await dispatchVersionReport({ requestedBy: userId });
+		if (isDeployPreview) {
+			await dispatchDeployPreview({ requestedBy: userId });
+		} else {
+			await dispatchVersionReport({ requestedBy: userId });
+		}
 
 		return NextResponse.json({
 			response_type: "ephemeral",
-			text: "📦 배포 현황을 조회하고 있습니다. 잠시 뒤 채널에 올라옵니다.",
+			text: isDeployPreview
+				? "📋 배포 예정 변경사항을 조회하고 있습니다. 잠시 뒤 채널에 올라옵니다."
+				: "📦 배포 현황을 조회하고 있습니다. 잠시 뒤 채널에 올라옵니다.",
 		});
 	} catch (error) {
 		console.error("배포 현황 조회 실행 실패:", error);

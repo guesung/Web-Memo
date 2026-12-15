@@ -102,10 +102,10 @@ export interface IFSyncLoginStatusPayload {
 	isLoggedIn: boolean;
 }
 
+/** 웹 로그아웃 전에 확장이 알려 주는, 계정으로 아직 옮기지 못한 메모 개수. */
+export interface IFPendingGuestCountResponse {
+	count: number;
+}
+
 /** 실제 변경된 행 또는 검증·인증·저장 오류. */
 export type TEditHighlightResponse = TCreateHighlightResponse;
-
-/** content script가 버블을 띄워도 되는지 판단하는 로그인 여부. 세션이 없거나 확인에 실패하면 false다. */
-export interface IFGetLoginStatusResponse {
-	isLoggedIn: boolean;
-}

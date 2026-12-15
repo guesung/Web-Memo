@@ -1,8 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
+import { CONFIG } from "@web-memo/env";
 import { PATHS, SUPABASE } from "@web-memo/shared/constants";
 import type { Database } from "@web-memo/shared/types";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { getExtensionAuthCookiesToSet } from "./extensionAuthCookies";
 import { LOGIN_NEXT_PARAM } from "./nextPath";
 
 /**
@@ -82,6 +84,16 @@ export async function updateAuthorization(request: NextRequest) {
 		url.search = "";
 		url.searchParams.set(LOGIN_NEXT_PARAM, originalPath);
 		return NextResponse.redirect(url);
+	}
+
+	// 확장은 이 쿠키로 로그인을 복구한다. 로그인 콜백에서 한 번 심은 값은 세션이 갱신되면 낡으므로,
+	// 웹을 방문할 때 현재 세션과 다를 때만 다시 심는다. 엣지 캐시 경로는 여기까지 오지 않는다.
+	for (const { name, value, options } of getExtensionAuthCookiesToSet({
+		session,
+		getCookie: (cookieName) => request.cookies.get(cookieName)?.value,
+		secure: CONFIG.buildEnv !== "development",
+	})) {
+		nextResponse.cookies.set(name, value, options);
 	}
 
 	return nextResponse;

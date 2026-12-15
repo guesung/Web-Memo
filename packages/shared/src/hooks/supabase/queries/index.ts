@@ -33,6 +33,7 @@ export {
 export { default as useSupabaseFeedbackClientQuery } from "./useSupabaseFeedbackClientQuery";
 export {
 	default as useSupabaseUserQuery,
+	USER_QUERY_POLICY,
 	userQueryOptions,
 } from "./useSupabaseUserQuery";
 export { default as useUserGrowthQuery } from "./useUserGrowthQuery";

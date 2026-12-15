@@ -28,6 +28,7 @@ vi.mock("../../hooks/supabase/queries/useSupabaseClientQuery", () => ({
 	}),
 }));
 vi.mock("../../hooks/supabase/queries/useSupabaseUserQuery", () => ({
+	USER_QUERY_POLICY: { retry: false, refetchOnReconnect: false },
 	userQueryOptions: (supabaseClient: unknown) => ({
 		queryKey: ["user"],
 		queryFn: () => mocks.getUser(supabaseClient),

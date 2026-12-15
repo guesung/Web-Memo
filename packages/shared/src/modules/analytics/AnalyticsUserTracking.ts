@@ -9,7 +9,11 @@ import {
 	QUERY_KEY,
 } from "../../constants";
 import { supabaseClientQueryOptions } from "../../hooks/supabase/queries/useSupabaseClientQuery";
-import { userQueryOptions } from "../../hooks/supabase/queries/useSupabaseUserQuery";
+import {
+	USER_QUERY_POLICY,
+	userQueryOptions,
+} from "../../hooks/supabase/queries/useSupabaseUserQuery";
+import { isTransientAuthError } from "../../utils/errorReporter";
 import { SupabaseSessionRequiredError } from "../../utils/extension";
 import { analytics } from "./Analytics";
 
@@ -33,6 +37,13 @@ const isSessionMissingError = (error: unknown): boolean =>
 const isUnexpectedError = (error: Error) => !isSessionMissingError(error);
 
 /**
+ * 사용자 쿼리용 판정. 사용자 쿼리가 던지는 일시 오류(네트워크·5xx·429)는 로그아웃이 아니므로
+ * 재시도에 맡기고, id만 비운 채 삼킨다.
+ */
+const isUnexpectedUserError = (error: Error) =>
+	isUnexpectedError(error) && !isTransientAuthError(error);
+
+/**
  * 로그인 사용자 id를 Suspense 없이 조회한다.
  *
  * @description 확장의 Supabase 클라이언트 조회는 로그아웃이면 SupabaseSessionRequiredError를 던진다.
@@ -50,12 +61,12 @@ const useTrackedUserId = () => {
 		queryFn: supabaseClient
 			? userQueryOptions(supabaseClient).queryFn
 			: skipToken,
-		retry: false,
+		...USER_QUERY_POLICY,
 		// 루트 레이아웃이라 다른 화면이 사용자를 받아 둔 뒤에 붙는 경우가 많다. 기본값(0)이면 붙자마자
 		// 같은 사용자를 한 번 더 조회한다. id만 읽으면 되니 캐시가 있으면 쓰고, 비어 있을 때만 조회한다.
 		// 로그아웃의 invalidateQueries는 staleTime과 무관하게 다시 조회한다.
 		staleTime: Number.POSITIVE_INFINITY,
-		throwOnError: isUnexpectedError,
+		throwOnError: isUnexpectedUserError,
 	});
 
 	return {

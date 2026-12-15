@@ -5,6 +5,7 @@ import {
 	isAbortError,
 	isLoggedOutError,
 	isNetworkError,
+	isTransientAuthError,
 } from "./errorReporter";
 
 const createReporter = () => {
@@ -354,6 +355,47 @@ describe("isNetworkError", () => {
 			isNetworkError(new Error("Something went wrong: Failed to fetch")),
 		).toBe(false);
 		expect(isNetworkError(null)).toBe(false);
+	});
+});
+
+describe("isTransientAuthError", () => {
+	it("네트워크 실패·AuthRetryableFetchError·status 0·5xx·429는 true다", () => {
+		expect(isTransientAuthError(new TypeError("Failed to fetch"))).toBe(true);
+		expect(
+			isTransientAuthError({
+				name: "AuthRetryableFetchError",
+				message: "x",
+				status: 0,
+			}),
+		).toBe(true);
+		expect(isTransientAuthError({ name: "AuthApiError", status: 0 })).toBe(
+			true,
+		);
+		expect(isTransientAuthError({ name: "AuthApiError", status: 500 })).toBe(
+			true,
+		);
+		expect(isTransientAuthError({ name: "AuthApiError", status: 429 })).toBe(
+			true,
+		);
+	});
+
+	it("4xx 거부·세션 없음·오류 없음은 false다", () => {
+		expect(isTransientAuthError({ name: "AuthApiError", status: 401 })).toBe(
+			false,
+		);
+		expect(isTransientAuthError({ name: "AuthApiError", status: 400 })).toBe(
+			false,
+		);
+		expect(
+			isTransientAuthError(
+				Object.assign(new Error("Auth session missing"), {
+					name: "AuthSessionMissingError",
+					status: 400,
+				}),
+			),
+		).toBe(false);
+		expect(isTransientAuthError(null)).toBe(false);
+		expect(isTransientAuthError(undefined)).toBe(false);
 	});
 });
 

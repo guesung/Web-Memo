@@ -1,6 +1,5 @@
-import { skipToken, useQuery } from "@tanstack/react-query";
-import { QUERY_KEY } from "../../../constants";
-import { settingQueryOptions } from "./useSettingQuery";
+import { useQuery } from "@tanstack/react-query";
+import { optionalClientSettingQueryOptions } from "./useSettingQuery";
 import { supabaseClientQueryOptions } from "./useSupabaseClientQuery";
 
 /**
@@ -11,13 +10,9 @@ import { supabaseClientQueryOptions } from "./useSupabaseClientQuery";
  */
 const useAiFeatureSettingsQuery = () => {
 	const { data: supabaseClient } = useQuery(supabaseClientQueryOptions());
-	const { data: setting, isSuccess: isSettingLoaded } = useQuery({
-		queryKey: QUERY_KEY.setting(),
-		queryFn: supabaseClient
-			? settingQueryOptions(supabaseClient).queryFn
-			: skipToken,
-		staleTime: 1000 * 60 * 5,
-	});
+	const { data: setting, isSuccess: isSettingLoaded } = useQuery(
+		optionalClientSettingQueryOptions(supabaseClient),
+	);
 
 	return {
 		showSummary: isSettingLoaded

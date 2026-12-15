@@ -1,9 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
-import type { GetMemoResponse } from "../../../types";
+import type { GetMemoResponse, MemoSupabaseClient } from "../../../types";
 import { MemoService } from "../../../utils";
 
 import useSupabaseClientQuery from "./useSupabaseClientQuery";
+
+/** 휴지통 메모 조회의 queryKey·queryFn을 만든다. */
+export const deletedMemosQueryOptions = (supabaseClient: MemoSupabaseClient) =>
+	queryOptions({
+		queryKey: QUERY_KEY.deletedMemos(),
+		queryFn: async (): Promise<GetMemoResponse[]> => {
+			const { data } = await new MemoService(supabaseClient).getDeletedMemos();
+			return (data ?? []) as GetMemoResponse[];
+		},
+	});
 
 /**
  * 휴지통에 있는 메모를 최근에 버린 순으로 가져온다.
@@ -14,11 +24,5 @@ import useSupabaseClientQuery from "./useSupabaseClientQuery";
 export default function useDeletedMemosQuery() {
 	const { data: supabaseClient } = useSupabaseClientQuery();
 
-	return useQuery({
-		queryKey: QUERY_KEY.deletedMemos(),
-		queryFn: async (): Promise<GetMemoResponse[]> => {
-			const { data } = await new MemoService(supabaseClient).getDeletedMemos();
-			return (data ?? []) as GetMemoResponse[];
-		},
-	});
+	return useQuery(deletedMemosQueryOptions(supabaseClient));
 }

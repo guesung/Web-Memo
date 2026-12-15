@@ -18,7 +18,7 @@ export const getSlackSigningSecret = (): string =>
 export const getSlackBotToken = (): string =>
 	requireServerEnv("SLACK_BOT_TOKEN");
 
-/** release.yml / versions.yml을 실행할 수 있는 PAT (`actions: write`). */
+/** release.yml / versions.yml / deploy-preview.yml을 실행할 수 있는 PAT (`actions: write`). */
 export const getGithubDispatchToken = (): string =>
 	requireServerEnv("GITHUB_DISPATCH_TOKEN");
 

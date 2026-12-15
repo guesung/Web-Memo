@@ -120,7 +120,15 @@ export const getSupabaseClient = async () => {
 			throw toSessionRequiredError(sessionError);
 		}
 		if (session) {
-			return memoSupabaseClient;
+			// getSession은 저장된 세션을 서버 확인 없이 돌려준다. 웹에서 로그아웃하면 서버가 세션을 폐기하지만
+			// 확장에 저장된 세션은 남으므로, 서버가 거부하면 지우고 웹 쿠키로 다시 복원을 시도한다.
+			const { error: userError } = await memoSupabaseClient.auth.getUser(
+				session.access_token,
+			);
+			if (!isAuthRejectionError(userError)) {
+				return memoSupabaseClient;
+			}
+			await memoSupabaseClient.auth.signOut({ scope: "local" });
 		}
 
 		const accessTokenFromWeb = await chrome.cookies.get({

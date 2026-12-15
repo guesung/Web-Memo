@@ -14,7 +14,7 @@ GitHub Actions는 `.github/workflows/` 아래 하위 폴더를 인식하지 않�
 
 | 접두사 | 계열 |
 | --- | --- |
-| `ci`·`e2e` | PR·push마다 도는 검증 |
+| `ci`·`e2e`·`mutation` | PR·push마다 도는 검증 |
 | `cd-` | 앱별 빌드·배포 (재사용 워크플로) |
 | `release`·`versions` | 릴리스와 스토어 버전 조회. 웹의 Slack 버튼이 파일명으로 dispatch하므로 이름을 바꾸지 않습니다 |
 | `audit-` | 상태를 선언과 대조하는 감사 |
@@ -25,6 +25,7 @@ GitHub Actions는 `.github/workflows/` 아래 하위 폴더를 인식하지 않�
 | --- | --- | --- | --- |
 | `ci.yml` | push(develop·master), pull_request | 해당 push·PR 이벤트마다 | `deploy/resolve-affected-base.sh` · `deploy/detect-affected-apps.sh` · `deploy/notify-thread-root.mjs` · `deploy/notify-thread-reply.mjs` · `deploy/notify-build-ready.mjs` · `deploy/notify-staging-deploy.mjs` · `deploy/comment-pr-extension.mjs` · `conventions/check-code-conventions.mjs`, 그리고 `cd-app`·`cd-extension`·`cd-web` 호출 |
 | `e2e.yml` | push(develop·master), pull_request | 해당 push·PR 이벤트마다 | 없음 (Playwright) |
+| `mutation.yml` | pull_request | PR마다. `stryker.config.json`의 대상 파일·그 테스트·설정이 바뀐 PR에서만 Stryker를 돌리고 나머지는 바로 끝냄(보고 전용, 필수 체크 아님) | `mutation/detect-mutation-targets.mjs` · `mutation/summarize-mutation-report.mjs` |
 | `cd-app.yml` | workflow_call | 검증된 develop 후보를 큐에서 재판정해 Android APK 빌드·Firebase App Distribution 배포, master·PR은 빌드만, release는 새 빌드·Play 내부 테스트 제출 | `deploy/prepareStagingApp.mjs` · `deploy/appDeploymentState.mjs` · `deploy/detect-affected-apps.sh` (EAS CLI·firebase-tools) |
 | `cd-extension.yml` | workflow_call, workflow_dispatch | 다른 워크플로에서 호출하거나 수동 실행할 때마다 | `deploy/find-reusable-artifact.sh` · `deploy/upload-extension-to-store.mjs` |
 | `cd-web.yml` | workflow_call, workflow_dispatch | 다른 워크플로에서 호출하거나 수동 실행할 때마다 | `deploy/find-staged-deployment.mjs` · `deploy/staged-deployment.mjs` · `deploy/notify-staging-deploy.mjs` |

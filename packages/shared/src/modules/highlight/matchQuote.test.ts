@@ -61,4 +61,68 @@ describe("matchQuote", () => {
 	it("빈 인용문은 null을 반환한다", () => {
 		expect(matchQuote("아무 문서", "")).toBeNull();
 	});
+
+	describe("후보 고르기", () => {
+		// 문맥(32자)보다 긴 꼬리를 붙여, 문서 앞쪽 후보의 prefix를 자르는 계산이 음수로 넘어가는 경우까지 본다.
+		const tail = " 끝".repeat(40);
+
+		it("prefix가 앞쪽 후보를 가리키면 마지막 후보가 아니어도 앞쪽을 고른다", () => {
+			const text = `가 사과 나 사과${tail}`;
+			const match = matchQuote(text, "사과", { prefix: "가 " });
+
+			expect(match?.start).toBe(text.indexOf("사과"));
+		});
+
+		it("suffix가 앞쪽 후보를 가리키면 앞쪽을 고른다", () => {
+			const text = `사과 알파 사과 베타${tail}`;
+			const match = matchQuote(text, "사과", { suffix: " 알파" });
+
+			expect(match?.start).toBe(0);
+		});
+
+		it("prefix 문맥이 멀리 떨어진 위치 힌트보다 우선한다", () => {
+			const text = `가 사과${tail}나 사과`;
+			const match = matchQuote(text, "사과", {
+				prefix: "가 ",
+				hint: text.lastIndexOf("사과"),
+			});
+
+			expect(match?.start).toBe(text.indexOf("사과"));
+		});
+
+		it("suffix 문맥이 위치 힌트보다 우선한다", () => {
+			const text = `사과 알파 사과 베타${tail}`;
+			const match = matchQuote(text, "사과", {
+				suffix: " 알파",
+				hint: text.lastIndexOf("사과"),
+			});
+
+			expect(match?.start).toBe(0);
+		});
+
+		it("문서 맨 앞 후보는 prefix 점수 0으로 다른 후보와 비교한다", () => {
+			const text = `사과 가 사과${tail}`;
+			const match = matchQuote(text, "사과", { prefix: "가 " });
+
+			expect(match?.start).toBe(text.lastIndexOf("사과"));
+		});
+
+		it("문서가 그대로여서 저장한 앞뒤 문맥(32자)이 원문과 완전히 같으면 그 위치를 찾는다", () => {
+			const before = "앞".repeat(32);
+			const after = "뒤".repeat(32);
+			const text = `${"다".repeat(40)}사과${"라".repeat(40)}${before}사과${after}`;
+			const start = text.lastIndexOf("사과");
+
+			expect(
+				matchQuote(text, "사과", { prefix: before, suffix: after })?.start,
+			).toBe(start);
+		});
+
+		it("근사 후보가 여럿이면 오류가 적은 쪽을 고른다", () => {
+			const text = "abcdeXXhij ---------- abcdefghiX";
+			const match = matchQuote(text, "abcdefghij");
+
+			expect(match?.start).toBe(text.indexOf("abcdefghiX"));
+		});
+	});
 });

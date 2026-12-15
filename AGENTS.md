@@ -367,7 +367,7 @@ production을 구분하지 못합니다. `isProduction()`은 `buildEnv !== "deve
 
 ## 🧪 테스트 전략
 
-- **단위 테스트(Vitest)**: 유틸 함수와 훅
+- **단위 테스트**: 구현 파일 옆의 `__tests__/` 폴더에 둡니다. 예: `_utils/memoListQuery.ts` → `_utils/__tests__/memoListQuery.test.ts`. API는 `*.spec.ts`를 유지합니다. 이미 분리된 전용 테스트 디렉터리와 E2E는 그대로 사용합니다.
 - **E2E(Playwright)**: 핵심 사용자 플로우. `e2e/tests/`를 **테스트 대상**으로 나눕니다
   - `web/` — 확장 없는 일반 브라우저. 로그인은 setup 프로젝트가 한 번 하고 storageState를 재사용합니다
   - `extension/` — 사이드 패널·옵션처럼 확장 화면만 보는 테스트

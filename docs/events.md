@@ -26,7 +26,7 @@
 
 근거: [Analytics.ts](../packages/shared/src/modules/analytics/Analytics.ts),
 [analyticsTransport.ts](../packages/shared/src/modules/analytics/analyticsTransport.ts),
-[Analytics.test.ts](../packages/shared/src/modules/analytics/Analytics.test.ts).
+[Analytics.test.ts](../packages/shared/src/modules/analytics/__tests__/Analytics.test.ts).
 
 | 항목 | 현재 동작과 한계 |
 | --- | --- |
@@ -77,7 +77,7 @@
 - **발생·제외:** 일반 신규 저장(upsert·post)에서 title/memo/impression/actionItem 중 truthy 문자열이 있으면 발생. 수정은 patch 요청의 해당 키, upsert는 이전 값과 달라진 해당 키를 센다. 하이라이트 연결 메모는 created=true만; 오프라인은 신규/충돌 insert만 세고 update·동일내용 no-op은 제외.
 - **속성:** 필수 `fields: string`(필드명을 정렬해 쉼표 연결), `is_new: boolean`; 선택 `source: "highlight"`. 일반 경로에는 source 없음.
 - **단위·중복:** 저장/변경 해석 호출당 1회. 자동저장마다 다시 발생할 수 있고 전역 멱등성은 없다. 하이라이트 재시도는 created=false이면 제외.
-- **근거·테스트:** [memoUpdateEvents.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts) · [useMemoPostMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPostMutation.ts) · [offlineMemoQueue.ts](../pages/side-panel/src/utils/offlineMemoQueue.ts) · [useHighlightMemos.ts](../packages/shared/src/hooks/supabase/useHighlightMemos.ts); 테스트: [memoUpdateEvents.test.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.test.ts) · [useMemoUpsertMutation.test.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.test.ts).
+- **근거·테스트:** [memoUpdateEvents.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts) · [useMemoPostMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPostMutation.ts) · [offlineMemoQueue.ts](../pages/side-panel/src/utils/offlineMemoQueue.ts) · [useHighlightMemos.ts](../packages/shared/src/hooks/supabase/useHighlightMemos.ts); 테스트: [memoUpdateEvents.test.ts](../packages/shared/src/modules/analytics/__tests__/memoUpdateEvents.test.ts) · [useMemoUpsertMutation.test.ts](../packages/shared/src/hooks/supabase/mutations/__tests__/useMemoUpsertMutation.test.ts).
 - **한계·이력:** 현재 신규 조건은 trim 검사 없이 truthy 문자열이라 공백·자동 제목도 포함 가능. 실제 유효 본문/생애 첫 기록이 아니다. 2026-10 경로 통일 이전과 직접 비교하지 않는다. 운영 반영 버전·일자는 별도 배포 확인 필요.
 
 ### `memo_first_write`
@@ -86,7 +86,7 @@
 - **발생·제외:** 일반 upsert에서 기존 행이 없어 insert한 뒤 result.error가 없을 때 발생. 하이라이트 연결 생성은 created=true일 때만 source와 함께 발생. 오프라인 큐 직접 insert와 공용 post 훅에는 이 이벤트 호출이 없다.
 - **속성:** params 자체 선택; 있을 때 필수 `source: "highlight"`. 선택 `page_memo_count:number` — 사이드 패널 저장에서 insert 직전 같은 주소(page_key)의 메모 수. 0이면 그 페이지 첫 메모, 1 이상이면 같은 페이지에 메모를 하나 더 만든 것이다. 값을 넘기지 않는 호출부(하이라이트 등)는 속성이 없다.
 - **단위·중복:** 신규 생성 처리당 1회. 사용자 생애 1회 제한 없음. 하이라이트 재시도로 기존 연결을 받은 경우 제외.
-- **근거·테스트:** [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts) · [highlightMemo.ts](../apps/chrome-extension/lib/background/highlightMemo.ts) · [useHighlightMemos.ts](../packages/shared/src/hooks/supabase/useHighlightMemos.ts); 테스트: [useMemoUpsertMutation.test.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.test.ts) · [highlightMemo.test.ts](../apps/chrome-extension/lib/background/highlightMemo.test.ts).
+- **근거·테스트:** [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts) · [highlightMemo.ts](../apps/chrome-extension/lib/background/highlightMemo.ts) · [useHighlightMemos.ts](../packages/shared/src/hooks/supabase/useHighlightMemos.ts); 테스트: [useMemoUpsertMutation.test.ts](../packages/shared/src/hooks/supabase/mutations/__tests__/useMemoUpsertMutation.test.ts) · [highlightMemo.test.ts](../apps/chrome-extension/lib/background/__tests__/highlightMemo.test.ts).
 - **한계·이력:** 이름과 달리 생애 첫 작성이 아니며 비공백 본문 조건도 없다. 오프라인 생성까지 포괄하는 완전한 insert 집계가 아니다. 도입 버전·일자 미확인. `page_memo_count`는 2026-11-01 한 페이지 여러 메모 작업(DB-1269)에서 추가됐으며, 그 전 기록에는 없다.
 
 ### `memo_editor_ready`
@@ -95,7 +95,7 @@
 - **발생·제외:** 인증·유효 탭·페이지 키와 메모/동일 경로 후보 조회 성공 후, 본문 textarea가 연결·표시되고 편집 가능할 때. 로그인·로딩·조회 오류·잠금·비활성 문서는 제외.
 - **속성:** 필수 `source: "side_panel"`. 선택 `panel_ready_ms:number` — 사이드 패널 문서가 열린 시점(`performance.now()` 기준)부터 이 이벤트까지 걸린 ms. 패널 문서에서 처음 준비된 범위에만 싣고, 이후 탭 이동으로 생긴 준비에는 없다. 패널이 가려져 있었거나 로그인을 나중에 마친 경우 그 시간까지 포함되므로 평균보다 중앙값·p75로 본다.
 - **단위·중복:** 훅 인스턴스의 사용자·탭·페이지 범위마다 최초 1회 전송 시도. 리마운트 후 전역 중복 제거는 보장하지 않는다. `panel_ready_ms`는 패널 문서당 최대 1회.
-- **근거·테스트:** [useMemoEditorReady.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useMemoEditorReady.ts) · [단위 테스트](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useMemoEditorReady.test.ts) · [확장 E2E](../e2e/tests/extension/firstMemoTracking.test.ts).
+- **근거·테스트:** [useMemoEditorReady.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useMemoEditorReady.ts) · [단위 테스트](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/__tests__/useMemoEditorReady.test.ts) · [확장 E2E](../e2e/tests/extension/firstMemoTracking.test.ts).
 - **한계·이력:** 입력·서버 저장 완료가 아니다. DB-1250, [PR #788](https://github.com/guesung/Web-Memo/pull/788), 확장 버전 1.11.4에 포함 예정. 운영 보급·수신은 별도 확인한다.
 
 ### `memo_content_saved`
@@ -104,7 +104,7 @@
 - **발생·제외:** 출처가 지정된 실제 서버 insert/update 성공 후 유효한 숫자 ID의 반환 행에서 memo/impression/actionItem 중 이전 값과 trim 비교해 달라진 비어 있지 않은 본문이 있을 때. 제목·토글·본문 삭제·공백만 변경·로컬 큐 적재·no-op은 제외.
 - **속성:** 필수 `source: "side_panel" | "offline_sync"`.
 - **단위·중복:** write 결과 해석당 최대 1회. UI에서 중복 집계하지 않으며 재시도 write는 별도다. 계정 불일치 시 전송을 제외하고 전송 완료를 저장이 기다리지 않는다.
-- **근거·테스트:** [memoSaveEvents.ts](../packages/shared/src/modules/analytics/memoSaveEvents.ts) · [단위 테스트](../packages/shared/src/modules/analytics/memoSaveEvents.test.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts) · [offlineMemoQueue.ts](../pages/side-panel/src/utils/offlineMemoQueue.ts) · [Analytics.ts](../packages/shared/src/modules/analytics/Analytics.ts).
+- **근거·테스트:** [memoSaveEvents.ts](../packages/shared/src/modules/analytics/memoSaveEvents.ts) · [단위 테스트](../packages/shared/src/modules/analytics/__tests__/memoSaveEvents.test.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts) · [offlineMemoQueue.ts](../pages/side-panel/src/utils/offlineMemoQueue.ts) · [Analytics.ts](../packages/shared/src/modules/analytics/Analytics.ts).
 - **한계·이력:** 사용자 생애 첫 작성·전체 플랫폼 저장을 뜻하지 않는다. DB-1250, PR #788, 확장 1.11.4에 포함 예정. 실제 배포·운영 수신과 성숙 코호트는 별도 확인한다.
 
 ### `memo_save_result`
@@ -113,7 +113,7 @@
 - **발생·제외:** 출처가 지정된 확장 클라우드 write가 응답하거나 reject할 때. 사전 조회 실패·로컬 큐 적재·서버 no-op·큐 삭제는 제외. 성공 응답에 반환 행이 없어도 결과 이벤트와 유효 본문 판정은 구분한다.
 - **속성:** 필수 `is_success: boolean`, `source: "side_panel" | "offline_sync"`, `reason: "none" | "network" | "server" | "unknown"`. 성공은 none, 실패는 네트워크 판별 후 Error/message 객체이면 server, 나머지는 unknown.
 - **단위·중복:** 실제 write 시도당 1회 해석. 재시도는 별도 기록하며 UI·뮤테이션·큐에서 동일 write를 중복 집계하지 않는다. 계정 불일치 시 전송 제외.
-- **근거·테스트:** [memoSaveEvents.ts](../packages/shared/src/modules/analytics/memoSaveEvents.ts) · [단위 테스트](../packages/shared/src/modules/analytics/memoSaveEvents.test.ts) · [upsert 테스트](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.test.ts) · [큐 테스트](../pages/side-panel/src/utils/offlineMemoQueue.test.ts) · [전송 테스트](../packages/shared/src/modules/analytics/Analytics.test.ts).
+- **근거·테스트:** [memoSaveEvents.ts](../packages/shared/src/modules/analytics/memoSaveEvents.ts) · [단위 테스트](../packages/shared/src/modules/analytics/__tests__/memoSaveEvents.test.ts) · [upsert 테스트](../packages/shared/src/hooks/supabase/mutations/__tests__/useMemoUpsertMutation.test.ts) · [큐 테스트](../pages/side-panel/src/utils/__tests__/offlineMemoQueue.test.ts) · [전송 테스트](../packages/shared/src/modules/analytics/__tests__/Analytics.test.ts).
 - **한계·이력:** 미수집·무응답이 있어 실제 전체 저장 실패율이 아니며 원문 오류 메시지는 속성으로 보내지 않는다. DB-1250, PR #788, 확장 1.11.4에 포함 예정. 운영 보급·수신 미확인.
 
 ### `memo_delete`
@@ -149,7 +149,7 @@
 - **발생·제외:** 웹 카드 비선택 모드 클릭에서 URL id 변경 전 발생. 하이라이트 연결 링크는 살아 있는 메모 링크 클릭, 백그라운드 연결 생성 경로는 웹 탭 생성 성공 후 발생. 휴지통 연결은 제외. 상세 화면 렌더 완료는 기다리지 않는다.
 - **속성:** 필수 `has_search_query: boolean`; 선택 `source: "highlight"`. 일반 카드 값은 검색 폼 상태, 하이라이트는 false.
 - **단위·중복:** 카드/링크 클릭 또는 탭 생성 호출당 1회. 사용자·메모 단위 전역 중복 제거 없음. 원문 이동과 별개.
-- **근거·테스트:** [MemoItem.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoView/MemoItem.tsx) · [HighlightMemoAction.tsx](../pages/content-ui/src/ui/highlight/HighlightMemoAction.tsx) · [highlightMemo.ts](../apps/chrome-extension/lib/background/highlightMemo.ts); 테스트: [highlightMemo.test.ts](../apps/chrome-extension/lib/background/highlightMemo.test.ts) · [HighlightEditToolbar.test.ts](../pages/content-ui/src/ui/highlight/HighlightEditToolbar.test.ts).
+- **근거·테스트:** [MemoItem.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoView/MemoItem.tsx) · [HighlightMemoAction.tsx](../pages/content-ui/src/ui/highlight/HighlightMemoAction.tsx) · [highlightMemo.ts](../apps/chrome-extension/lib/background/highlightMemo.ts); 테스트: [highlightMemo.test.ts](../apps/chrome-extension/lib/background/__tests__/highlightMemo.test.ts) · [HighlightEditToolbar.test.ts](../pages/content-ui/src/ui/highlight/__tests__/HighlightEditToolbar.test.ts).
 - **한계·이력:** 상세 읽음·실제 표시·기존 메모 재열람을 증명하지 않는다. 직접 URL 진입 등 모든 열람을 포괄하지도 않는다. 도입 버전·일자 미확인.
 
 ### `memo_source_open`
@@ -221,7 +221,7 @@
 - **발생·제외:** 공용 patch 성공 후 요청에 isWish/isStar/isReading 키가 있으면 각각 발생. upsert 수정은 이전 값과 다른 필드만 전달. 오류 throw는 제외. 낙관적 화면 변경 자체는 발생 시점 아님.
 - **속성:** 필수 `status: "wish"|"star"|"reading"`, `enabled: boolean`.
 - **단위·중복:** 요청에 든 상태 키당 1회. patch는 이전 값 동등성 검사 없이 키 존재로 기록하므로 같은 값 재설정도 가능.
-- **근거·테스트:** [memoUpdateEvents.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.ts) · [useMemoPatchMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts); 테스트: [memoUpdateEvents.test.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.test.ts) · [useMemoPatchMutation.test.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.test.ts).
+- **근거·테스트:** [memoUpdateEvents.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.ts) · [useMemoPatchMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts); 테스트: [memoUpdateEvents.test.ts](../packages/shared/src/modules/analytics/__tests__/memoUpdateEvents.test.ts) · [useMemoPatchMutation.test.ts](../packages/shared/src/hooks/supabase/mutations/__tests__/useMemoPatchMutation.test.ts).
 - **한계·이력:** 토글 클릭 횟수·고유 상태 변경 수와 동일하지 않다. DB-1158에서 upsert 변경값 분리. 운영 도입 버전·일자 미확인.
 
 ### `memo_plan_change`
@@ -230,7 +230,7 @@
 - **발생·제외:** patch 성공 후 plannedDate !== undefined이면 발생. upsert는 변경된 날짜 또는 신규 저장 시 첫 날짜 배정도 기록. null은 해제, 그 외는 배정.
 - **속성:** 필수 `action: "set"|"clear"`; 선택 `days_ahead: number`(set 경로에서 로컬 오늘→계획 날짜 일수, 오늘0).
 - **단위·중복:** 해당 날짜 변경 해석당 1회. patch 동일 값 재요청에 대한 별도 중복 제거 없음.
-- **근거·테스트:** [memoUpdateEvents.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.ts) · [useMemoPatchMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts); 테스트: [memoUpdateEvents.test.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.test.ts) · [useMemoPatchMutation.test.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.test.ts).
+- **근거·테스트:** [memoUpdateEvents.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.ts) · [useMemoPatchMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts); 테스트: [memoUpdateEvents.test.ts](../packages/shared/src/modules/analytics/__tests__/memoUpdateEvents.test.ts) · [useMemoPatchMutation.test.ts](../packages/shared/src/hooks/supabase/mutations/__tests__/useMemoPatchMutation.test.ts).
 - **한계·이력:** 계획 수행·실제 읽음이 아니다. 로컬 날짜 기준이며 음수도 타입상 허용된다. DB-1195. 운영 도입 버전·일자 미확인.
 
 ### `plan_past_section_expand`
@@ -248,7 +248,7 @@
 - **발생·제외:** 공용 patch 성공 뒤 category_id 키가 있으면 발생(source 전달 가능). upsert 수정은 변경값만 전달. 웹 일괄 MemoOption은 mutation 호출 전에 params 없이 별도 기록한다.
 - **속성:** params 자체 선택; 존재하면 필수 `action: "set"|"clear"`, 선택 `source: "button"|"hash"|"ai"|"shortcut"`(TCategoryChangeSource; shortcut은 카테고리 팝업의 Alt/Option+숫자 선택). 공용 해석은 category_id=null일 때 clear.
 - **단위·중복:** 공용 변경 해석당 1회 또는 웹 일괄 조작당 1회. 일괄 경로는 메모 수만큼 발화하지 않음.
-- **근거·테스트:** [memoUpdateEvents.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.ts) · [useMemoPatchMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts) · [MemoOption.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoCardFooter/MemoOption.tsx); 테스트: [memoUpdateEvents.test.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.test.ts).
+- **근거·테스트:** [memoUpdateEvents.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.ts) · [useMemoPatchMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts) · [MemoOption.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoCardFooter/MemoOption.tsx); 테스트: [memoUpdateEvents.test.ts](../packages/shared/src/modules/analytics/__tests__/memoUpdateEvents.test.ts).
 - **한계·이력:** params 없는 행을 경로/성공으로 추정하지 않는다. 모든 행이 서버 성공 뒤 발생하는 이벤트가 아니다. DB-1158. source `shortcut` 추가: DB-1353. 운영 도입 버전·일자 미확인.
 
 ### `memo_undo`
@@ -266,7 +266,7 @@
 - **발생·제외:** 로그인 사용자의 폼 변경을 enqueueOfflineMemo에 await한 뒤 발생. 사전 오프라인·같은 대상 대기 중·온라인 시도 후 네트워크 오류 경로가 있다. 사용자 없으면 failed로 끝나며 발화하지 않는다.
 - **속성:** 필수 `trigger: "offline"|"network_error"|"already_queued"`; 선택 `queue_contract_version: 2`.
 - **단위·중복:** enqueue 성공 호출당 1회. 같은 대상의 최신 입력이 큐 항목을 덮어써도 다시 발생하므로 이벤트 수≠고유 큐 항목 수.
-- **근거·테스트:** [useMemoForm.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useMemoForm.ts) · [offlineMemoQueue.ts](../pages/side-panel/src/utils/offlineMemoQueue.ts); 테스트: [useMemoForm.test.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useMemoForm.test.ts) · [offlineMemoQueue.test.ts](../pages/side-panel/src/utils/offlineMemoQueue.test.ts).
+- **근거·테스트:** [useMemoForm.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useMemoForm.ts) · [offlineMemoQueue.ts](../pages/side-panel/src/utils/offlineMemoQueue.ts); 테스트: [useMemoForm.test.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/__tests__/useMemoForm.test.ts) · [offlineMemoQueue.test.ts](../pages/side-panel/src/utils/__tests__/offlineMemoQueue.test.ts).
 - **한계·이력:** 클라우드 영속 저장 성공을 의미하지 않는다. 사용자/메모/논리 저장 식별자는 없고 입력 유실률 분모로 바로 사용 불가. 도입 버전·일자 미확인.
 
 ### `memo_offline_sync_result`
@@ -275,7 +275,7 @@
 - **발생·제외:** v2는 flush에 서버 시도·ACK 완료·네트워크/저장소/잠금 오류가 있으면 종료 시 발생. 사용자 없음·동일 훅 중첩 호출·정상 빈 큐는 제외한다. 네트워크 실패만 난 시도와 서버 호출 전 오류도 포함한다. 이전 버전은 순수 네트워크 실패·throw의 결과가 누락될 수 있다.
 - **속성:** 필수 `trigger: "mount"|"online"|"retry_click"|"enqueue"`, `synced_count: number`, `conflict_count: number`, `has_other_error: boolean`; 선택 `queue_contract_version: 2`, `attempted_count`, `network_error_count`, `other_error_count`, `remaining_count`, `ack_latency_sum_ms`, `ack_latency_count`, `no_op_count`. 잔여량을 읽지 못하면 remaining_count는 생략한다.
 - **단위·중복:** 관측된 flush 결과당 1회. synced_count는 서버 확인과 로컬 ACK 저장을 모두 마쳐 제거한 revision 수다. conflict_count/no_op_count는 그 부분집합이다. 실제 충돌 복사 알림과 ACK 완료 수는 다를 수 있다. 같은 사용자 flush는 확장 origin의 Web Lock으로 직렬화하지만 서버·GA 전역 exactly-once는 보장하지 않는다.
-- **근거·테스트:** [useOfflineMemoSync.ts](../pages/side-panel/src/hooks/useOfflineMemoSync.ts) · [offlineMemoQueue.ts](../pages/side-panel/src/utils/offlineMemoQueue.ts); 테스트: [useOfflineMemoSync.test.ts](../pages/side-panel/src/hooks/useOfflineMemoSync.test.ts) · [offlineMemoQueue.test.ts](../pages/side-panel/src/utils/offlineMemoQueue.test.ts).
+- **근거·테스트:** [useOfflineMemoSync.ts](../pages/side-panel/src/hooks/useOfflineMemoSync.ts) · [offlineMemoQueue.ts](../pages/side-panel/src/utils/offlineMemoQueue.ts); 테스트: [useOfflineMemoSync.test.ts](../pages/side-panel/src/hooks/__tests__/useOfflineMemoSync.test.ts) · [offlineMemoQueue.test.ts](../pages/side-panel/src/utils/__tests__/offlineMemoQueue.test.ts).
 - **한계·이력:** DB-1255의 v2 필터로 관측 전송 시도와 ACK 지연을 분석한다. queue 이벤트와 단위가 달라 단순 나눗셈으로 24시간 복구 성공률을 만들 수 없다. 전체 운영 유실률·p95·입력부터 클라우드 완료 지연을 뜻하지 않는다. 분모·중복 제거·시각 기준은 [오프라인 큐 계약](analytics.md#오프라인-큐-계약-db-1255) 참조. 실제 보급 버전·수신은 별도 관찰 대상이다.
 
 ### `past_memo_show`
@@ -284,7 +284,7 @@
 - **발생·제외:** PastMemoNotice effect에서 normalizedUrl이 있고 duplicate 또는 relatedMemos가 존재하면 해당 종류별로 발생. 실제 viewport 가시성·패널 전경 여부는 검사하지 않는다.
 - **속성:** 필수 `kind: "duplicate"|"related"`, `source: "rule"|"jev"`; related는 jev 고정.
 - **단위·중복:** 컴포넌트 ref의 normalizedUrl+kind당 1회. source·개별 추천 ID는 중복 키가 아니며 리마운트하면 기억이 사라진다.
-- **근거·테스트:** [PastMemoNotice.tsx](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/PastMemoNotice.tsx); 테스트: [PastMemoNotice.test.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/PastMemoNotice.test.ts).
+- **근거·테스트:** [PastMemoNotice.tsx](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/PastMemoNotice.tsx); 테스트: [PastMemoNotice.test.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/__tests__/PastMemoNotice.test.ts).
 - **한계·이력:** 실제 읽은 노출이 아니며 관련 목록의 각 항목 노출 수가 아니다. 도입 버전·일자 미확인.
 
 ### `email_return`
@@ -302,7 +302,7 @@
 - **발생·제외:** duplicate 메모 버튼과 related 항목 클릭에서 동작 전에 발생. duplicate는 onDuplicateOpen으로 패널 열람, 콜백 없으면 원문 새 탭 fallback. related는 원문 새 탭 이동이다. duplicate의 별도 원문 버튼에는 이 이벤트 없음.
 - **속성:** 필수 `kind: "duplicate"|"related"`, `source: "rule"|"jev"`; related는 jev 고정.
 - **단위·중복:** 컴포넌트 ref의 normalizedUrl+kind당 첫 클릭 1회. 뒤로 다시 열기는 view_start와 달리 open이 다시 안 나갈 수 있다.
-- **근거·테스트:** [PastMemoNotice.tsx](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/PastMemoNotice.tsx); 테스트: [PastMemoNotice.test.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/PastMemoNotice.test.ts).
+- **근거·테스트:** [PastMemoNotice.tsx](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/PastMemoNotice.tsx); 테스트: [PastMemoNotice.test.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/__tests__/PastMemoNotice.test.ts).
 - **한계·이력:** 메모 열기와 원문 열기가 섞인 클릭 이벤트다. 실제 렌더·탭 생성·읽음 성공률로 해석하지 않는다. 과거 설명의 “원문 열기”만으로는 불완전. 도입 버전·일자 미확인.
 
 ### `past_memo_expand`
@@ -311,7 +311,7 @@
 - **발생·제외:** 관련 목록 Collapsible가 열린 상태로 바뀔 때 handleRelatedExpand에서 발생. 닫는 전환은 제외.
 - **속성:** 필수 `kind: "related"`, `source: "jev"`.
 - **단위·중복:** 펼칠 때마다 1회. 다시 접었다 펼치면 다시 발생하며 URL당 1회 제한 없음.
-- **근거·테스트:** [PastMemoNotice.tsx](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/PastMemoNotice.tsx); 테스트: [PastMemoNotice.test.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/PastMemoNotice.test.ts).
+- **근거·테스트:** [PastMemoNotice.tsx](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/PastMemoNotice.tsx); 테스트: [PastMemoNotice.test.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/__tests__/PastMemoNotice.test.ts).
 - **한계·이력:** 추가 항목의 개별 가시성·읽음·원문 방문을 뜻하지 않는다. 도입 버전·일자 미확인.
 
 ### `past_memo_dismiss`
@@ -320,7 +320,7 @@
 - **발생·제외:** 안내 X 클릭에서 현재 존재하는 duplicate/related 종류마다 발생한 뒤 dismissCurrentUrl을 호출한다. 자동 숨김이나 닫기 저장 성공은 기다리지 않는다.
 - **속성:** 필수 `kind: "duplicate"|"related"`, `source: "rule"|"jev"`; related는 jev 고정.
 - **단위·중복:** 한 X 클릭에 두 종류가 있으면 2건. 별도 영속 중복 제거 없음.
-- **근거·테스트:** [PastMemoNotice.tsx](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/PastMemoNotice.tsx); 테스트: [PastMemoNotice.test.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/PastMemoNotice.test.ts).
+- **근거·테스트:** [PastMemoNotice.tsx](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/PastMemoNotice.tsx); 테스트: [PastMemoNotice.test.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/__tests__/PastMemoNotice.test.ts).
 - **한계·이력:** 한 건=한 사용자 클릭이 아니며 영구 설정 끄기·불만족 이유를 증명하지 않는다. 도입 버전·일자 미확인.
 
 ### `past_memo_view_start`
@@ -329,7 +329,7 @@
 - **발생·제외:** 인증된 사용자가 중복 메모 버튼으로 패널 열람을 시작할 때 발생. 기존 시도가 있으면 먼저 cancelled로 마감. 원문 새 탭 fallback·관련 원문 열기는 제외.
 - **속성:** 필수 `source: "rule"|"jev"`.
 - **단위·중복:** 클릭으로 만든 로컬 시도당 1회. 기존 past_memo_open의 URL/종류 중복 제거와 독립; 뒤로 갔다 다시 열면 새 시도.
-- **근거·테스트:** [pastMemoTracking.ts](../pages/side-panel/src/components/MemoSection/utils/pastMemoTracking.ts) · [index.tsx](../pages/side-panel/src/components/MemoSection/index.tsx); 테스트: [pastMemoTracking.test.ts](../pages/side-panel/src/components/MemoSection/utils/pastMemoTracking.test.ts) · [pastMemoDiscovery.test.ts](../e2e/tests/hybrid/pastMemoDiscovery.test.ts).
+- **근거·테스트:** [pastMemoTracking.ts](../pages/side-panel/src/components/MemoSection/utils/pastMemoTracking.ts) · [index.tsx](../pages/side-panel/src/components/MemoSection/index.tsx); 테스트: [pastMemoTracking.test.ts](../pages/side-panel/src/components/MemoSection/utils/__tests__/pastMemoTracking.test.ts) · [pastMemoDiscovery.test.ts](../e2e/tests/hybrid/pastMemoDiscovery.test.ts).
 - **한계·이력:** 시도 토큰·메모/사용자 ID·원문은 신규 속성으로 전송하지 않는다. 결과 누락 가능하므로 성공 수÷시작 수는 관측 완료 비율이지 완전한 실패율이 아니다. DB-1251; 운영 도입 버전·일자는 별도 확인.
 
 ### `past_memo_view_result`
@@ -338,7 +338,7 @@
 - **발생·제외:** 현재 계정/시도의 비공백 표시 본문이 전경 패널 DOM에 반영되면 displayed. 빈 내용·조회 오류·없음·실제 scope 이탈도 결과. 계정 전환/로그아웃은 이전 시도를 전송 없이 무효화한다. 제목만은 표시 성공 본문이 아님.
 - **속성:** 필수 `source: "rule"|"jev"`, `is_success: boolean`, `reason: "displayed"|"empty_content"|"query_error"|"not_found"|"cancelled"`, `action: "existing"|"recent"|"unknown"`. existing은 시도 시작보다 24시간 이상 전 생성, 미래/무효 시각은 unknown.
 - **단위·중복:** 로컬 시도당 terminal 결과 최대 1회. 성공·실패·취소 경쟁은 첫 마감만 허용. 프로세스 종료·계정 전환의 결과 누락은 가능.
-- **근거·테스트:** [pastMemoTracking.ts](../pages/side-panel/src/components/MemoSection/utils/pastMemoTracking.ts) · [PastMemoView.tsx](../pages/side-panel/src/components/MemoSection/components/PastMemoView.tsx); 테스트: [pastMemoTracking.test.ts](../pages/side-panel/src/components/MemoSection/utils/pastMemoTracking.test.ts) · [PastMemoView.test.ts](../pages/side-panel/src/components/MemoSection/components/PastMemoView.test.ts).
+- **근거·테스트:** [pastMemoTracking.ts](../pages/side-panel/src/components/MemoSection/utils/pastMemoTracking.ts) · [PastMemoView.tsx](../pages/side-panel/src/components/MemoSection/components/PastMemoView.tsx); 테스트: [pastMemoTracking.test.ts](../pages/side-panel/src/components/MemoSection/utils/__tests__/pastMemoTracking.test.ts) · [PastMemoView.test.ts](../pages/side-panel/src/components/MemoSection/components/__tests__/PastMemoView.test.ts).
 - **한계·이력:** 실제 읽음·효용은 증명하지 않는다. existing 사용자÷전체 기존 기록 보유자라는 재열람률 분모는 없다. DB-1251; 운영 도입 버전·일자는 별도 확인.
 
 ### `past_memo_reuse`
@@ -347,7 +347,7 @@
 - **발생·제외:** 동일 시도에서 existing 표시 성공 후 기존 원문 버튼을 누르고 Tab.create가 resolve된 경우 발생. 결과 전·recent/unknown·탭 생성 실패·계정 변경은 제외. 탭 생성이 일으킨 scope 변경은 허용한다.
 - **속성:** 필수 `source: "rule"|"jev"`, `action: "source_open"`.
 - **단위·중복:** 적격 로컬 열람 시도당 첫 탭 생성 완료 1회(reused 플래그). 다른 새 시도에서는 다시 발생 가능.
-- **근거·테스트:** [pastMemoTracking.ts](../pages/side-panel/src/components/MemoSection/utils/pastMemoTracking.ts) · [PastMemoView.tsx](../pages/side-panel/src/components/MemoSection/components/PastMemoView.tsx); 테스트: [pastMemoTracking.test.ts](../pages/side-panel/src/components/MemoSection/utils/pastMemoTracking.test.ts) · [PastMemoView.test.ts](../pages/side-panel/src/components/MemoSection/components/PastMemoView.test.ts).
+- **근거·테스트:** [pastMemoTracking.ts](../pages/side-panel/src/components/MemoSection/utils/pastMemoTracking.ts) · [PastMemoView.tsx](../pages/side-panel/src/components/MemoSection/components/PastMemoView.tsx); 테스트: [pastMemoTracking.test.ts](../pages/side-panel/src/components/MemoSection/utils/__tests__/pastMemoTracking.test.ts) · [PastMemoView.test.ts](../pages/side-panel/src/components/MemoSection/components/__tests__/PastMemoView.test.ts).
 - **한계·이력:** 원문 로드 완료·읽음·문제 해결을 뜻하지 않는 재사용 행동 대리지표다. 개별 시도 토큰을 GA로 보내지 않아 사후 정확한 attempt join은 불가. DB-1251; 운영 도입 버전·일자는 별도 확인.
 
 ### `memo_candidate_select`
@@ -376,7 +376,7 @@
 - **발생·제외:** 카드 상단 원문 링크의 수정키 없는 좌클릭 후 `OPEN_SIDE_PANEL_FROM_WEB` 응답·예외에서 발생. 중간/우클릭과 Ctrl/Meta/Shift/Alt 조합은 제외한다.
 - **속성:** 필수 `is_success:boolean`; 응답의 `success===true`만 true, 요청 reject는 false.
 - **단위·중복:** 대상 클릭마다 결과 1회. 반복 클릭을 묶지 않는다.
-- **근거·테스트:** [HighlightGroupCard](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/highlights/_components/HighlightGroupCard.tsx), [테스트](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/highlights/_components/HighlightGroupCard.test.ts).
+- **근거·테스트:** [HighlightGroupCard](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/highlights/_components/HighlightGroupCard.tsx), [테스트](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/highlights/_components/__tests__/HighlightGroupCard.test.ts).
 - **한계·이력:** API 결과일 뿐 패널 콘텐츠 표시·작성·열람 성공이 아니다. DB-1180; 도입 버전·일자 미확인.
 
 ### `highlight_create`
@@ -385,7 +385,7 @@
 - **발생·제외:** content UI 생성 controller가 성공 응답을 처리한 뒤 발생. 중복 앵커·저장 중 재호출·실패·페이지 세대가 바뀐 늦은 응답은 제외한다.
 - **속성:** 필수 `color:HighlightColor` = `yellow|green|blue|pink|purple`, `has_note:boolean`. 현재 호출은 항상 `has_note=false`. 색상 원본은 [Highlight.ts](../packages/shared/src/constants/Highlight.ts).
 - **단위·중복:** controller의 앵커 중복 방지와 진행 중 가드가 적용된 생성 성공 1회. 재마운트·서버 차원의 정확히 한 번은 보장하지 않는다.
-- **근거·테스트:** [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts), [controller](../pages/content-ui/src/ui/highlight/createHighlightController.ts), [메뉴 테스트](../pages/content-ui/src/ui/highlight/useHighlightSelectionMenu.test.ts), [controller 테스트](../pages/content-ui/src/ui/highlight/createHighlightController.test.ts).
+- **근거·테스트:** [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts), [controller](../pages/content-ui/src/ui/highlight/createHighlightController.ts), [메뉴 테스트](../pages/content-ui/src/ui/highlight/__tests__/useHighlightSelectionMenu.test.ts), [controller 테스트](../pages/content-ui/src/ui/highlight/__tests__/createHighlightController.test.ts).
 - **한계·이력:** 말풍선 실제 노출 분모가 없어 노출 대비 생성률은 계산 불가. 나중에 붙인 메모는 `has_note`에 소급 반영되지 않는다. 도입 버전·일자 미확인.
 
 ### `highlight_note_update`
@@ -394,7 +394,7 @@
 - **발생·제외:** content UI는 `editor.edit(note)`가 true일 때, 웹은 `updateHighlight` 오류 검사 후 mutation 성공 때 발생. 색 변경·삭제는 content UI 이벤트에서 제외한다.
 - **속성:** 이벤트 전용 속성 없음. 메모 내용·길이·하이라이트 ID를 보내지 않는다.
 - **단위·중복:** 저장 완료 호출마다 1회. content UI는 저장 중 가드와 페이지 세대 검증이 있으나 웹의 동일 값 재저장까지 제거하는 계약은 없다.
-- **근거·테스트:** [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts), [useHighlightNoteMutation](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/highlights/_hooks/useHighlightNoteMutation.ts), [메뉴 테스트](../pages/content-ui/src/ui/highlight/useHighlightSelectionMenu.test.ts).
+- **근거·테스트:** [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts), [useHighlightNoteMutation](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/highlights/_hooks/useHighlightNoteMutation.ts), [메뉴 테스트](../pages/content-ui/src/ui/highlight/__tests__/useHighlightSelectionMenu.test.ts).
 - **한계·이력:** 순수한 새 메모 추가와 기존 메모 수정/비우기를 구분하지 못한다. 도입 버전·일자 미확인.
 
 ### `highlight_delete`
@@ -421,7 +421,7 @@
 - **발생·제외:** 선택 말풍선 메뉴의 사이트/전체 끄기 저장 성공 뒤 발생. 선택 없음과 storage 오류는 제외. 옵션 화면에서 설정을 끄는 행동은 이 이벤트가 아니다.
 - **속성:** 모두 필수: `scope:"site"|"all"`, `intro_pending:boolean`, `selection_length:number`(끄기 전 현재 선택 문자열 길이, 선택 없으면 0). 원문·도메인은 전송하지 않는다.
 - **단위·중복:** 성공한 메뉴 동작마다 1회. 사용자별 영구 중복 제거는 없다.
-- **근거·테스트:** [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts), [메뉴 테스트](../pages/content-ui/src/ui/highlight/useHighlightSelectionMenu.test.ts).
+- **근거·테스트:** [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts), [메뉴 테스트](../pages/content-ui/src/ui/highlight/__tests__/useHighlightSelectionMenu.test.ts).
 - **한계·이력:** 껐다는 사실만으로 방해 이유를 알 수 없다. 노출 대비 비활성화율의 분모가 없다. 맥락 속성 DB-1230; 도입 버전·일자 미확인.
 
 ### `highlight_bubble_dismiss`
@@ -430,7 +430,7 @@
 - **발생·제외:** 말풍선 X 핸들러에서 선택을 닫고 발생. Esc·바깥 클릭·선택 해제·메뉴만 닫기·기능 끄기는 제외한다.
 - **속성:** 이벤트 전용 속성 없음.
 - **단위·중복:** 실행된 X 핸들러마다 1회. URL·사용자당 중복 제거는 없다.
-- **근거·테스트:** [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts), [메뉴 테스트](../pages/content-ui/src/ui/highlight/useHighlightSelectionMenu.test.ts).
+- **근거·테스트:** [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts), [메뉴 테스트](../pages/content-ui/src/ui/highlight/__tests__/useHighlightSelectionMenu.test.ts).
 - **한계·이력:** 실제 노출 이벤트가 없어 닫기율·반복 닫기의 원인은 알 수 없다. DB-1225; PR #789에서 첫 안내가 실제 보일 때 X도 안내 완료 저장하도록 변경했지만 이벤트 속성·이름은 유지했다. 스토어 보급 일자는 별도 확인.
 
 ### `highlight_bubble_position_change`
@@ -448,7 +448,7 @@
 - **발생·제외:** 로그인·pageKey·유효 콘텐츠와 로딩/진행 중 가드를 통과해 요청 상태를 만들고 프롬프트/HTTP 처리 전에 발생. 입력 콘텐츠 오류·공백·중복 진행은 제외한다.
 - **속성:** 필수 `source:TSummaryRunSource` = `disclosure|empty_state|tab_trigger`. `tab_trigger`는 과거 탭 진입 호환값; 타입 원본 [type.ts](../packages/shared/src/modules/analytics/type.ts).
 - **단위·중복:** 시작한 요청 1회. 실행 중 요청은 차단하나 실패 후 명시 재시도는 별도 실행이다. 같은 요청을 재사용하는 재열기는 새 run이 아니다.
-- **근거·테스트:** [useSummary](../pages/side-panel/src/hooks/useSummary/index.ts), [테스트](../pages/side-panel/src/hooks/useSummary/index.test.ts), [요약 E2E](../e2e/tests/hybrid/summary.test.ts).
+- **근거·테스트:** [useSummary](../pages/side-panel/src/hooks/useSummary/index.ts), [테스트](../pages/side-panel/src/hooks/useSummary/__tests__/index.test.ts), [요약 E2E](../e2e/tests/hybrid/summary.test.ts).
 - **한계·이력:** HTTP 전송·완료·읽음을 보증하지 않는다. `tab_trigger`를 현재 진입 UI로 해석하지 않는다. 도입 버전·일자 미확인.
 
 ### `summary_panel_toggle`
@@ -457,7 +457,7 @@
 - **발생·제외:** `showSummary=true`에서 요약 토글 핸들러 실행 시 상태 변경 전에 발생. 초기 렌더·페이지 이동·설정에 의한 자동 닫힘은 제외한다.
 - **속성:** 필수 `action:"open"|"close"`; 클릭 직전 펼침 상태의 반대 동작.
 - **단위·중복:** 직접 토글마다 1회. 같은 페이지에서 여러 번 열고 접으면 각각 센다.
-- **근거·테스트:** [SidePanelContent](../pages/side-panel/src/components/SidePanelContent.tsx), [요약 E2E](../e2e/tests/hybrid/summary.test.ts), [전송 테스트](../packages/shared/src/modules/analytics/Analytics.test.ts).
+- **근거·테스트:** [SidePanelContent](../pages/side-panel/src/components/SidePanelContent.tsx), [요약 E2E](../e2e/tests/hybrid/summary.test.ts), [전송 테스트](../packages/shared/src/modules/analytics/__tests__/Analytics.test.ts).
 - **한계·이력:** open은 콘텐츠 준비·요약 요청 실행과 다르며 같은 요청 재사용도 가능하다. 도입 버전·일자 미확인.
 
 ### `summary_complete`
@@ -466,7 +466,7 @@
 - **발생·제외:** 스트리밍 처리 반환 후 stream 오류가 없고 현재 요청/페이지이며 abort되지 않은 경우 발생. HTTP 실패·stream 오류·취소·페이지 변경은 제외한다.
 - **속성:** 필수 `duration_msec:number`; run 직후부터 프롬프트 준비·fetch·스트림 처리 종료까지의 `Date.now()` 차이(ms).
 - **단위·중복:** 해당 현재 요청 종료 때 1회. 요청 식별자는 전송하지 않는다.
-- **근거·테스트:** [useSummary](../pages/side-panel/src/hooks/useSummary/index.ts), [useSummary 테스트](../pages/side-panel/src/hooks/useSummary/index.test.ts).
+- **근거·테스트:** [useSummary](../pages/side-panel/src/hooks/useSummary/index.ts), [useSummary 테스트](../pages/side-panel/src/hooks/useSummary/__tests__/index.test.ts).
 - **한계·이력:** 첫 토큰 지연·서버 처리시간·실제 읽음이 아니다. 취소는 fail에도 없으므로 단순 complete/run은 관측된 완료 비중이지 전체 요청의 확정 성공률이 아니다. 도입 버전·일자 미확인.
 
 ### `summary_fail`
@@ -475,7 +475,7 @@
 - **발생·제외:** 현재 요청의 HTTP non-2xx, 스트리밍 오류 콜백, non-Abort 예외에서 발생. 콘텐츠 사전 검증 실패·페이지 변경·abort는 제외한다.
 - **속성:** 필수 `reason:string`; HTTP는 `http_<status>`, 스트림은 error 문자열, catch는 `Error.message` 또는 `unknown`. 닫힌 enum/런타임 allowlist가 아니다.
 - **단위·중복:** 실패 분기 실행 단위. 스트림 오류 콜백·후속 예외 사이 요청별 terminal 중복 제거 계약은 없다.
-- **근거·테스트:** [useSummary](../pages/side-panel/src/hooks/useSummary/index.ts), [useSummary 테스트](../pages/side-panel/src/hooks/useSummary/index.test.ts).
+- **근거·테스트:** [useSummary](../pages/side-panel/src/hooks/useSummary/index.ts), [useSummary 테스트](../pages/side-panel/src/hooks/useSummary/__tests__/index.test.ts).
 - **한계·이력:** 모든 미완료 요청을 대표하지 않는다. raw 오류 문자열을 보내므로 개인정보·고카디널리티 정제 여부는 별도 검토 필요하며 현재 정책 준수의 증거로 취급하지 않는다. 도입 버전·일자 미확인.
 
 ### `chat_message_send`
@@ -529,7 +529,7 @@
 - **발생·제외:** 옵션의 언어·하이라이트 설정 또는 선택 말풍선 위치를 ChromeSyncStorage에 성공 저장한 뒤 발생. 단순 조회·storage 구독 반영·저장 실패는 제외한다.
 - **속성:** 필수 `keys:string`; 현재 단일 키 `language`, `highlightBubbleEnabled`, `highlightBubblePosition`, `highlightDisabledSites`. 설정 값·사이트 목록 원문은 보내지 않는다.
 - **단위·중복:** 성공한 저장 호출마다 1회. 언어 autosave는 동일 값 변경을 건너뛰지만 모든 호출부의 영구 중복 제거는 없다.
-- **근거·테스트:** [Option](../pages/options/src/components/Option.tsx), [HighlightOption](../pages/options/src/components/HighlightOption.tsx), [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts), [HighlightOption 테스트](../pages/options/src/components/HighlightOption.test.ts).
+- **근거·테스트:** [Option](../pages/options/src/components/Option.tsx), [HighlightOption](../pages/options/src/components/HighlightOption.tsx), [useHighlightSelection](../pages/content-ui/src/ui/highlight/useHighlightSelection.ts), [HighlightOption 테스트](../pages/options/src/components/__tests__/HighlightOption.test.ts).
 - **한계·이력:** 실제 값·설정 사용 효과는 알 수 없다. 말풍선 끄기 메뉴는 별도 `highlight_bubble_disable`이며 이 이벤트 전체와 같지 않다. 도입 버전·일자 미확인.
 
 ### `shortcut_change_click`
@@ -538,7 +538,7 @@
 - **발생·제외:** 옵션의 변경 버튼에서 `chrome://extensions/shortcuts` 탭 생성 resolve/reject 뒤 발생. 단축키 조회만으로는 발생하지 않는다.
 - **속성:** 필수 `is_success:boolean`; 탭 생성 resolve=true, catch=false.
 - **단위·중복:** 변경 버튼 처리마다 결과 1회. 반복 클릭 중복 제거 없음.
-- **근거·테스트:** [ShortcutOption](../pages/options/src/components/ShortcutOption.tsx), [테스트](../pages/options/src/components/ShortcutOption.test.ts).
+- **근거·테스트:** [ShortcutOption](../pages/options/src/components/ShortcutOption.tsx), [테스트](../pages/options/src/components/__tests__/ShortcutOption.test.ts).
 - **한계·이력:** 설정 페이지 열기 결과이며 실제 단축키 변경 성공이 아니다. 도입 버전·일자 미확인.
 
 ### `category_create`
@@ -574,7 +574,7 @@
 - **발생·제외:** 요청 결과가 현재 페이지/메모·미배정 상태에 유효하고 기존 카테고리의 Jev 추천으로 검증된 뒤, suggestion state 설정 직전에 발생. 실패·없음·LLM/신규 추천·오래된 응답은 제외한다.
 - **속성:** 필수 `is_new_category:boolean`, `source:"jev"|"llm"|"same_page"`. 현재 호출값은 false와 `jev` 또는 `same_page`다. `same_page`는 같은 페이지 다른 메모의 카테고리를 OpenAI 호출 없이 제안한 것이다.
 - **단위·중복:** 유효 추천을 state에 넣는 흐름당 1회. hook ref로 진행/현재 추천·동일 메모 재요청·닫은 URL을 제한하나 세션 전체 사용자당 1회는 아니다.
-- **근거·테스트:** [useCategorySuggestion](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useCategorySuggestion.ts), [테스트](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useCategorySuggestion.test.ts).
+- **근거·테스트:** [useCategorySuggestion](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useCategorySuggestion.ts), [테스트](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/__tests__/useCategorySuggestion.test.ts).
 - **한계·이력:** DOM·viewport 실제 노출 확인 이벤트가 아니다. 2026-09-27 의미 변경 전 자동 적용(LLM·신규 포함) 기록과 같은 집단으로 비교하지 않는다. 2026-11-01 `same_page` 도입 전후의 show 건수는 jev만 나오던 때와 같은 집단으로 비교하지 않는다. 보급 버전·일자 별도 확인.
 
 ### `category_suggestion_apply`
@@ -583,7 +583,7 @@
 - **발생·제외:** 활성 추천·미배정·현재 URL/메모 검증 후 `onCategorySelect(id,"ai")`를 호출하고 발생. 진행 중·이미 배정·페이지/메모 변경·검증 예외는 제외한다.
 - **속성:** 필수 `is_new_category:boolean`, `source:"jev"|"llm"|"same_page"`, `trigger:"click"|"shortcut"`([타입](../packages/shared/src/modules/analytics/type.ts)). 현재는 false와 `jev` 또는 `same_page`, shortcut은 Cmd/Ctrl+Enter.
 - **단위·중복:** 수락 ref 가드와 추천 해제로 같은 활성 추천의 중복 처리를 억제한다. 영속적 추천 ID 기반 dedupe는 없다.
-- **근거·테스트:** [hook](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useCategorySuggestion.ts), [칩](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/CategorySuggestion.tsx), [테스트](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useCategorySuggestion.test.ts).
+- **근거·테스트:** [hook](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useCategorySuggestion.ts), [칩](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/CategorySuggestion.tsx), [테스트](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/__tests__/useCategorySuggestion.test.ts).
 - **한계·이력:** 콜백 반환 뒤지만 비동기 서버 저장 완료를 기다리지 않아 영속 배정 성공이 아니다. 2026-09-27 이후 명시 수락이며 이전 자동 적용 집계와 단절해서 해석한다.
 
 ### `category_suggestion_dismiss`
@@ -592,7 +592,7 @@
 - **발생·제외:** 활성 추천의 X 또는 칩의 Esc 처리에서 발생. 타임아웃·메모/탭 전환·추천 없음은 제외한다.
 - **속성:** 필수 `is_new_category:boolean`, `source:"jev"|"llm"|"same_page"`; 현재 호출은 false와 `jev` 또는 `same_page`.
 - **단위·중복:** 호출 시 추천 ref를 비우고 해당 URL을 닫은 집합에 추가해 같은 활성 추천을 재처리하지 않는다. remount 이후까지 보장하는 사용자별 dedupe는 아니다.
-- **근거·테스트:** [hook](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useCategorySuggestion.ts), [칩](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/CategorySuggestion.tsx), [테스트](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useCategorySuggestion.test.ts).
+- **근거·테스트:** [hook](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useCategorySuggestion.ts), [칩](../pages/side-panel/src/components/MemoSection/components/MemoForm/components/CategorySuggestion.tsx), [테스트](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/__tests__/useCategorySuggestion.test.ts).
 - **한계·이력:** 추천을 못 보거나 무시한 경우와 구분해야 한다. 2026-09-27 의미 변경 기준; 보급 버전·일자 별도 확인.
 
 ### `export_run`
@@ -621,7 +621,7 @@
 - **발생·제외:** SidePanel mount 시 useDidMount 콜백. 로그인·목록/본문 로딩 성공은 기다리지 않는다.
 - **속성:** 추가 속성 없음.
 - **단위·중복:** 컴포넌트 인스턴스당 1회(ref 가드). 패널 재생성은 다시 기록.
-- **근거·테스트:** [호출 코드](../pages/side-panel/src/SidePanel.tsx); [관련 테스트](../pages/side-panel/src/SidePanel.test.ts).
+- **근거·테스트:** [호출 코드](../pages/side-panel/src/SidePanel.tsx); [관련 테스트](../pages/side-panel/src/__tests__/SidePanel.test.ts).
 - **한계·이력:** 실제 메모 사용·툴바 클릭 횟수 아님. 재방문 사용자는 GA 식별 기준으로 별도 집계. 도입 버전·일자 미확인.
 
 ### `side_panel_open_click`
@@ -639,7 +639,7 @@
 - **발생·제외:** SidePanel mount 시 trackPageView("Side Panel", window.location.href). 웹 gtag 자동 page_view는 이 수동 호출과 별도 경로다.
 - **속성:** 필수 `page_title: string`, `page_location: string`. 현재 수동 호출은 확장 패널 제목·패널 문서 URL.
 - **단위·중복:** 패널 인스턴스당 1회; 웹 자동 페이지 조회의 중복 정책은 이 계약 밖.
-- **근거·테스트:** [호출 코드](../pages/side-panel/src/SidePanel.tsx); [관련 테스트](../pages/side-panel/src/SidePanel.test.ts); [계약](../packages/shared/src/modules/analytics/Analytics.ts).
+- **근거·테스트:** [호출 코드](../pages/side-panel/src/SidePanel.tsx); [관련 테스트](../pages/side-panel/src/__tests__/SidePanel.test.ts); [계약](../packages/shared/src/modules/analytics/Analytics.ts).
 - **한계·이력:** 자동 page_view와 수동 이벤트의 환경/속성 범위가 다르다. 외부 페이지 원문 URL을 이 API에 넣는 계약으로 확대하지 않는다. 도입 버전·일자 미확인.
 
 ### `feedback_submit`
@@ -657,7 +657,7 @@
 - **발생·제외:** TrackViewChange의 pathname/searchParams effect. 직접 진입·검색 매개변수 변경도 포함하며 단순 사이드바 클릭에 한정하지 않는다.
 - **속성:** 필수 `view: string`; 현재 all/highlights/trash/setting/plan/wish/star/reading/category. 선택 `layout: "grid" | "list" | "domain"`는 4개 메모 목록 경로에서만.
 - **단위·중복:** effect 실행당 1회; 동일 뷰/레이아웃 값의 전역 중복 제거 없음.
-- **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/_components/TrackViewChange/index.tsx); [관련 테스트](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/_components/TrackViewChange/index.test.ts).
+- **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/_components/TrackViewChange/index.tsx); [관련 테스트](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/_components/TrackViewChange/__tests__/index.test.ts).
 - **한계·이력:** 뷰별 실제 콘텐츠 표시 성공이나 읽음을 보장하지 않음. 현재 경로/쿼리 해석 결과를 기록하므로 경로 이름만으로 뷰를 역추정하지 않는다. DB-1186. 도입 버전·일자 미확인.
 
 ### `login_start`
@@ -666,7 +666,7 @@
 - **발생·제외:** TrackLoginStartForm의 클릭 capture에서 data-login-method가 있는 가장 가까운 버튼을 찾고 비어 있지 않은 method일 때 기록. OAuth 완료 전. 확장 사이드 패널의 제공자 버튼으로 들어오면 로그인 페이지를 거치지 않으므로 GET /auth/start가 OAuth 시작에 성공했을 때 after()로 서버 전송한다(development 제외).
 - **속성:** 필수 `method: string`; 현재 버튼은 google/kakao/apple. 타입은 문자열이며 허용값 검증은 별도 없음.
 - **단위·중복:** 조건을 만족하는 클릭당 1회; pending 제공자 버튼 반복 클릭도 전역 중복 제거하지 않음.
-- **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28no-auth%29/login/_components/TrackLoginStartForm/index.tsx); [관련 테스트](../e2e/tests/web/login.test.ts); [서버 호출 코드](../apps/web/src/app/auth/start/route.ts); [서버 테스트](../apps/web/src/app/auth/start/route.test.ts).
+- **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28no-auth%29/login/_components/TrackLoginStartForm/index.tsx); [관련 테스트](../e2e/tests/web/login.test.ts); [서버 호출 코드](../apps/web/src/app/auth/start/route.ts); [서버 테스트](../apps/web/src/app/auth/start/__tests__/route.test.ts).
 - **한계·이력:** 로그인 요청/세션의 고유 식별자가 없고 키보드 form submit 전체를 포괄하는 이벤트도 아니다. login 사용자 수를 나눠 정확한 완료율로 삼지 않는다. DB-1160. 도입 버전·일자 미확인.
 
 ### `login`
@@ -675,7 +675,7 @@
 - **발생·제외:** 인증 사이드바 레이아웃 TrackLoginSuccess가 비어 있지 않은 login 쿼리를 읽으면 기록 후 login/signup 쿼리를 router.replace로 제거. 확장 사이드 패널의 로그인 창에서 로그인하면 웹 메모 화면을 거치지 않으므로, 패널의 useLoginEntry가 로그인 창이 돌려준 주소의 login 값을 읽어 확장에서 기록한다.
 - **속성:** 필수 `method: string`; 콜백의 제공자 값 또는 email.
 - **단위·중복:** 쿼리 제거로 정상 재조회 중복을 줄이지만 ref/서버 idempotency 가드는 없음.
-- **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/_components/TrackLoginSuccess/index.tsx); [관련 테스트](../apps/web/src/app/auth/callback/route.test.ts).
+- **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/_components/TrackLoginSuccess/index.tsx); [관련 테스트](../apps/web/src/app/auth/callback/__tests__/route.test.ts).
 - **한계·이력:** 서버 로그인 건수 자체가 아니라 콜백 표시 클라이언트 관측. 쿼리 수동 재구성·전송 차단·라우트 이탈/중복 effect를 완전히 막지 않는다. DB-1160. 도입 버전·일자 미확인.
 
 ### `sign_up`
@@ -684,7 +684,7 @@
 - **발생·제외:** TrackLoginSuccess에서 login 쿼리가 있고 signup=true면 login에 앞서 함께 기록. signup만 있으면 없음. 확장 사이드 패널의 로그인 창 경로에서는 useLoginEntry가 같은 규칙으로 기록한다.
 - **속성:** 필수 `method: string`; login과 같은 쿼리 값.
 - **단위·중복:** 신규 분류 콜백 도착당 시도; 쿼리 제거 정책은 login과 동일.
-- **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/_components/TrackLoginSuccess/index.tsx); [관련 테스트](../apps/web/src/app/auth/callback/route.test.ts).
+- **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/_components/TrackLoginSuccess/index.tsx); [관련 테스트](../apps/web/src/app/auth/callback/__tests__/route.test.ts).
 - **한계·이력:** DB 계정 생성 전체를 직접 계수하지 않는다. login과 sign_up은 배타적 이벤트가 아니므로 합산하면 같은 도착이 중복된다. DB-1160. 도입 버전·일자 미확인.
 
 ### `logout`
@@ -702,7 +702,7 @@
 - **발생·제외:** 패널 [로그인] 메뉴(LoginProviderMenu)의 제공자 버튼 클릭 시 client ID 조회와 로그인 창(로그인 창을 쓸 수 없는 브라우저에서는 새 탭)을 열기 전에 기록. 비로그인일 때만 [로그인]이 보이고 오프라인에서는 숨는다.
 - **속성:** 필수 `method: "kakao" | "google"`; 누른 제공자 버튼. 버튼이 하나였던 이전 버전의 이벤트에는 없다.
 - **단위·중복:** 클릭당 1회; 별도 중복 제거 없음.
-- **근거·테스트:** [호출 코드](../pages/side-panel/src/hooks/useLoginEntry.ts); [관련 테스트](../pages/side-panel/src/hooks/useLoginEntry.test.ts).
+- **근거·테스트:** [호출 코드](../pages/side-panel/src/hooks/useLoginEntry.ts); [관련 테스트](../pages/side-panel/src/hooks/__tests__/useLoginEntry.test.ts).
 - **한계·이력:** 로그인 창 표시·로그인 성공을 뜻하지 않는다. ext_cid 전달 실패/GA 식별 분리 가능성을 별도로 확인한다. 도입 버전·일자 미확인.
 
 ### `header_login_click`
@@ -738,7 +738,7 @@
 - **발생·제외:** GET /api/uninstall에서 after() 전송을 예약하고 쿼리 없는 언어별 설문 페이지로 302 응답. HEAD는 리다이렉트만. 서버 MP는 development 제외·staging debug_mode.
 - **속성:** 별도 서버 속성 `extension_version: string`(v가 버전 정규식 불일치/없음이면 unknown), build_env 등 서버 공통값. cid는 형식 검증 후 없으면 새 UUID.
 - **단위·중복:** GET 요청당 1회 시도; 재방문/직접 호출 중복 제거 없음.
-- **근거·테스트:** [호출 코드](../apps/web/src/app/api/uninstall/route.ts); [관련 테스트](../apps/web/src/app/api/uninstall/route.test.ts); [계약](../apps/web/src/modules/ga/measurementProtocol.ts).
+- **근거·테스트:** [호출 코드](../apps/web/src/app/api/uninstall/route.ts); [관련 테스트](../apps/web/src/app/api/uninstall/__tests__/route.test.ts); [계약](../apps/web/src/modules/ga/measurementProtocol.ts).
 - **한계·이력:** 새 제거 URL 등록 설치본만 관측. 실제 고유 제거·설문 조회·응답 아님. 응답 뒤 전송 최대2초 대기; 2xx도 GA 보고서 수신 보장 아님. DB-1182/DB-1230. 도입 버전·일자 미확인.
 
 ### `extension_install_click`
@@ -783,7 +783,7 @@
 - **발생·제외:** 메모 목록의 선택 카드에서 보기 또는 건너뛰기를 누를 때 기록. 카드 노출·확장 감지·설정 재시작·언마운트는 제외.
 - **속성:** 필수 `action: "start" | "skip"`.
 - **단위·중복:** 사용자 선택당 1회. 설정에서 다시 보기를 선택한 뒤 새로 내린 선택은 다시 기록.
-- **근거·테스트:** [호출 코드](../apps/web/src/modules/guide/useGuide.ts); [가이드 테스트](../apps/web/src/modules/guide/useGuide.test.ts).
+- **근거·테스트:** [호출 코드](../apps/web/src/modules/guide/useGuide.ts); [가이드 테스트](../apps/web/src/modules/guide/__tests__/useGuide.test.ts).
 - **한계·이력:** 실제 첫 메모 저장이나 GA 수신을 보장하지 않음. DB-1351에서 추가.
 
 ### `guide_exit`
@@ -792,7 +792,7 @@
 - **발생·제외:** 진행 중 닫기·그만 보기·Esc로 종료할 때 기록. 시작 전 건너뛰기·정상 완료·언마운트 정리는 제외.
 - **속성:** 필수 `step_name: string`; 마지막으로 표시된 고정 단계명. Driver.js 종료 전 표시 콜백에서 보관한 값을 사용.
 - **단위·중복:** 사용자 중도 종료당 1회.
-- **근거·테스트:** [호출 코드](../apps/web/src/modules/guide/useGuide.ts); [가이드 테스트](../apps/web/src/modules/guide/useGuide.test.ts).
+- **근거·테스트:** [호출 코드](../apps/web/src/modules/guide/useGuide.ts); [가이드 테스트](../apps/web/src/modules/guide/__tests__/useGuide.test.ts).
 - **한계·이력:** 페이지 이탈은 포함하지 않으며 설명을 읽었는지 보장하지 않음. DB-1351에서 추가.
 
 ### `guide_step`
@@ -810,7 +810,7 @@
 - **발생·제외:** 다음 단계 이동에서 더 이상 사용 가능한 단계가 없을 때 정상 완료로 기록하고 guide 로컬 완료표시를 저장. 건너뛰기·중도 종료·언마운트 정리는 제외.
 - **속성:** 추가 속성 없음.
 - **단위·중복:** 정상 완료당 1회.
-- **근거·테스트:** [호출 코드](../apps/web/src/modules/guide/useGuide.ts); [가이드 테스트](../apps/web/src/modules/guide/useGuide.test.ts).
+- **근거·테스트:** [호출 코드](../apps/web/src/modules/guide/useGuide.ts); [가이드 테스트](../apps/web/src/modules/guide/__tests__/useGuide.test.ts).
 - **한계·이력:** 마지막 단계 학습/이해 증거 아님. DOM 표적이 없는 단계는 생략될 수 있다. DB-1351부터 중도 종료를 제외한다.
 
 ### `install_guide_view`
@@ -828,7 +828,7 @@
 - **발생·제외:** 신규 INSTALL 뒤 openInstallGuideTab에서 Tab.create resolve/reject를 판정한 뒤 확장 MP로 await 전송. client ID 조회 실패는 cid 없이 탭 열기를 계속.
 - **속성:** 필수 `is_success: boolean`; 탭 API 성공=true/throw=false.
 - **단위·중복:** 설치 후 가이드 탭 생성 호출당 1회; 전송 실패는 경고 후 종료.
-- **근거·테스트:** [호출 코드](../apps/chrome-extension/lib/background/openInstallGuideTab.ts); [관련 테스트](../apps/chrome-extension/lib/background/openInstallGuideTab.test.ts).
+- **근거·테스트:** [호출 코드](../apps/chrome-extension/lib/background/openInstallGuideTab.ts); [관련 테스트](../apps/chrome-extension/lib/background/__tests__/openInstallGuideTab.test.ts).
 - **한계·이력:** 웹 gtag와 다른 전송 경로지만 네트워크/워커 실패까지 면제되는 것은 아님. 페이지 로드·가시성·읽음을 보증하지 않는다. DB-1230. 도입 버전·일자 미확인.
 
 ### `install_guide_load`
@@ -837,7 +837,7 @@
 - **발생·제외:** InstallGuideLoadBeacon이 mount 후 sendBeacon POST /api/install-guide-load. API는 204 뒤 after()로 서버 MP 전송. 호출부 trackEvent는 사용하지 않음.
 - **속성:** 추가 이벤트 속성 없음. 비컨 cid는 허용 형식의 ext_cid만 사용; 본문256자 초과/파싱 오류/invalid cid면 새 UUID로 처리.
 - **단위·중복:** 클라이언트 인스턴스당 1회 시도; 서버는 POST마다 전송 예약하며 재전송/직접 호출 중복 제거 없음.
-- **근거·테스트:** [호출 코드](../apps/web/src/app/api/install-guide-load/route.ts); [관련 테스트](../apps/web/src/app/api/install-guide-load/route.test.ts); [계약](../apps/web/src/app/%5Blng%5D/%28no-auth%29/install/_components/installGuideLoadBeacon.tsx).
+- **근거·테스트:** [호출 코드](../apps/web/src/app/api/install-guide-load/route.ts); [관련 테스트](../apps/web/src/app/api/install-guide-load/__tests__/route.test.ts); [계약](../apps/web/src/app/%5Blng%5D/%28no-auth%29/install/_components/installGuideLoadBeacon.tsx).
 - **한계·이력:** sendBeacon 반환 수락 여부를 확인/재시도하지 않음. 서버 전송도 실패 가능. 신규 설치·읽음 아님; view와 합산하면 같은 로드 이중 계산. DB-1230. 도입 버전·일자 미확인.
 
 ### `install_guide_login_click`
@@ -882,7 +882,7 @@
 - **발생·제외:** notice/닫은목록 조회 완료 후 미닫음 공지로 visibleNotice가 정해지면 effect 전송. 로딩/조회 실패/닫힘은 제외. 첫 노출 날짜 저장 실패해도 이벤트는 유지.
 - **속성:** 필수 `notice_id: number`.
 - **단위·중복:** hook 인스턴스의 Set으로 공지ID당 1회; 패널 재마운트에는 다시 보낼 수 있음.
-- **근거·테스트:** [호출 코드](../pages/side-panel/src/components/NoticeBanner/useNoticeBanner.ts); [관련 테스트](../pages/side-panel/src/components/NoticeBanner/useNoticeBanner.test.ts).
+- **근거·테스트:** [호출 코드](../pages/side-panel/src/components/NoticeBanner/useNoticeBanner.ts); [관련 테스트](../pages/side-panel/src/components/NoticeBanner/__tests__/useNoticeBanner.test.ts).
 - **한계·이력:** 뷰포트 노출/읽음 검증이 아니라 표시 상태 관측이다. 전역 생애 최초 노출 횟수와 다르다. 도입 버전·일자 미확인.
 
 ### `notice_return`
@@ -891,7 +891,7 @@
 - **발생·제외:** 패널 mount에서 claimNoticeReturns가 로컬 첫 노출 날짜(KST) 대비1~7일이며 미시도인 공지를 claim한 뒤 전송. 당일·8일 이상은 제외.
 - **속성:** 필수 `notice_id: number`, `days_since_view: number`(현재1~7).
 - **단위·중복:** 로컬 저장소의 공지ID당 returnAttempted를 전송 전에 저장해 시도1회. 전송 실패도 이미 시도로 남음.
-- **근거·테스트:** [호출 코드](../pages/side-panel/src/SidePanel.tsx); [관련 테스트](../packages/shared/src/modules/chrome-storage/noticeExposure.test.ts); [계약](../packages/shared/src/modules/chrome-storage/noticeExposure.ts).
+- **근거·테스트:** [호출 코드](../pages/side-panel/src/SidePanel.tsx); [관련 테스트](../packages/shared/src/modules/chrome-storage/__tests__/noticeExposure.test.ts); [계약](../packages/shared/src/modules/chrome-storage/noticeExposure.ts).
 - **한계·이력:** GA 도착 보장·공지 때문에 돌아왔다는 인과 증거 아님. 저장소 지우기/별도 프로필과 다중 컨텍스트 경합을 완전히 중복 제거하지 않는다. DB-1163. 도입 버전·일자 미확인.
 
 ### `notice_dismiss`
@@ -900,7 +900,7 @@
 - **발생·제외:** visibleNotice와 닫은목록이 있을 때 닫기 핸들러에서 로컬 숨김 직후, sync 저장 이전에 전송.
 - **속성:** 필수 `notice_id: number`.
 - **단위·중복:** 핸들러 호출당1회; 로컬 숨김·저장된 닫은목록으로 후속 표시를 억제.
-- **근거·테스트:** [호출 코드](../pages/side-panel/src/components/NoticeBanner/useNoticeBanner.ts); [관련 테스트](../pages/side-panel/src/components/NoticeBanner/useNoticeBanner.test.ts).
+- **근거·테스트:** [호출 코드](../pages/side-panel/src/components/NoticeBanner/useNoticeBanner.ts); [관련 테스트](../pages/side-panel/src/components/NoticeBanner/__tests__/useNoticeBanner.test.ts).
 - **한계·이력:** 닫기 저장 성공은 보장하지 않는다. 저장 실패면 같은 패널은 숨기지만 다음 패널에서 공지가 다시 보일 수 있음. 도입 버전·일자 미확인.
 
 ### `review_prompt_view`

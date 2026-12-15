@@ -12,6 +12,7 @@ import {
 import { Suspense } from "react";
 
 import {
+	AccountSettingOnly,
 	AiFeaturesOption,
 	Header,
 	HighlightOption,
@@ -84,7 +85,9 @@ const Options = () => {
 					{({ reset }) => (
 						<ErrorBoundary onReset={reset} FallbackComponent={OptionsError}>
 							<Suspense fallback={<OptionsSkeleton cardCount={1} />}>
-								<MemoFieldsOption />
+								<AccountSettingOnly>
+									<MemoFieldsOption />
+								</AccountSettingOnly>
 							</Suspense>
 						</ErrorBoundary>
 					)}
@@ -93,7 +96,9 @@ const Options = () => {
 					{({ reset }) => (
 						<ErrorBoundary onReset={reset} FallbackComponent={OptionsError}>
 							<Suspense fallback={<OptionsSkeleton cardCount={1} />}>
-								<AiFeaturesOption />
+								<AccountSettingOnly>
+									<AiFeaturesOption />
+								</AccountSettingOnly>
 							</Suspense>
 						</ErrorBoundary>
 					)}

@@ -29,4 +29,25 @@ describe("buildLooseUrlPattern", () => {
 	it("파싱할 수 없는 URL은 null이다", () => {
 		expect(buildLooseUrlPattern("not a url")).toBeNull();
 	});
+
+	it("호스트 중간의 www.·m.은 지우지 않는다", () => {
+		expect(buildLooseUrlPattern("https://team.example.com/a")).toBe(
+			"%team.example.com/a%",
+		);
+	});
+
+	it("끝 슬래시가 여러 개여도 모두 뺀다", () => {
+		expect(buildLooseUrlPattern("https://blog.com/post//")).toBe(
+			"%blog.com/post%",
+		);
+	});
+
+	it("YouTube의 /watch가 아닌 경로와 다른 사이트의 /watch는 호스트+경로로 좁힌다", () => {
+		expect(buildLooseUrlPattern("https://www.youtube.com/shorts/abc")).toBe(
+			"%youtube.com/shorts/abc%",
+		);
+		expect(buildLooseUrlPattern("https://example.com/watch?v=abc")).toBe(
+			"%example.com/watch%",
+		);
+	});
 });

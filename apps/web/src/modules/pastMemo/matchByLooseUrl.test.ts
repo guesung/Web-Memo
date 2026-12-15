@@ -54,4 +54,10 @@ describe("matchByLooseUrl", () => {
 
 		expect(matchByLooseUrl({ pageUrl: "not a url", memos })).toBe(null);
 	});
+
+	it("현재 페이지 URL을 파싱할 수 없으면 URL이 깨진 메모와도 맞추지 않는다", () => {
+		const memos = [createMemo(1, "also not a url")];
+
+		expect(matchByLooseUrl({ pageUrl: "not a url", memos })).toBe(null);
+	});
 });

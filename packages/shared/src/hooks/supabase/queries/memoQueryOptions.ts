@@ -1,25 +1,20 @@
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
 import { getPageKey, type IFMemoStore } from "../../../utils";
 
-import useMemoStoreQuery from "./useMemoStoreQuery";
-
-/** ID 또는 페이지 URL로 메모 후보를 조회하는 입력. */
-interface IFUseMemoQueryProps {
+/** ID 또는 페이지 URL로 메모 후보를 조회하는 memoQueryOptions의 인자 */
+interface IFMemoQueryOptionsParams {
+	/** 로그인 여부로 고른 메모 저장소(`useMemoStoreQuery`) */
+	memoStore: IFMemoStore;
 	url?: string;
 	id?: number;
-}
-
-/** memoQueryOptions의 인자 */
-interface IFMemoQueryOptionsParams extends IFUseMemoQueryProps {
-	memoStore: IFMemoStore;
 }
 
 /**
  * 메모 후보 조회의 queryKey·queryFn을 만든다.
  *
- * @description useMemoQuery와 같은 키·조회 함수를 공유해, Suspense 밖에서 prefetch하거나
- * 비-Suspense(useQuery)로 읽어도 같은 캐시를 쓰게 한다. 응답의 error는 throw해 실패로 다룬다.
+ * @description prefetch와 useQuery가 같은 키·조회 함수를 써서 같은 캐시를 보게 한다.
+ * 응답의 error는 throw해 실패로 다룬다.
  */
 export const memoQueryOptions = ({
 	memoStore,
@@ -57,16 +52,3 @@ export const memoQueryOptions = ({
 		networkMode: memoStore.kind === "local" ? "always" : "online",
 	});
 };
-
-/** 같은 페이지의 모든 후보를 반환하며, 한 건일 때만 편집 대상 메모를 지정한다. */
-export default function useMemoQuery({ url, id }: IFUseMemoQueryProps) {
-	const { data: memoStore } = useMemoStoreQuery();
-
-	const query = useSuspenseQuery(memoQueryOptions({ memoStore, url, id }));
-
-	return {
-		...query,
-		memos: query.data?.data ?? [],
-		memo: query.data?.data?.length === 1 ? query.data.data[0] : undefined,
-	};
-}

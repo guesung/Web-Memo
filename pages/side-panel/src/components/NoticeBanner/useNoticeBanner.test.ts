@@ -13,8 +13,12 @@ const mocks = vi.hoisted(() => ({
 	reportError: vi.fn(),
 }));
 
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-query")>()),
+	useQuery: () => ({ data: mocks.notice }),
+}));
 vi.mock("@web-memo/shared/hooks", () => ({
-	useNoticeQuery: () => ({ data: mocks.notice }),
+	noticeQueryOptions: () => ({ queryKey: ["notice"] }),
 }));
 vi.mock("@web-memo/shared/modules/analytics", () => ({
 	analytics: { trackEvent: mocks.trackEvent },

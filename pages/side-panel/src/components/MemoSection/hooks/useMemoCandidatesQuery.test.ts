@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => ({
 	memoStoreKind: "remote" as "remote" | "local",
 }));
 vi.mock("@web-memo/shared/hooks", () => ({
-	useSupabaseClientQuery: () => ({ data: {} }),
 	useMemoStoreQuery: () => ({ data: { kind: mocks.memoStoreKind } }),
 	memoQueryOptions: ({ url }: { url?: string }) => ({
 		queryKey: ["test-memo", url],

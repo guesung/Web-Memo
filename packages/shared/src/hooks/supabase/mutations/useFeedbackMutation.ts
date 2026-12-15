@@ -1,8 +1,8 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { analytics } from "../../../modules/analytics";
 import type { FeedbackTable } from "../../../types";
 import { FeedbackService } from "../../../utils";
-import { useSupabaseFeedbackClientQuery } from "../queries";
+import { supabaseFeedbackClientQueryOptions } from "../queries";
 
 /** 피드백 저장 요청. `feedbackType`은 분석 이벤트에만 쓰이고 DB에는 저장되지 않는다. */
 export type TFeedbackMutationVariables = FeedbackTable["Insert"] & {
@@ -16,7 +16,9 @@ const getCurrentPathname = () =>
 
 /** 피드백을 저장하고 `feedback_submit` 이벤트를 남기는 뮤테이션 훅. */
 export default function useFeedbackMutation() {
-	const { data: supabaseClient } = useSupabaseFeedbackClientQuery();
+	const { data: supabaseClient } = useQuery(
+		supabaseFeedbackClientQueryOptions(),
+	);
 
 	return useMutation({
 		meta: {
@@ -24,11 +26,16 @@ export default function useFeedbackMutation() {
 			operation: "create",
 			stage: "save",
 		},
-		mutationFn: ({ feedbackType, ...feedback }: TFeedbackMutationVariables) =>
-			new FeedbackService(supabaseClient).insertFeedback({
+		mutationFn: ({ feedbackType, ...feedback }: TFeedbackMutationVariables) => {
+			if (!supabaseClient) {
+				throw new Error("피드백 클라이언트가 아직 준비되지 않았습니다");
+			}
+
+			return new FeedbackService(supabaseClient).insertFeedback({
 				source_path: getCurrentPathname(),
 				...feedback,
-			}),
+			});
+		},
 		onSuccess: (_data, variables) => {
 			analytics.trackEvent({
 				name: "feedback_submit",

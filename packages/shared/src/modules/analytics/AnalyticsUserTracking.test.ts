@@ -20,14 +20,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@web-memo/env", () => ({
 	CONFIG: { buildEnv: "development", webUrl: "http://localhost:3000" },
 }));
-vi.mock("../../hooks/supabase/queries/useSupabaseClientQuery", () => ({
+vi.mock("../../hooks/supabase/queries/supabaseClientQueryOptions", () => ({
 	supabaseClientQueryOptions: () => ({
 		queryKey: ["supabaseClient"],
 		queryFn: mocks.getClient,
 		retry: false,
 	}),
 }));
-vi.mock("../../hooks/supabase/queries/useSupabaseUserQuery", () => ({
+vi.mock("../../hooks/supabase/queries/userQueryOptions", () => ({
 	userQueryOptions: (supabaseClient: unknown) => ({
 		queryKey: ["user"],
 		queryFn: () => mocks.getUser(supabaseClient),

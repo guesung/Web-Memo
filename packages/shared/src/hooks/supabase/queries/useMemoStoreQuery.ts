@@ -12,7 +12,7 @@ import {
 } from "../../../utils";
 import { isExtension } from "../../../utils/Environment";
 import { SupabaseSessionRequiredError } from "../../../utils/extension";
-import { ensureSupabaseClient } from "./useSupabaseClientQuery";
+import { ensureSupabaseClient } from "./supabaseClientQueryOptions";
 
 /**
  * 로그인 여부로 메모 저장소를 고른다.

@@ -1,5 +1,9 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useSupabaseClientQuery } from "@web-memo/shared/hooks";
+import {
+	useMutation,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
+import { supabaseClientQueryOptions } from "@web-memo/shared/hooks";
 import {
 	billingQueryKey,
 	requestBilling,
@@ -13,7 +17,9 @@ export type TCancelResult = "scheduled" | "processing";
  * 성공이든 실패든 서버 상태가 바뀌었을 수 있어 구독 쿼리를 다시 읽는다.
  */
 export default function useCancelSubscription() {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const queryClient = useQueryClient();
 
 	return useMutation<TCancelResult>({

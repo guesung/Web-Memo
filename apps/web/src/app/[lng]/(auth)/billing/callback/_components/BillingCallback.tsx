@@ -3,9 +3,9 @@
 import LocalizedLink from "@src/components/LocalizedLink";
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { PATHS } from "@web-memo/shared/constants";
-import { useSupabaseClientQuery } from "@web-memo/shared/hooks";
+import { supabaseClientQueryOptions } from "@web-memo/shared/hooks";
 import {
 	billingQueryKey,
 	requestBilling,
@@ -45,7 +45,9 @@ export default function BillingCallback({ lng }: IFBillingCallbackProps) {
 	const { t } = useTranslation(lng);
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const searchParams = useSearchParams();
 	const [input] = useState(() => parseCallbackParams(searchParams));
 	const [state, setState] = useState<TViewState>(() => getInitialState(input));

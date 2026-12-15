@@ -1,8 +1,4 @@
-import {
-	type QueryClient,
-	queryOptions,
-	useSuspenseQuery,
-} from "@tanstack/react-query";
+import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
 import type { MemoSupabaseClient } from "../../../types";
 import { isExtension } from "../../../utils/Environment";
@@ -32,9 +28,13 @@ export const shouldRetrySupabaseClient = (
 	return failureCount < MAX_RETRY_COUNT;
 };
 
-/** Supabase 클라이언트 준비의 queryKey·queryFn을 만든다. Suspense 밖에서 ensureQueryData로 확보할 때 쓴다. */
+/**
+ * Supabase 클라이언트 준비의 queryKey·queryFn을 만든다.
+ * @description useSuspenseQuery로 읽거나, Suspense 밖에서는 ensureQueryData로 확보한다.
+ * 확장·웹 클라이언트 생성 함수의 반환 타입이 달라 데이터 타입을 MemoSupabaseClient로 고정한다.
+ */
 export const supabaseClientQueryOptions = () =>
-	queryOptions({
+	queryOptions<MemoSupabaseClient, Error>({
 		queryFn: isExtension() ? getSupabaseClientExtension : getSupabaseClientWeb,
 		queryKey: QUERY_KEY.supabaseClient(),
 		staleTime: Number.POSITIVE_INFINITY,
@@ -58,12 +58,3 @@ export const ensureSupabaseClient = (queryClient: QueryClient) => {
 
 	return queryClient.ensureQueryData(options);
 };
-
-export default function useSupabaseClientQuery() {
-	const query = useSuspenseQuery(supabaseClientQueryOptions());
-
-	return {
-		...query,
-		data: query.data as MemoSupabaseClient,
-	};
-}

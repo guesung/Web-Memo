@@ -3,7 +3,8 @@ import AiUsageNote from "@src/components/AiUsageNote";
 import LoginRequiredNotice from "@src/components/LoginRequiredNotice";
 import { usePageContentContext } from "@src/components/PageContentProvider";
 import { useAiLock, useIsGuest } from "@src/hooks";
-import { useSupabaseUserQuery, useTabQuery } from "@web-memo/shared/hooks";
+import { useQuery } from "@tanstack/react-query";
+import { tabQueryOptions, useSupabaseUserQuery } from "@web-memo/shared/hooks";
 import { I18n } from "@web-memo/shared/utils/extension";
 import {
 	Button,
@@ -22,7 +23,7 @@ export default function Summary({
 	isAwaitingSummary: boolean;
 }) {
 	const { content, isLoading, error } = usePageContentContext();
-	const { data: tab } = useTabQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
 	const { isAuthPending } = useSummaryContext();
 	const isGuest = useIsGuest();
 

@@ -1,7 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
 import { AdminService } from "../../../utils";
-import useSupabaseClientQuery from "./useSupabaseClientQuery";
+import { supabaseClientQueryOptions } from "./supabaseClientQueryOptions";
 
 /** GA 일별 지표 한 행. `metric`은 GA 이벤트 이름이거나 `active_users`다. */
 export interface GaDailyMetricRow {
@@ -31,7 +31,9 @@ interface UseAdminGaDailyMetricsQueryParams {
 export default function useAdminGaDailyMetricsQuery({
 	days = 90,
 }: UseAdminGaDailyMetricsQueryParams = {}) {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 
 	return useQuery({
 		queryKey: QUERY_KEY.adminGaDailyMetrics(days),

@@ -12,7 +12,7 @@ import {
 } from "../../../utils";
 import { isExtension } from "../../../utils/Environment";
 import { SupabaseSessionRequiredError } from "../../../utils/extension";
-import { ensureSupabaseClient } from "./useSupabaseClientQuery";
+import { ensureSupabaseClient } from "./supabaseClientQueryOptions";
 
 /**
  * 로그인 여부로 하이라이트 저장소를 고른다. 메모 저장소({@link memoStoreQueryOptions})와 같은 기준이다.

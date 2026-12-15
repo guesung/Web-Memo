@@ -1,12 +1,7 @@
-import { skipToken } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { QUERY_KEY } from "../../../constants";
-import type { MemoSupabaseClient } from "../../../types";
+import { aiFeatureSettingsQueryOptions } from "./aiFeatureSettingsQueryOptions";
 import useAiFeatureSettingsQuery from "./useAiFeatureSettingsQuery";
-import useSettingQuery, {
-	optionalClientSettingQueryOptions,
-	settingQueryOptions,
-} from "./useSettingQuery";
+import useSettingQuery from "./useSettingQuery";
 
 const { useQuery, useSuspenseQuery, memoStoreKind } = vi.hoisted(() => ({
 	useQuery: vi.fn(),
@@ -24,8 +19,7 @@ vi.mock("./useMemoStoreQuery", () => ({
 	default: () => ({ data: { kind: memoStoreKind.current } }),
 	memoStoreQueryOptions: () => ({ queryKey: ["memoStore"] }),
 }));
-vi.mock("./useSupabaseClientQuery", () => ({
-	default: () => ({ data: {} }),
+vi.mock("./supabaseClientQueryOptions", () => ({
 	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
 }));
 vi.mock("../../../utils", () => ({
@@ -33,6 +27,13 @@ vi.mock("../../../utils", () => ({
 		getSetting = vi.fn();
 	},
 }));
+
+/** useQuery 목은 select를 돌리지 않으므로, 저장값을 aiFeatureSettingsQueryOptions의 select 결과로 바꿔 넘긴다. */
+const selectAiFeatureSettings = (setting: Record<string, unknown> | null) =>
+	aiFeatureSettingsQueryOptions(undefined).select?.({
+		data: setting,
+		error: null,
+	} as never);
 
 describe("요약 설정 기본값", () => {
 	beforeEach(() => {
@@ -58,7 +59,10 @@ describe("요약 설정 기본값", () => {
 		useQuery
 			.mockReturnValueOnce({ data: {} })
 			.mockReturnValueOnce({ data: "remote" })
-			.mockReturnValueOnce({ data: { data: setting }, isSuccess: true });
+			.mockReturnValueOnce({
+				data: selectAiFeatureSettings(setting),
+				isSuccess: true,
+			});
 
 		expect(useAiFeatureSettingsQuery().showSummary).toBe(expected);
 	});
@@ -70,7 +74,7 @@ describe("요약 설정 기본값", () => {
 				.mockReturnValueOnce({ data: {} })
 				.mockReturnValueOnce({ data: "remote" })
 				.mockReturnValueOnce({
-					data: { data: { show_summary: true } },
+					data: selectAiFeatureSettings({ show_summary: true }),
 					isSuccess: false,
 					status,
 				});
@@ -115,34 +119,5 @@ describe("비로그인 설정", () => {
 			"setting",
 			"guest",
 		]);
-	});
-});
-
-describe("설정 queryOptions", () => {
-	const supabaseClient = {} as MemoSupabaseClient;
-
-	it("queryKey가 기존 QUERY_KEY.setting()과 같다", () => {
-		expect(settingQueryOptions(supabaseClient).queryKey).toEqual(
-			QUERY_KEY.setting(),
-		);
-		expect(optionalClientSettingQueryOptions(supabaseClient).queryKey).toEqual(
-			QUERY_KEY.setting(),
-		);
-	});
-
-	it("두 옵션이 같은 5분 캐시를 쓴다", () => {
-		expect(settingQueryOptions(supabaseClient).staleTime).toBe(5 * 60 * 1000);
-		expect(optionalClientSettingQueryOptions(undefined).staleTime).toBe(
-			5 * 60 * 1000,
-		);
-	});
-
-	it("클라이언트가 없으면 queryFn이 skipToken이다", () => {
-		expect(optionalClientSettingQueryOptions(undefined).queryFn).toBe(
-			skipToken,
-		);
-		expect(
-			optionalClientSettingQueryOptions(supabaseClient).queryFn,
-		).toBeTypeOf("function");
 	});
 });

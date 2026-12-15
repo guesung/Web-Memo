@@ -1,7 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
 import { AdminService } from "../../../utils";
-import useSupabaseClientQuery from "./useSupabaseClientQuery";
+import { supabaseClientQueryOptions } from "./supabaseClientQueryOptions";
 
 /** 첫 메모를 쓴 달 하나의 재작성 현황. */
 export interface MonthlyRewriteRateRow {
@@ -22,7 +22,9 @@ export interface MonthlyRewriteRateRow {
  * RPC가 throw 하지 않고 `error`를 돌려주므로, 실패를 캐시하지 않게 여기서 던진다.
  */
 export default function useAdminMonthlyRewriteRateQuery() {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 
 	return useQuery({
 		queryKey: QUERY_KEY.adminMonthlyRewriteRate(),

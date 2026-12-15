@@ -8,7 +8,12 @@ import {
 	type TMemoLoadOutcome,
 	type TMemoRoute,
 } from "@src/modules/observability/client";
-import { useMemosInfiniteQuery } from "@web-memo/shared/hooks";
+import {
+	useSuspenseInfiniteQuery,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
+import { supabaseClientQueryOptions } from "@web-memo/shared/hooks";
+import { memosInfiniteQueryOptions } from "@web-memo/shared/utils";
 import { Button, Skeleton } from "@web-memo/ui";
 import dynamic from "next/dynamic";
 import { Suspense, useEffect } from "react";
@@ -65,17 +70,20 @@ const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
 	const { domain, isWish, isStar, isReading } = queryParams;
 	const sort = getMemoListSort(view, sortParam);
 
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const {
-		data,
-		memos,
-		totalCount,
+		data: { memos, totalCount, error },
 		hasNextPage,
 		isFetchingNextPage,
 		fetchNextPage,
 		refetch,
 		isRefetching,
-	} = useMemosInfiniteQuery(queryParams);
-	const loadOutcome: TMemoLoadOutcome = data.pages[0]?.error
+	} = useSuspenseInfiniteQuery(
+		memosInfiniteQueryOptions(supabaseClient, queryParams),
+	);
+	const loadOutcome: TMemoLoadOutcome = error
 		? "error"
 		: memos.length === 0
 			? "empty"

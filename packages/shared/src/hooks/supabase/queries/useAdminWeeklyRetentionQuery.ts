@@ -1,7 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
 import { AdminService } from "../../../utils";
-import useSupabaseClientQuery from "./useSupabaseClientQuery";
+import { supabaseClientQueryOptions } from "./supabaseClientQueryOptions";
 
 /** 주간 코호트 한 칸. 코호트 주(`cohort_week`)에서 `week_offset`주 뒤의 활동 인원이다. */
 export interface WeeklyRetentionRow {
@@ -31,7 +31,9 @@ export default function useAdminWeeklyRetentionQuery({
 	weekStart,
 	weeks = 8,
 }: UseAdminWeeklyRetentionQueryParams) {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 
 	return useQuery({
 		queryKey: QUERY_KEY.adminWeeklyRetention(weekStart, weeks),

@@ -22,8 +22,15 @@ vi.mock("@src/components/LocalizedLink", () => ({
 	default: ({ children }: { children: ReactNode }) =>
 		createElement("a", null, children),
 }));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-query")>()),
+	useSuspenseQuery: ({ queryKey }: { queryKey: string[] }) => ({
+		data: queryKey[0] === "category" ? mocks.categories : {},
+	}),
+}));
 vi.mock("@web-memo/shared/hooks", () => ({
-	useCategoryQuery: () => ({ categories: mocks.categories }),
+	categoryQueryOptions: () => ({ queryKey: ["category"] }),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
 	useCategoryUpdateMutation: () => ({ mutateAsync: mocks.update }),
 }));
 vi.mock("@web-memo/shared/modules/search-params", () => ({

@@ -7,13 +7,13 @@ import {
 import type { TMemoStatusKey } from "@web-memo/shared/constants";
 import {
 	memoQueryOptions,
+	tabQueryOptions,
 	useDebounce,
 	useDidMount,
 	useMemoPatchMutation,
 	useMemoStoreQuery,
 	useMemoUpsertMutation,
 	useSupabaseUserQuery,
-	useTabQuery,
 } from "@web-memo/shared/hooks";
 import {
 	analytics,
@@ -101,7 +101,7 @@ export default function useMemoForm({
 	const { debounce: debounceTitle, abortDebounce: abortTitleDebounce } =
 		useDebounce();
 	const queryClient = useQueryClient();
-	const { data: tab } = useTabQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
 	const { data: memoStore } = useMemoStoreQuery();
 	const isGuest = memoStore.kind === "local";
 	// 기기 저장소는 오프라인에서도 저장되므로 비로그인은 오프라인 제한을 받지 않는다.

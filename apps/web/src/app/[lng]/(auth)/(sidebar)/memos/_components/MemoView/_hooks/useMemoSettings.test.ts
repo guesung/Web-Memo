@@ -9,10 +9,13 @@ const mocks = vi.hoisted(() => ({
 	settingQueryOptions: vi.fn(),
 	client: {},
 }));
-vi.mock("@tanstack/react-query", () => ({ useQuery: mocks.query }));
+vi.mock("@tanstack/react-query", () => ({
+	useQuery: mocks.query,
+	useSuspenseQuery: () => ({ data: mocks.client }),
+}));
 vi.mock("@web-memo/shared/hooks", () => ({
 	settingQueryOptions: mocks.settingQueryOptions,
-	useSupabaseClientQuery: () => ({ data: mocks.client }),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
 }));
 
 afterEach(() => {

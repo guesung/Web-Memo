@@ -9,7 +9,7 @@ import {
 	setupSupabaseMocks,
 } from "../lib/mocks";
 
-/** 앱의 한 장 크기(useMemosInfiniteQuery의 PAGE_SIZE). */
+/** 앱의 한 장 크기(memosInfiniteQueryOptions의 PAGE_SIZE). */
 const PAGE_SIZE = 20;
 const SEEDED_COUNT = 25;
 

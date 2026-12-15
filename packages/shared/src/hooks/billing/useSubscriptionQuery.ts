@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import useSupabaseClientQuery from "../supabase/queries/useSupabaseClientQuery";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { supabaseClientQueryOptions } from "../supabase/queries/supabaseClientQueryOptions";
 import useSupabaseUserQuery from "../supabase/queries/useSupabaseUserQuery";
 import { requestBilling } from "./requestBilling";
 import type { IFBillingHistoryItem, IFSubscriptionSummary } from "./types";
@@ -18,7 +18,9 @@ export const billingQueryKey = {
  * @param baseUrl 확장에서 부를 때 웹 주소. 웹에서는 비운다.
  */
 export const useSubscriptionQuery = (baseUrl = "") => {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const { data: userResponse } = useSupabaseUserQuery();
 	const userId = userResponse.data.user?.id;
 
@@ -39,7 +41,9 @@ export const useSubscriptionQuery = (baseUrl = "") => {
 
 /** 최근 결제 내역(최대 24건)을 조회한다. 열 때만 부르도록 enabled를 넘긴다. */
 export const useBillingHistoryQuery = (enabled: boolean, baseUrl = "") => {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const { data: userResponse } = useSupabaseUserQuery();
 	const userId = userResponse.data.user?.id;
 

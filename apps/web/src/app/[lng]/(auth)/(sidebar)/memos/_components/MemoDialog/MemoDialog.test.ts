@@ -37,6 +37,9 @@ vi.mock("@tanstack/react-query", () => ({
 		isSuccess: MOCKS.querySucceeded,
 		refetch: MOCKS.refetch,
 	}),
+	useSuspenseQuery: () => ({
+		data: { showImpression: true, showActionItem: true },
+	}),
 }));
 vi.mock("@web-memo/shared/hooks", () => ({
 	useHighlightMemoLinks: () => ({
@@ -45,9 +48,9 @@ vi.mock("@web-memo/shared/hooks", () => ({
 		refetch: MOCKS.refetch,
 	}),
 	memoQueryOptions: () => ({}),
-	useSupabaseClientQuery: () => ({ data: {} }),
 	useMemoStoreQuery: () => ({ data: {} }),
-	useSettingQuery: () => ({ showImpression: true, showActionItem: true }),
+	supabaseClientQueryOptions: () => ({}),
+	settingQueryOptions: () => ({}),
 	useMemoPatchMutation: () => ({
 		mutateAsync: (variables: object) => {
 			MOCKS.mutate(variables);

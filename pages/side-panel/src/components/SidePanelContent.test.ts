@@ -32,13 +32,17 @@ vi.mock("@src/hooks", () => ({
 		containerRef: { current: null },
 	}),
 }));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-query")>()),
+	useQuery: () => ({ refetch: vi.fn() }),
+}));
 vi.mock("@web-memo/shared/hooks", () => ({
 	useAiFeatureSettingsQuery: () => ({
 		showSummary: mocks.showSummary,
 		showAiChat: mocks.showAiChat,
 	}),
 	useDidMount: () => {},
-	useTabQuery: () => ({ refetch: vi.fn() }),
+	tabQueryOptions: () => ({ queryKey: ["tab"] }),
 }));
 vi.mock("@web-memo/shared/modules/analytics", () => ({
 	analytics: { trackEvent: mocks.trackEvent },

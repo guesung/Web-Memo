@@ -1,6 +1,6 @@
 import type { Language } from "@src/modules/i18n";
-import { useQueryClient } from "@tanstack/react-query";
-import { useSupabaseClientQuery } from "@web-memo/shared/hooks";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { supabaseClientQueryOptions } from "@web-memo/shared/hooks";
 import {
 	billingQueryKey,
 	requestBilling,
@@ -30,7 +30,9 @@ interface IFBillingSession {
  * 금액·사용자는 서버가 정하고 여기서는 보내지 않는다. 사용자가 창을 닫은 것은 오류로 안내하지 않는다.
  */
 export default function useSubscribeCheckout(lng: Language) {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const queryClient = useQueryClient();
 	const [isPending, setIsPending] = useState(false);
 	const [errorKind, setErrorKind] = useState<TSubscribeErrorKind | null>(null);

@@ -7,8 +7,8 @@ import { BlogReadingError } from "../../utils/supabase/blogReadingService";
 import {
 	blogReadingPageQueryOptions,
 	shouldRetryBlogReadingQuery,
-} from "./useBlogReadingPageQuery";
-import { blogReadingSummaryQueryOptions } from "./useBlogReadingSummaryQuery";
+} from "./blogReadingPageQueryOptions";
+import { blogReadingSummaryQueryOptions } from "./blogReadingSummaryQueryOptions";
 
 const { getBlogReadingPage } = vi.hoisted(() => ({
 	getBlogReadingPage: vi.fn(),
@@ -143,6 +143,55 @@ describe("블로그 정주행 캐시 키", () => {
 		expect(queryClient.getQueryState(pageKey)?.isInvalidated).toBe(true);
 		expect(queryClient.getQueryState(summaryKey)?.isInvalidated).toBe(true);
 		queryClient.clear();
+	});
+});
+
+describe("블로그 정주행 목록 select", () => {
+	const createOptions = (userId: string | null) =>
+		blogReadingPageQueryOptions({
+			queryClient: new QueryClient(),
+			supabaseClient: {} as MemoSupabaseClient,
+			userId,
+			blogId: null,
+			sort: "oldest",
+		});
+
+	it("불러온 페이지의 행을 펼치고 첫 페이지의 새 글 수·소스·시점을 꺼낸다", () => {
+		const firstPage = createPage({
+			items: [{ url: "a" }] as IFBlogReadingPage["items"],
+			newArticleCount: 3,
+			sources: [{ blogId: "toss" }] as IFBlogReadingPage["sources"],
+		});
+		const secondPage = createPage({
+			items: [{ url: "b" }] as IFBlogReadingPage["items"],
+			catalogVersion: NEW_VERSION,
+		});
+		const data = {
+			pages: [firstPage, secondPage],
+			pageParams: [
+				{ cursor: null, catalogVersion: null },
+				{ cursor: CURSOR, catalogVersion: OLD_VERSION },
+			],
+		};
+
+		expect(createOptions("user-1").select?.(data)).toEqual({
+			...data,
+			articles: [...firstPage.items, ...secondPage.items],
+			newArticleCount: 3,
+			sources: firstPage.sources,
+			catalogVersion: OLD_VERSION,
+		});
+	});
+
+	it("로그인 사용자 id가 없으면 목록·요약을 조회하지 않는다", () => {
+		expect(createOptions(null).enabled).toBe(false);
+		expect(createOptions("user-1").enabled).toBe(true);
+		expect(
+			blogReadingSummaryQueryOptions({
+				supabaseClient: {} as MemoSupabaseClient,
+				userId: undefined,
+			}).enabled,
+		).toBe(false);
 	});
 });
 

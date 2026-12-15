@@ -1,9 +1,10 @@
 import { Header, MemoSection, ResizeHandle, TabSection } from "@src/components";
 import { useResizablePanel } from "@src/hooks";
+import { useQuery } from "@tanstack/react-query";
 import {
+	tabQueryOptions,
 	useAiFeatureSettingsQuery,
 	useDidMount,
-	useTabQuery,
 } from "@web-memo/shared/hooks";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import { bridge } from "@web-memo/shared/modules/extension-bridge";
@@ -24,7 +25,7 @@ export default function SidePanelContent() {
 
 function SidePanelBody() {
 	const { pageKey, content, isLoading, error } = usePageContentContext();
-	const { refetch: refetchTab } = useTabQuery();
+	const { refetch: refetchTab } = useQuery(tabQueryOptions());
 	const { showSummary, showAiChat } = useAiFeatureSettingsQuery();
 	const {
 		generateSummary,

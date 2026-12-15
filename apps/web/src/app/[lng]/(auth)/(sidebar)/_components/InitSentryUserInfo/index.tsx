@@ -1,7 +1,8 @@
 "use client";
 import { setTag, setUser } from "@sentry/nextjs";
 import type { Language } from "@src/modules/i18n";
-import { useSupabaseClientQuery } from "@web-memo/shared/hooks";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { supabaseClientQueryOptions } from "@web-memo/shared/hooks";
 import { useEffect } from "react";
 
 interface InitSentryUserInfoProps {
@@ -16,7 +17,9 @@ interface InitSentryUserInfoProps {
  * 그 오류 이벤트에 사용자가 붙지 않는다.
  */
 export default function InitSentryUserInfo({ lng }: InitSentryUserInfoProps) {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 
 	useEffect(() => {
 		const {

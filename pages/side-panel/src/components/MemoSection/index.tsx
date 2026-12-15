@@ -7,19 +7,19 @@ import {
 import type { MemoInput } from "@src/types/Input";
 import { getOfflineControlDisabledReason } from "@src/utils";
 import type { IFOfflineMemoConflict } from "@src/utils/offlineMemoQueue";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEY } from "@web-memo/shared/constants";
 import {
 	memoQueryOptions,
 	memoStoreQueryOptions,
 	samePathMemoQueryOptions,
 	supabaseClientQueryOptions,
+	tabQueryOptions,
 	useDeleteMemosMutation,
 	useHighlightStoreQuery,
 	useMemoStoreQuery,
 	useRestoreMemosMutation,
 	useSupabaseUserQuery,
-	useTabQuery,
 } from "@web-memo/shared/hooks";
 import { billingQueryKey } from "@web-memo/shared/hooks/billing";
 import type { Database, IFPastMemoDuplicate } from "@web-memo/shared/types";
@@ -82,7 +82,7 @@ export default function MemoSection({
 		[tracking],
 	);
 	const queryClient = useQueryClient();
-	const { data: tab } = useTabQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
 	// React는 Suspense 대체 화면을 한 번 보이면 300ms가 지나야 내용으로 바꾼다(FALLBACK_THROTTLE_MS).
 	// 데이터가 ~170ms에 와도 ~360ms에 열리므로, 폼이 Suspense로 기다리는 조회가 끝날 때까지는
 	// 스켈레톤을 Suspense 밖에서 그려 대체 화면을 아예 커밋하지 않는다.
@@ -180,7 +180,7 @@ const MemoSectionContent = ({
 	const { data: memoStore } = useMemoStoreQuery();
 	const { data: highlightStore } = useHighlightStoreQuery();
 	const { user } = useSupabaseUserQuery();
-	const { data: tab } = useTabQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
 	const userId = user?.data.user?.id;
 	const isGuest = memoStore.kind === "local";
 	const scope = `${tab?.id}:${tab?.url ? getPageKey(tab.url) : ""}`;
@@ -227,7 +227,7 @@ const MemoSectionBody = ({
 	isAiTabOpen: boolean;
 }) => {
 	const fieldResizeState = useMemoFieldRatios();
-	const { data: tab } = useTabQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
 	const reviewPrompt = useReviewPrompt({ userId, isAiTabOpen });
 	const guestBanner = useGuestLoginBanner({ isGuest });
 	const migration = useGuestMigration({ userId });

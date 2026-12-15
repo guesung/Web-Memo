@@ -1,4 +1,5 @@
-import { useNoticeQuery } from "@web-memo/shared/hooks";
+import { useQuery } from "@tanstack/react-query";
+import { noticeQueryOptions } from "@web-memo/shared/hooks";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import {
 	ChromeSyncStorage,
@@ -14,7 +15,7 @@ import { reportSidePanelError } from "../../utils";
  * 공지가 보이면 notice_view를 공지 id당 한 번만 보낸다. 조회 실패 보고는 QueryProvider의 QueryCache가 맡는다.
  */
 export default function useNoticeBanner() {
-	const { data: notice } = useNoticeQuery();
+	const { data: notice } = useQuery(noticeQueryOptions());
 	const dismissedNoticeIds = useDismissedNoticeIds();
 	const [locallyDismissedNoticeId, setLocallyDismissedNoticeId] = useState<
 		number | null

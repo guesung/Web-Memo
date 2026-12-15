@@ -1,17 +1,19 @@
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useSuspenseQuery } from "@tanstack/react-query";
 import { QUERY_KEY } from "@web-memo/shared/constants";
 import {
+	supabaseClientQueryOptions,
+	userQueryOptions,
 	useStableBatches,
-	useSupabaseClientQuery,
-	useSupabaseUserQuery,
 } from "@web-memo/shared/hooks";
 import type { HighlightRow } from "@web-memo/shared/types";
 import { getPageKey, HighlightService } from "@web-memo/shared/utils";
 
 /** 현재 메모 목록의 하이라이트를 페이지 식별값별로 조회하고 각 메모 URL에 연결한다. */
 export const useMemoHighlights = (urls: string[]) => {
-	const { data: supabaseClient } = useSupabaseClientQuery();
-	const { user } = useSupabaseUserQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const { data: user } = useSuspenseQuery(userQueryOptions(supabaseClient));
 	const userId = user.data.user?.id;
 	const uniqueUrls = [...new Set(urls.filter(Boolean))].sort();
 	const pageKeys = [

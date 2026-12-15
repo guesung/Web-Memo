@@ -509,4 +509,23 @@ describe("memosInfiniteQueryOptions", () => {
 
 		expect(calls.selectOptions).toEqual([undefined]);
 	});
+
+	it("select는 페이지를 한 목록으로 펼치고 첫 페이지의 개수·오류를 꺼낸다", () => {
+		const { client } = createMockClient();
+		const { select } = memosInfiniteQueryOptions(client);
+		const error = { message: "x" };
+		const data = {
+			pages: [
+				{ data: [{ id: 1 }], count: 2, error },
+				{ data: [{ id: 2 }], count: 0, error: null },
+			],
+			pageParams: [undefined, { value: "v", id: 1 }],
+		} as never;
+
+		expect(select?.(data)).toEqual({
+			memos: [{ id: 1 }, { id: 2 }],
+			totalCount: 2,
+			error,
+		});
+	});
 });

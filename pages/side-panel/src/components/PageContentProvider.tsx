@@ -1,4 +1,5 @@
-import { useTabQuery } from "@web-memo/shared/hooks";
+import { useQuery } from "@tanstack/react-query";
+import { tabQueryOptions } from "@web-memo/shared/hooks";
 import type { Category } from "@web-memo/shared/modules/extension-bridge";
 import { bridge } from "@web-memo/shared/modules/extension-bridge";
 import type { PropsWithChildren } from "react";
@@ -44,7 +45,11 @@ export function usePageContentContext() {
 }
 
 export default function PageContentProvider({ children }: PropsWithChildren) {
-	const { data: tab, dataUpdatedAt, isLoading: isTabLoading } = useTabQuery();
+	const {
+		data: tab,
+		dataUpdatedAt,
+		isLoading: isTabLoading,
+	} = useQuery(tabQueryOptions());
 	const pageKey =
 		tab?.id !== undefined && tab.url ? JSON.stringify([tab.id, tab.url]) : "";
 	const [state, setState] = useState<PageContentState>(initialState);

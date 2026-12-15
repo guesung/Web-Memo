@@ -72,6 +72,8 @@ let merge1 = "";
 let merge2 = "";
 let merge3 = "";
 let nextVersion = "";
+let squash = "";
+let direct = "";
 
 beforeAll(() => {
 	repo = mkdtempSync(join(tmpdir(), "collect-prs-"));
@@ -81,6 +83,10 @@ beforeAll(() => {
 	merge2 = mergePr(2, "guesung/fix/b", "B 버그 수정");
 	nextVersion = mergePr(3, "guesung/chore/next-version-1.2.0", "다음 버전");
 	merge3 = mergePr(4, "guesung/feat/c", "C 기능 추가");
+	git("checkout", "-q", "-b", "preview");
+	squash = commitFile("squash.txt", "fix: Redis 오류 중복 보고 방지 (#909)");
+	direct = commitFile("direct.txt", "docs: 운영 절차 수정");
+	git("checkout", "-q", "master");
 });
 
 afterAll(() => {
@@ -131,6 +137,33 @@ describe("parseMergeLog", () => {
 	it("빈 로그는 빈 목록이다", () => {
 		expect(parseMergeLog("")).toEqual([]);
 	});
+
+	it.each(["1".repeat(40), "1".repeat(40) + " " + "2".repeat(40)])(
+		"미리보기에서만 제목 끝 PR 번호와 직접 커밋을 포함한다 (%s)",
+		(parents) => {
+			const log = [
+				`${"a".repeat(40)}${US}fix: 오류 수정 (#909)${US}${US}${parents}${RS}`,
+				`${"b".repeat(40)}${US}docs: 절차 수정${US}${US}${"1".repeat(40)}${RS}`,
+				`${"c".repeat(40)}${US}Merge branch 'develop' into master${US}${US}${"1".repeat(40)} ${"2".repeat(40)}${RS}`,
+			].join("");
+
+			expect(parseMergeLog(log)).toEqual([]);
+			expect(parseMergeLog(log, { includeDirect: true })).toEqual([
+				{
+					sha: "a".repeat(40),
+					number: 909,
+					title: "fix: 오류 수정 (#909)",
+					branch: null,
+				},
+				{
+					sha: "b".repeat(40),
+					number: null,
+					title: "docs: 절차 수정",
+					branch: null,
+				},
+			]);
+		},
+	);
 });
 
 describe("classifyRange", () => {
@@ -194,6 +227,30 @@ describe("classifyRange", () => {
 });
 
 describe("collectDeployPrs", () => {
+	it("미리보기에서 squash PR과 직접 커밋을 영향 타깃별로 포함한다", () => {
+		const detectAffected = affectedBy({
+			[squash]: { web: true },
+			[direct]: { web: true },
+		});
+		const params = {
+			previousSha: merge3,
+			ref: direct,
+			target: "web" as const,
+			cwd: repo,
+			detectAffected,
+		};
+
+		expect(collectDeployPrs(params).prs).toEqual([]);
+		expect(
+			collectDeployPrs({ ...params, includeDirect: true }).prs.map((pr) => ({
+				sha: pr.sha,
+				number: pr.number,
+			})),
+		).toEqual([
+			{ sha: direct, number: null },
+			{ sha: squash, number: 909 },
+		]);
+	});
 	it("forward에서 타깃에 영향 준 PR만 최신 순으로 남기고 다음 버전 PR은 뺀다", () => {
 		const result = collectDeployPrs({
 			previousSha: base,

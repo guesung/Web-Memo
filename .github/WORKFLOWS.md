@@ -34,6 +34,7 @@ GitHub Actions는 `.github/workflows/` 아래 하위 폴더를 인식하지 않�
 | `release.yml` | workflow_dispatch | 수동 실행할 때마다 | `deploy/sync-next-version-pr.mjs`. `cd-app`·`cd-extension`·`cd-web`·`release-notify` 호출 |
 | `release-notify.yml` | workflow_call | `release.yml`에서 호출할 때마다 | `deploy/record-deploy.mjs` · `deploy/collect-deploy-prs.mjs` · `deploy/detect-affected-apps.sh` · `deploy/notify-release-result.mjs` |
 | `release-github.yml` | push(tag `v*`) | `v*` 태그 push마다 | 없음 |
+| `deploy-preview.yml` | workflow_call, workflow_dispatch | master CI 스레드 또는 Slack `/배포예정` (`/버전 배포예정`) | `deploy/deploy-preview.mjs` · `deploy/collect-deploy-prs.mjs` · `deploy/preview-summary.mjs` |
 | `versions.yml` | workflow_dispatch | 수동 실행할 때마다 | `deploy/report-store-versions.mjs` |
 | `notify-extension-published.yml` | schedule, workflow_dispatch | 매시 07·37분 또는 수동 실행마다 | `deploy/notify-extension-published.mjs` |
 | `audit-env-manifest.yml` | pull_request, workflow_dispatch | PR 이벤트 또는 수동 실행마다 | `env/check-env-manifest.mjs` |

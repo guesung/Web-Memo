@@ -1,3 +1,4 @@
+import { captureException } from "@sentry/nextjs";
 import { readServerEnv } from "@src/utils/serverEnv";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
@@ -7,12 +8,12 @@ export type TRateLimitResult =
 	| { success: true }
 	| { success: false; resetInSeconds: number };
 
-/** `undefined`는 아직 env를 읽지 않은 상태, `null`은 UPSTASH 환경변수가 비어 레이트 리밋이 꺼진 상태다. */
+/** `undefined`는 아직 env를 읽지 않은 상태, `null`은 UPSTASH 환경변수가 없거나 잘못돼 레이트 리밋이 꺼진 상태다. */
 let cachedRedis: Redis | null | undefined;
 
 /**
  * 두 리미터가 공유하는 Redis 클라이언트를 호출 시점에 한 번만 만든다.
- * UPSTASH 환경변수가 없거나 빈 문자열이거나 값이 잘못돼 클라이언트 생성이 실패하면 `null`을 돌려준다.
+ * UPSTASH 환경변수가 없거나 빈 문자열이거나 생성자가 거부하는 값이면 `null`을 돌려준다.
  */
 const getRedis = (): Redis | null => {
 	if (cachedRedis !== undefined) {
@@ -34,9 +35,9 @@ const getRedis = (): Redis | null => {
 			token: upstashRedisRestToken,
 		});
 	} catch (error) {
-		// UPSTASH 환경변수가 설정은 돼 있지만 값이 잘못됐을 때(예: URL 형식 오류)도
-		// 빈 값일 때와 같이 레이트 리밋을 끄고 기능은 계속 동작시킨다.
-		console.error("Upstash Redis client init error:", error);
+		// UPSTASH_REDIS_REST_URL이 https로 시작하지 않는 등 값이 잘못됐으면 생성자가 던진다.
+		// 비어 있을 때와 같이 레이트 리밋을 끄고 결과를 캐시해, 요청마다 다시 던지지 않게 한다.
+		captureException(error);
 		cachedRedis = null;
 	}
 

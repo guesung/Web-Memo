@@ -6,16 +6,20 @@ import {
 import type { MemoInput } from "@src/types/Input";
 import { getOfflineControlDisabledReason } from "@src/utils";
 import type { IFOfflineMemoConflict } from "@src/utils/offlineMemoQueue";
-import { useQueryClient } from "@tanstack/react-query";
+import {
+	useQuery,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
 import { QUERY_KEY } from "@web-memo/shared/constants";
 import {
 	memoQueryOptions,
 	samePathMemoQueryOptions,
 	supabaseClientQueryOptions,
+	tabQueryOptions,
 	useDeleteMemosMutation,
 	useRestoreMemosMutation,
-	useSupabaseUserQuery,
-	useTabQuery,
+	userQueryOptions,
 } from "@web-memo/shared/hooks";
 import type { Database, IFPastMemoDuplicate } from "@web-memo/shared/types";
 import { getPageKey } from "@web-memo/shared/utils";
@@ -57,7 +61,7 @@ export default function MemoSection({
 		return <LoginSection />;
 	}, [tracking]);
 	const queryClient = useQueryClient();
-	const { data: tab } = useTabQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
 	// React는 Suspense 대체 화면을 한 번 보이면 300ms가 지나야 내용으로 바꾼다(FALLBACK_THROTTLE_MS).
 	// 데이터가 ~170ms에 와도 ~360ms에 열리므로, 폼이 Suspense로 기다리는 조회가 끝날 때까지는
 	// 스켈레톤을 Suspense 밖에서 그려 대체 화면을 아예 커밋하지 않는다.
@@ -150,8 +154,11 @@ const MemoSectionContent = ({
 	tracking: PastMemoTracking;
 	isAiTabOpen: boolean;
 }) => {
-	const { user } = useSupabaseUserQuery();
-	const { data: tab } = useTabQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const { data: user } = useSuspenseQuery(userQueryOptions(supabaseClient));
+	const { data: tab } = useQuery(tabQueryOptions());
 	const scope = `${tab?.id}:${tab?.url ? getPageKey(tab.url) : ""}`;
 	tracking.updateContext(user?.data.user?.id, scope);
 	useEffect(() => tracking.cancelOutsideScope(scope), [tracking, scope]);
@@ -187,8 +194,11 @@ const AuthenticatedMemoSectionContent = ({
 	isAiTabOpen: boolean;
 }) => {
 	const fieldResizeState = useMemoFieldRatios();
-	const { data: tab } = useTabQuery();
-	const { user } = useSupabaseUserQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const { data: user } = useSuspenseQuery(userQueryOptions(supabaseClient));
 	const userId = user.data.user?.id;
 	const reviewPrompt = useReviewPrompt({ userId, isAiTabOpen });
 	// 후보 조회를 기다리는 동안 폼 전체를 스켈레톤으로 바꾸지 않도록 Suspense 없이 읽는다.

@@ -1,6 +1,6 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import { useMutation } from "@tanstack/react-query";
-import { useSupabaseClientQuery } from "../queries";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
+import { supabaseClientQueryOptions } from "../queries";
 
 const RATE_LIMITED_STATUS = 429;
 
@@ -30,7 +30,9 @@ const toWeeklyReportTestError = (error: unknown) => {
 
 /** 이번 주 리포트를 로그인 계정의 저장된 주소로 한 통 보내 보고, 발송된 주소를 돌려준다. */
 export default function useWeeklyReportTestMutation() {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 
 	return useMutation({
 		meta: {

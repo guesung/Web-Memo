@@ -3,8 +3,12 @@
 import LocalizedLink from "@src/components/LocalizedLink";
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { PATHS } from "@web-memo/shared/constants";
-import { useCategoryQuery } from "@web-memo/shared/hooks";
+import {
+	categoryQueryOptions,
+	supabaseClientQueryOptions,
+} from "@web-memo/shared/hooks";
 import { useSearchParams } from "@web-memo/shared/modules/search-params";
 import {
 	SidebarGroup,
@@ -20,7 +24,12 @@ import useCategoryEditing from "./useCategoryEditing";
 /** 카테고리 목록과 메뉴를 조합하는 섹션. */
 export default function SidebarCategorySection({ lng }: LanguageType) {
 	const { t } = useTranslation(lng);
-	const { categories } = useCategoryQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const { data: categories } = useSuspenseQuery(
+		categoryQueryOptions(supabaseClient),
+	);
 	const searchParams = useSearchParams();
 	const currentCategory = searchParams.get("category");
 	const { editingCategoryId, startEditing, cancelEditing, submitRename } =

@@ -1,9 +1,11 @@
 import { Header, MemoSection, ResizeHandle, TabSection } from "@src/components";
 import { useResizablePanel } from "@src/hooks";
+import { useQuery } from "@tanstack/react-query";
 import {
-	useAiFeatureSettingsQuery,
+	aiFeatureSettingsQueryOptions,
+	supabaseClientQueryOptions,
+	tabQueryOptions,
 	useDidMount,
-	useTabQuery,
 } from "@web-memo/shared/hooks";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import { bridge } from "@web-memo/shared/modules/extension-bridge";
@@ -24,8 +26,15 @@ export default function SidePanelContent() {
 
 function SidePanelBody() {
 	const { pageKey, content, isLoading, error } = usePageContentContext();
-	const { refetch: refetchTab } = useTabQuery();
-	const { showSummary, showAiChat } = useAiFeatureSettingsQuery();
+	const { refetch: refetchTab } = useQuery(tabQueryOptions());
+	const { data: supabaseClient } = useQuery(supabaseClientQueryOptions());
+	const { data: aiFeatureSettings, isSuccess: isAiFeatureSettingsLoaded } =
+		useQuery(aiFeatureSettingsQueryOptions(supabaseClient));
+	// 로딩 중·조회 실패·로그아웃이면 요약을 숨겨, 저장된 OFF 설정이 잠깐이라도 켜진 채 보이지 않게 한다.
+	const showSummary = isAiFeatureSettingsLoaded
+		? aiFeatureSettings.showSummary
+		: false;
+	const showAiChat = aiFeatureSettings?.showAiChat ?? false;
 	const {
 		generateSummary,
 		hasRequestedSummary,

@@ -1,4 +1,8 @@
-import { useSettingQuery } from "@web-memo/shared/hooks";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+	settingQueryOptions,
+	supabaseClientQueryOptions,
+} from "@web-memo/shared/hooks";
 import { I18n } from "@web-memo/shared/utils/extension";
 import {
 	Card,
@@ -15,7 +19,12 @@ import { useSaveSetting } from "./useSaveSetting";
 
 /** 메모 작성 화면에서 표시할 입력 항목을 자동 저장합니다. */
 const MemoFieldsOption = () => {
-	const setting = useSettingQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const { data: setting } = useSuspenseQuery(
+		settingQueryOptions(supabaseClient),
+	);
 	const saveSetting = useSaveSetting();
 
 	const impression = useAutoSaveSetting({
@@ -30,8 +39,8 @@ const MemoFieldsOption = () => {
 			await saveSetting({ show_action_item: value });
 		},
 	});
-	if (setting.data.error) {
-		throw setting.data.error;
+	if (setting.error) {
+		throw setting.error;
 	}
 
 	return (

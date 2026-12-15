@@ -12,8 +12,12 @@ import PageHighlights from "./PageHighlights";
 
 const mocks = vi.hoisted(() => ({ getHighlights: vi.fn() }));
 vi.mock("@web-memo/env", () => ({ CONFIG: {} }));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-query")>()),
+	useSuspenseQuery: () => ({ data: {} }),
+}));
 vi.mock("@web-memo/shared/hooks", () => ({
-	useSupabaseClientQuery: () => ({ data: {} }),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
 }));
 vi.mock("@web-memo/shared/modules/analytics", () => ({ analytics: {} }));
 vi.mock("@web-memo/shared/modules/extension-bridge", () => ({

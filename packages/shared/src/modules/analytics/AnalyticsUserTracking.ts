@@ -8,8 +8,8 @@ import {
 	ANALYTICS_EXCLUDED_USER_ID,
 	QUERY_KEY,
 } from "../../constants";
-import { supabaseClientQueryOptions } from "../../hooks/supabase/queries/useSupabaseClientQuery";
-import { userQueryOptions } from "../../hooks/supabase/queries/useSupabaseUserQuery";
+import { supabaseClientQueryOptions } from "../../hooks/supabase/queries/supabaseClientQueryOptions";
+import { userQueryOptions } from "../../hooks/supabase/queries/userQueryOptions";
 import { SupabaseSessionRequiredError } from "../../utils/extension";
 import { analytics } from "./Analytics";
 

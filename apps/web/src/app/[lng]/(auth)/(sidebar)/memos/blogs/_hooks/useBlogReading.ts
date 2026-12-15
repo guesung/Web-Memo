@@ -1,14 +1,20 @@
 import type { Language } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
+import {
+	useInfiniteQuery,
+	useQuery,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
 import { BLOG_READING_PAGE_SIZE, isFeedBlog } from "@web-memo/shared/constants";
 import {
-	useBlogReadingPageQuery,
-	useBlogReadingSummaryQuery,
+	blogReadingPageQueryOptions,
+	blogReadingSummaryQueryOptions,
+	supabaseClientQueryOptions,
 	useBlogSubscriptionMutation,
 	useBlogSyncRequestMutation,
 	useMemoPostMutation,
-	useSupabaseClientQuery,
-	useSupabaseUserQuery,
+	userQueryOptions,
 } from "@web-memo/shared/hooks";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import { useSearchParams } from "@web-memo/shared/modules/search-params";
@@ -30,8 +36,11 @@ import { formatBlogDateTime, getBlogScopeTotals } from "../_utils";
  */
 export const useBlogReading = (lng: Language) => {
 	const { t } = useTranslation(lng);
-	const { data: supabaseClient } = useSupabaseClientQuery();
-	const { user } = useSupabaseUserQuery();
+	const queryClient = useQueryClient();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const { data: user } = useSuspenseQuery(userQueryOptions(supabaseClient));
 	const userId = user.data.user?.id ?? null;
 
 	const [blogFilter, setBlogFilter] = useState<TBlogId | null>(null);
@@ -39,7 +48,9 @@ export const useBlogReading = (lng: Language) => {
 	const [pageIndex, setPageIndex] = useState(0);
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-	const summaryQuery = useBlogReadingSummaryQuery({ supabaseClient, userId });
+	const summaryQuery = useQuery(
+		blogReadingSummaryQueryOptions({ supabaseClient, userId }),
+	);
 	const summarySources = summaryQuery.data?.sources ?? [];
 	const subscribedBlogIds = summarySources.map((source) => source.blogId);
 	// 구독을 해제한 블로그가 필터로 남아 있으면 전체로 되돌린다.
@@ -48,12 +59,15 @@ export const useBlogReading = (lng: Language) => {
 			? blogFilter
 			: null;
 
-	const pageQuery = useBlogReadingPageQuery({
+	const pageQueryOptions = blogReadingPageQueryOptions({
+		queryClient,
 		supabaseClient,
 		userId,
 		blogId: activeBlogFilter,
 		sort,
 	});
+	const pageQuery = useInfiniteQuery(pageQueryOptions);
+	const pageSources = pageQuery.data?.sources ?? [];
 	const subscriptionMutation = useBlogSubscriptionMutation({
 		supabaseClient,
 		userId,
@@ -73,7 +87,7 @@ export const useBlogReading = (lng: Language) => {
 	const currentItems = loadedPages[safePageIndex]?.items ?? [];
 	const rangeFrom = safePageIndex * BLOG_READING_PAGE_SIZE + 1;
 	const totals = getBlogScopeTotals({
-		pageSources: pageQuery.sources,
+		pageSources,
 		summarySources,
 		blogId: activeBlogFilter,
 	});
@@ -165,8 +179,12 @@ export const useBlogReading = (lng: Language) => {
 		}
 	};
 
+	/** 지금 스냅샷을 버리고 새 카탈로그 시점으로 첫 페이지부터 다시 읽는다('목록 갱신'). */
 	const handleCatalogRefreshClick = async () => {
-		await pageQuery.refreshCatalog();
+		await queryClient.resetQueries({
+			queryKey: pageQueryOptions.queryKey,
+			exact: true,
+		});
 		setPageIndex(0);
 	};
 
@@ -263,7 +281,7 @@ export const useBlogReading = (lng: Language) => {
 		isOffline,
 		isUnauthenticated,
 		isRefreshFailed:
-			pageQuery.sources.some((source) => source.phase === "refresh_failed") ||
+			pageSources.some((source) => source.phase === "refresh_failed") ||
 			(pageQuery.isRefetchError && !isOffline),
 		isSubscriptionChanging: subscriptionMutation.isPending,
 		pendingSyncBlogId: syncRequestMutation.isPending

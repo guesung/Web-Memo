@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { SupabaseSessionRequiredError } from "../../../utils/extension";
-import { shouldRetrySupabaseClient } from "./useSupabaseClientQuery";
+import { shouldRetrySupabaseClient } from "./supabaseClientQueryOptions";
 
 vi.mock("@web-memo/env", () => ({
 	CONFIG: { webUrl: "https://webmemo.example", buildEnv: "production" },

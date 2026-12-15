@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { QUERY_KEY } from "../../constants";
-import { tabQueryOptions } from "./useTabQuery";
+import { tabQueryOptions } from "./tabQueryOptions";
 
 vi.mock("../../utils/extension", () => ({ Tab: { get: vi.fn() } }));
 

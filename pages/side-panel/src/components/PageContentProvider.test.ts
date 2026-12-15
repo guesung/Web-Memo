@@ -12,12 +12,16 @@ const mocks = vi.hoisted(() => ({
 	request: vi.fn(),
 }));
 
-vi.mock("@web-memo/shared/hooks", () => ({
-	useTabQuery: () => ({
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-query")>()),
+	useQuery: () => ({
 		data: mocks.tab,
 		dataUpdatedAt: mocks.dataUpdatedAt,
 		isLoading: false,
 	}),
+}));
+vi.mock("@web-memo/shared/hooks", () => ({
+	tabQueryOptions: () => ({ queryKey: ["tab"] }),
 }));
 vi.mock("@web-memo/shared/modules/extension-bridge", () => ({
 	bridge: { request: { PAGE_CONTENT: mocks.request } },

@@ -7,6 +7,7 @@ import SidePanelContent from "./SidePanelContent";
 const mocks = vi.hoisted(() => ({
 	showSummary: true,
 	showAiChat: true,
+	isSettingSuccess: true,
 	pageKey: "page-1",
 	content: "",
 	isLoading: true,
@@ -32,13 +33,26 @@ vi.mock("@src/hooks", () => ({
 		containerRef: { current: null },
 	}),
 }));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-query")>()),
+	useQuery: ({ queryKey }: { queryKey: string[] }) => {
+		if (queryKey[0] === "setting") {
+			return {
+				data: { showSummary: mocks.showSummary, showAiChat: mocks.showAiChat },
+				isSuccess: mocks.isSettingSuccess,
+			};
+		}
+
+		return queryKey[0] === "supabaseClient"
+			? { data: {} }
+			: { refetch: vi.fn() };
+	},
+}));
 vi.mock("@web-memo/shared/hooks", () => ({
-	useAiFeatureSettingsQuery: () => ({
-		showSummary: mocks.showSummary,
-		showAiChat: mocks.showAiChat,
-	}),
+	aiFeatureSettingsQueryOptions: () => ({ queryKey: ["setting"] }),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
 	useDidMount: () => {},
-	useTabQuery: () => ({ refetch: vi.fn() }),
+	tabQueryOptions: () => ({ queryKey: ["tab"] }),
 }));
 vi.mock("@web-memo/shared/modules/analytics", () => ({
 	analytics: { trackEvent: mocks.trackEvent },
@@ -88,6 +102,7 @@ beforeEach(() => {
 	Object.assign(mocks, {
 		showSummary: true,
 		showAiChat: true,
+		isSettingSuccess: true,
 		pageKey: "page-1",
 		content: "",
 		isLoading: true,
@@ -104,6 +119,16 @@ afterEach(async () => {
 });
 
 describe("summary setting gate", () => {
+	it("hides the summary row until the setting query succeeds", async () => {
+		mocks.isSettingSuccess = false;
+		await render();
+		expect(document.body.textContent).not.toContain("View summary");
+
+		mocks.isSettingSuccess = true;
+		await render();
+		expect(document.body.textContent).toContain("View summary");
+	});
+
 	it("cancels a pending open when switched off before content and auth are ready", async () => {
 		await render();
 		await act(async () =>

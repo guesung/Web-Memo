@@ -2,7 +2,11 @@
 
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
-import { useAdminStatsQuery } from "@web-memo/shared/hooks";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+	adminStatsQueryOptions,
+	supabaseClientQueryOptions,
+} from "@web-memo/shared/hooks";
 import {
 	Bar,
 	BarChart,
@@ -28,7 +32,12 @@ export default function ActivityChart({
 	includeAdmin,
 }: IFActivityChartProps) {
 	const { t } = useTranslation(lng);
-	const { stats } = useAdminStatsQuery({ includeAdmin });
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const { data: stats } = useSuspenseQuery(
+		adminStatsQueryOptions(supabaseClient, { includeAdmin }),
+	);
 
 	const activityData = [
 		{

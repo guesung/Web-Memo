@@ -1,13 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { QUERY_KEY } from "../../../constants";
 import type { MemoSupabaseClient } from "../../../types";
-import { deletedMemosQueryOptions } from "./useDeletedMemosQuery";
-import { memoDomainsQueryOptions } from "./useMemoDomainsQuery";
-import { noticeQueryOptions } from "./useNoticeQuery";
-import { plannedMemosQueryOptions } from "./usePlannedMemosQuery";
+import { categoryQueryOptions } from "./categoryQueryOptions";
+import { deletedMemosQueryOptions } from "./deletedMemosQueryOptions";
+import { memoDomainsQueryOptions } from "./memoDomainsQueryOptions";
+import { noticeQueryOptions } from "./noticeQueryOptions";
+import { plannedMemosQueryOptions } from "./plannedMemosQueryOptions";
 
-vi.mock("./useSupabaseClientQuery", () => ({ default: vi.fn() }));
-vi.mock("../../../utils", () => ({ MemoService: class {} }));
+vi.mock("../../../utils", () => ({
+	MemoService: class {},
+	CategoryService: class {
+		getCategories = vi.fn();
+	},
+}));
 vi.mock("../../../utils/extension", () => ({
 	getPublicMemoSupabaseClient: vi.fn(),
 }));
@@ -44,5 +49,29 @@ describe("메모 조회 queryOptions", () => {
 
 		expect(options.staleTime).toBe(5 * 60 * 1000);
 		expect(options.retry).toBe(1);
+	});
+});
+
+describe("메모 조회 select", () => {
+	it("계획 메모는 목록과 오류를 꺼낸다", () => {
+		const memos = [{ id: 1 }] as never[];
+		const error = { message: "x" } as never;
+
+		expect(
+			plannedMemosQueryOptions(supabaseClient).select?.({
+				data: memos,
+				error,
+			}),
+		).toEqual({ memos, error });
+	});
+
+	it("카테고리는 응답에서 목록만 꺼낸다", () => {
+		const select = categoryQueryOptions(supabaseClient).select;
+		const categories = [{ id: 1, name: "개발" }];
+		const response = { data: categories, error: null } as unknown as Parameters<
+			NonNullable<typeof select>
+		>[0];
+
+		expect(select?.(response)).toBe(categories);
 	});
 });

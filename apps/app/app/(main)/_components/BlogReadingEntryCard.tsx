@@ -1,4 +1,5 @@
-import { useBlogReadingSummaryQuery } from "@web-memo/shared/hooks/blog-reading";
+import { useQuery } from "@tanstack/react-query";
+import { blogReadingSummaryQueryOptions } from "@web-memo/shared/hooks/blog-reading";
 import { useRouter } from "expo-router";
 import { ChevronRight, ListChecks } from "lucide-react-native";
 import { Text, TouchableOpacity, useColorScheme, View } from "react-native";
@@ -16,10 +17,12 @@ export function BlogReadingEntryCard() {
 	const router = useRouter();
 	const isDark = useColorScheme() === "dark";
 	const { session } = useAuth();
-	const { data: summary } = useBlogReadingSummaryQuery({
-		supabaseClient: supabase,
-		userId: session?.user.id,
-	});
+	const { data: summary } = useQuery(
+		blogReadingSummaryQueryOptions({
+			supabaseClient: supabase,
+			userId: session?.user.id,
+		}),
+	);
 	const totals = getBlogSummaryTotals(summary?.sources ?? []);
 	const hasArchiveSource = totals.hasArchiveSource;
 

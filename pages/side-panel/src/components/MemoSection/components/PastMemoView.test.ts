@@ -22,9 +22,15 @@ vi.mock("../../../utils/formatRelativeDate", () => ({
 vi.mock("../../../utils/getHostname", () => ({
 	getHostname: () => "example.com",
 }));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-query")>()),
+	useSuspenseQuery: ({ queryKey }: { queryKey: string[] }) => ({
+		data: queryKey[0] === "setting" ? mocks.settings : {},
+	}),
+}));
 vi.mock("@web-memo/shared/hooks", () => ({
-	useSupabaseClientQuery: () => ({ data: {} }),
-	useSettingQuery: () => mocks.settings,
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
+	settingQueryOptions: () => ({ queryKey: ["setting"] }),
 	memoQueryOptions: () => ({ queryKey: ["memo", 101], queryFn: mocks.query }),
 }));
 vi.mock("@web-memo/shared/utils/extension", () => ({

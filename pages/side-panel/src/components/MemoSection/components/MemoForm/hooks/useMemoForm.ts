@@ -3,17 +3,18 @@ import {
 	type QueryClient,
 	useQuery,
 	useQueryClient,
+	useSuspenseQuery,
 } from "@tanstack/react-query";
 import type { TMemoStatusKey } from "@web-memo/shared/constants";
 import {
 	memoQueryOptions,
+	supabaseClientQueryOptions,
+	tabQueryOptions,
 	useDebounce,
 	useDidMount,
 	useMemoPatchMutation,
 	useMemoUpsertMutation,
-	useSupabaseClientQuery,
-	useSupabaseUserQuery,
-	useTabQuery,
+	userQueryOptions,
 } from "@web-memo/shared/hooks";
 import {
 	analytics,
@@ -90,10 +91,12 @@ export default function useMemoForm({
 	const { debounce: debounceTitle, abortDebounce: abortTitleDebounce } =
 		useDebounce();
 	const queryClient = useQueryClient();
-	const { data: tab } = useTabQuery();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const isOnline = useOnlineStatus();
-	const { user } = useSupabaseUserQuery();
+	const { data: user } = useSuspenseQuery(userQueryOptions(supabaseClient));
 	const userId = user.data.user?.id;
 	const isMountedRef = useRef(true);
 	useEffect(() => {

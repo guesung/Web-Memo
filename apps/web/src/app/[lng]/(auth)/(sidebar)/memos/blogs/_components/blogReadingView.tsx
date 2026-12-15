@@ -169,14 +169,14 @@ export default function BlogReadingView({ lng }: LanguageType) {
 								lng={lng}
 								isOffline={reading.isOffline}
 								isRefreshFailed={reading.isRefreshFailed}
-								newArticleCount={pageQuery.newArticleCount}
+								newArticleCount={pageQuery.data.newArticleCount}
 								onReloadClick={reading.handleReloadClick}
 								onCatalogRefreshClick={reading.handleCatalogRefreshClick}
 							/>
 
 							<BlogCollectionStatus
 								lng={lng}
-								sources={pageQuery.sources}
+								sources={pageQuery.data.sources}
 								pendingBlogId={reading.pendingSyncBlogId}
 								onResumeClick={reading.handleResumeClick}
 							/>

@@ -6,12 +6,17 @@ import {
 	getOfflineControlDisabledReason,
 	type IFMemoUrlParams,
 } from "@src/utils";
-import { useQueryClient } from "@tanstack/react-query";
+import {
+	useQuery,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
 import { QUERY_KEY, type TMemoStatusKey } from "@web-memo/shared/constants";
 import {
-	useSettingQuery,
-	useSupabaseUserQuery,
-	useTabQuery,
+	settingQueryOptions,
+	supabaseClientQueryOptions,
+	tabQueryOptions,
+	userQueryOptions,
 } from "@web-memo/shared/hooks";
 import {
 	analytics,
@@ -116,11 +121,14 @@ const MemoFormContent = ({
 		"isReading",
 		"plannedDate",
 	]);
-	const { user } = useSupabaseUserQuery();
-	const setting = useSettingQuery();
-	const { showImpression, showActionItem } = setting;
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const { data: user } = useSuspenseQuery(userQueryOptions(supabaseClient));
+	const settingQuery = useSuspenseQuery(settingQueryOptions(supabaseClient));
+	const { showImpression, showActionItem } = settingQuery.data;
 	const userId = user.data.user?.id;
-	const { data: tab } = useTabQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
 	useMemoEditorReady({
 		userId,
 		tab,
@@ -414,11 +422,11 @@ const MemoFormContent = ({
 			)}
 			<form className="relative flex min-h-0 flex-1 flex-col py-1">
 				<div className="mb-1 flex shrink-0 items-center gap-1">
-					{setting.isRefetchError && (
+					{settingQuery.isRefetchError && (
 						<button
 							type="button"
 							className="text-xs text-destructive underline"
-							onClick={() => void setting.refetch()}
+							onClick={() => void settingQuery.refetch()}
 						>
 							{I18n.get("retry")}
 						</button>

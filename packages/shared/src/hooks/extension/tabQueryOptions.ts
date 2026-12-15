@@ -1,4 +1,4 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 import { QUERY_KEY } from "../../constants";
 import { Tab } from "../../utils/extension";
 
@@ -13,8 +13,3 @@ export const tabQueryOptions = () =>
 		queryKey: QUERY_KEY.tab(),
 		networkMode: "always",
 	});
-
-/** 현재 활성 탭을 조회한다. */
-export default function useTabQuery() {
-	return useQuery(tabQueryOptions());
-}

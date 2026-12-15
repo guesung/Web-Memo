@@ -2,12 +2,12 @@
 
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
 	memoQueryOptions,
+	settingQueryOptions,
+	supabaseClientQueryOptions,
 	useHighlightMemoLinks,
-	useSettingQuery,
-	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import { useSearchParams } from "@web-memo/shared/modules/search-params";
 import type { GetMemoResponse } from "@web-memo/shared/types";
@@ -61,7 +61,9 @@ export default function MemoDialog({
 	nextMemoId,
 }: MemoDialogProps) {
 	const { t } = useTranslation(lng);
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const query = useQuery(memoQueryOptions({ supabaseClient, id: memoId }));
 	const latestMemo = query.data?.data?.find((memo) => memo.id === memoId);
 	const memo = initialMemo?.id === memoId ? initialMemo : latestMemo;
@@ -270,7 +272,12 @@ function MemoDialogContent({
 	onNavigate,
 }: ContentProps) {
 	const { t } = useTranslation(lng);
-	const { showImpression, showActionItem } = useSettingQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const {
+		data: { showImpression, showActionItem },
+	} = useSuspenseQuery(settingQueryOptions(supabaseClient));
 	const sources = useHighlightMemoLinks([memo.id], "memo");
 	const source = sources.data?.[0];
 	const {

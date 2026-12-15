@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { QUERY_KEY } from "@web-memo/shared/constants";
-import { useSupabaseClientQuery } from "@web-memo/shared/hooks";
+import { supabaseClientQueryOptions } from "@web-memo/shared/hooks";
 import {
 	getPageKey,
 	HighlightService,
@@ -12,7 +12,9 @@ import {
  * @description 조회 실패는 조용히 넘긴다. 개수는 부가 정보이고, 목록 자체는 그대로 보여야 한다.
  */
 export const useHighlightCounts = (urls: string[]): Map<string, number> => {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const pageKeys = urls.map(getPageKey);
 
 	const { data } = useQuery({

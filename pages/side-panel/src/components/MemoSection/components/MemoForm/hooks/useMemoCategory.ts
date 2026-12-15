@@ -1,7 +1,9 @@
 import type { MemoInput } from "@src/types/Input";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import {
+	categoryQueryOptions,
+	supabaseClientQueryOptions,
 	useCategoryPostMutation,
-	useCategoryQuery,
 } from "@web-memo/shared/hooks";
 import type { TCategoryChangeSource } from "@web-memo/shared/modules/analytics";
 import type { CategoryRow } from "@web-memo/shared/types";
@@ -31,11 +33,14 @@ export default function useMemoCategory({
 	isMemoLocked = false,
 }: UseMemoCategoryProps) {
 	const { watch, setValue, getValues } = useFormContext<MemoInput>();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const {
-		categories,
+		data: categories,
 		isStale: isCategoriesStale,
 		refetch: refetchCategories,
-	} = useCategoryQuery();
+	} = useSuspenseQuery(categoryQueryOptions(supabaseClient));
 	const { mutateAsync: createCategory, isPending: isCategoryCreating } =
 		useCategoryPostMutation();
 	const [categoryPopupOpenSource, setCategoryPopupOpenSource] =
@@ -260,10 +265,10 @@ export default function useMemoCategory({
 	 * 최신 목록에서 같은 이름(공백 제외, 대소문자 무시)의 카테고리를 찾는다. 목록을 받지 못하면 없는 것으로 보고 만들기를 진행한다.
 	 */
 	const findExistingCategory = async (categoryName: string) => {
-		const { data } = await refetchCategories();
+		const { data: latestCategories } = await refetchCategories();
 		const normalizedName = categoryName.trim().toLowerCase();
 
-		return data?.data?.find(
+		return latestCategories?.find(
 			(category) => category.name.trim().toLowerCase() === normalizedName,
 		);
 	};

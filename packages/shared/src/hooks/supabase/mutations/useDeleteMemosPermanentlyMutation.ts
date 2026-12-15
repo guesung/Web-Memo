@@ -1,9 +1,13 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+	useMutation,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
 import { analytics } from "../../../modules/analytics";
 import type { MemoSupabaseResponse } from "../../../types";
 import { MemoService } from "../../../utils";
-import { useSupabaseClientQuery } from "../queries";
+import { supabaseClientQueryOptions } from "../queries";
 
 /**
  * 휴지통의 메모를 완전히 지운다. 되돌릴 수 없다.
@@ -12,7 +16,9 @@ import { useSupabaseClientQuery } from "../queries";
  */
 export default function useDeleteMemosPermanentlyMutation() {
 	const queryClient = useQueryClient();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 
 	return useMutation<MemoSupabaseResponse, Error, number[]>({
 		meta: {

@@ -35,14 +35,34 @@ const mocks = vi.hoisted(() => ({
 	getTabInfo: vi.fn(),
 	trackEvent: vi.fn(async (_event: unknown) => {}),
 }));
+vi.mock("@tanstack/react-query", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@tanstack/react-query")>();
+
+	return {
+		...actual,
+		// 현재 탭은 조회하지 않고 렌더마다 mocks.tab을 돌려주며, 메모 조회는 실제 QueryClient로 돈다.
+		useQuery: (options: Parameters<typeof actual.useQuery>[0]) => {
+			const isTabQuery = options.queryKey[0] === "tab";
+			const query = actual.useQuery(
+				isTabQuery ? { ...options, enabled: false } : options,
+			);
+
+			return isTabQuery ? { ...query, data: mocks.tab } : query;
+		},
+		useSuspenseQuery: ({ queryKey }: { queryKey: string[] }) => ({
+			data:
+				queryKey[0] === "user"
+					? { data: { user: mocks.userId ? { id: mocks.userId } : null } }
+					: {},
+		}),
+	};
+});
 vi.mock("@web-memo/shared/hooks", () => ({
 	useDebounce: () => useDebounce(),
 	useDidMount: vi.fn(),
-	useTabQuery: () => ({ data: mocks.tab }),
-	useSupabaseClientQuery: () => ({ data: {} }),
-	useSupabaseUserQuery: () => ({
-		user: { data: { user: mocks.userId ? { id: mocks.userId } : null } },
-	}),
+	tabQueryOptions: () => ({ queryKey: ["tab"] }),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
+	userQueryOptions: () => ({ queryKey: ["user"] }),
 	memoQueryOptions: ({ url }: { url?: string }) => ({
 		queryKey: ["memo", url],
 		queryFn: mocks.memoQueryImpl,

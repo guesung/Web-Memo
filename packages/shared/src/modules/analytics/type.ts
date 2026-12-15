@@ -1,6 +1,5 @@
 import type { CONFIG } from "@web-memo/env";
 import type { HighlightColor } from "../../constants/Highlight";
-import type { TBlogId, TBlogReadingSort } from "../../types/blogReading";
 import type { ExportFormat } from "../../utils/Export";
 
 declare global {
@@ -176,14 +175,6 @@ export type TAnalyticsEvent =
 	| {
 			name: "memo_category_change";
 			params?: { action: "set" | "clear"; source?: TCategoryChangeSource };
-	  }
-	| {
-			name: "memo_plan_change";
-			params: {
-				action: "set" | "clear";
-				/** set일 때만. 오늘(로컬)부터 계획 날짜까지의 일수. 0이면 오늘 */
-				days_ahead?: number;
-			};
 	  }
 	| { name: "memo_undo"; params: { action: "wish" | "reading" | "delete" } }
 	| {
@@ -368,31 +359,6 @@ export type TAnalyticsEvent =
 	  }
 	| { name: "shortcut_change_click"; params: { is_success: boolean } }
 	| {
-			name: "blog_subscription_change";
-			params: { blog_id: TBlogId; active: boolean };
-	  }
-	| {
-			name: "blog_article_open";
-			params: { blog_id: TBlogId; sort: TBlogReadingSort };
-	  }
-	| {
-			name: "blog_article_memo_click";
-			params: { blog_id: TBlogId; action: "create" | "view" };
-	  }
-	| {
-			name: "blog_sync_resume_request";
-			params: { blog_id: TBlogId; result: "queued" | "running" | "throttled" };
-	  }
-	| {
-			name: "blog_reading_page_move";
-			params: {
-				direction: "prev" | "next";
-				/** 이동 후 쪽 번호. 1부터 */
-				page_number: number;
-				sort: TBlogReadingSort;
-			};
-	  }
-	| {
 			name: "email_unsubscribe";
 			params: { result: "ok" | "invalidToken" | "failed" };
 	  }
@@ -400,22 +366,15 @@ export type TAnalyticsEvent =
 			name: "memo_candidate_select";
 			params: { action: "select" | "new"; candidate_count: number };
 	  }
-	| { name: "plan_past_section_expand"; params: { past_memo_count: number } }
 	| {
 			name: "highlight_bubble_position_change";
 			params: { position: "above" | "below" };
 	  }
-	| {
-			name: "blog_reading_sort_change";
-			params: { sort: TBlogReadingSort };
-	  }
-	| {
-			name: "blog_source_filter_change";
-			params: { is_all: boolean };
-	  }
 	| { name: "paywall_shown"; params: { gate: TPaywallGate } }
 	| { name: "subscribe_cta_clicked"; params: { gate: TPaywallGate } }
-	| { name: "checkout_started"; params: { entry: "setting" } };
+	| { name: "checkout_started"; params: { entry: "setting" } }
+	| { name: "category_filter_apply" }
+	| { name: "install_guide_step_reach"; params: { step: number } };
 
 /** 이벤트 이름만 추린 유니온. */
 export type TAnalyticsEventName = TAnalyticsEvent["name"];
@@ -468,7 +427,6 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	sign_up: "core_action",
 	memo_status_toggle: "core_action",
 	memo_category_change: "core_action",
-	memo_plan_change: "core_action",
 	memo_undo: "engagement",
 	category_suggestion_show: "engagement",
 	category_suggestion_apply: "core_action",
@@ -516,18 +474,12 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	memo_offline_queued: "engagement",
 	memo_offline_sync_result: "engagement",
 	shortcut_change_click: "engagement",
-	blog_subscription_change: "core_action",
-	blog_article_open: "core_action",
-	blog_article_memo_click: "core_action",
-	blog_sync_resume_request: "core_action",
-	blog_reading_page_move: "engagement",
 	email_unsubscribe: "engagement",
 	memo_candidate_select: "core_action",
-	plan_past_section_expand: "engagement",
 	highlight_bubble_position_change: "engagement",
-	blog_reading_sort_change: "engagement",
-	blog_source_filter_change: "engagement",
 	paywall_shown: "core_action",
 	subscribe_cta_clicked: "core_action",
 	checkout_started: "core_action",
+	category_filter_apply: "engagement",
+	install_guide_step_reach: "engagement",
 };

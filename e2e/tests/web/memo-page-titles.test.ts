@@ -11,7 +11,6 @@ const ROUTES = [
 	{ path: PATHS.memosWish, ko: "위시리스트", en: "Wishlist" },
 	{ path: PATHS.memosStar, ko: "중요 메모", en: "Important" },
 	{ path: PATHS.memosReading, ko: "읽는 중", en: "Reading" },
-	{ path: PATHS.memosPlan, ko: "읽을 계획", en: "Reading plan" },
 	{ path: PATHS.highlights, ko: "하이라이트", en: "Highlights" },
 	{ path: PATHS.favorites, ko: "즐겨찾기", en: "Favorites" },
 ] as const;
@@ -46,14 +45,7 @@ test.describe("메모 페이지 브라우저 제목 (Mocked)", () => {
 					true;
 			});
 			const sidebar = page.locator('[data-sidebar="sidebar"]');
-			for (const route of [
-				ROUTES[1],
-				ROUTES[2],
-				ROUTES[3],
-				ROUTES[4],
-				ROUTES[5],
-				ROUTES[0],
-			]) {
+			for (const route of [ROUTES[4], ROUTES[5], ROUTES[0]]) {
 				await sidebar
 					.getByRole("link", { name: route[lng], exact: true })
 					.click();
@@ -67,6 +59,22 @@ test.describe("메모 페이지 브라우저 제목 (Mocked)", () => {
 					),
 				).toBe(true);
 			}
+		});
+
+		test(`${lng} 없앤 읽을 계획 주소는 쿼리를 버리고 메모 목록으로 보낸다`, async ({
+			page,
+		}) => {
+			await page.goto(`/${lng}/memos/plan?view=list`);
+			await expect(page).toHaveURL(new RegExp(`/${lng}${PATHS.memos}$`));
+			await expect(page).toHaveTitle(`${BRAND[lng]} | ${ROUTES[0][lng]}`);
+		});
+
+		test(`${lng} 없앤 블로그 정주행 주소는 쿼리를 버리고 메모 목록으로 보낸다`, async ({
+			page,
+		}) => {
+			await page.goto(`/${lng}/memos/blogs?x=1`);
+			await expect(page).toHaveURL(new RegExp(`/${lng}${PATHS.memos}$`));
+			await expect(page).toHaveTitle(`${BRAND[lng]} | ${ROUTES[0][lng]}`);
 		});
 
 		test(`${lng} 보기 query를 바꿔도 메모 페이지 제목을 유지한다`, async ({

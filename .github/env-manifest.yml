@@ -300,7 +300,7 @@
 - name: CLAUDE_CODE_OAUTH_TOKEN
   kind: secret
   stores: [github]
-  consumers: [.github/workflows/audit-refactor.yml, .github/workflows/report-seo.yml, .github/workflows/chore-ga-events.yml, .github/workflows/chore-sentry-triage.yml, .github/workflows/chore-e2e-coverage.yml, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/propose-backlog.yml]
+  consumers: [.github/workflows/audit-refactor.yml, .github/workflows/report-seo.yml, .github/workflows/chore-ga-events.yml, .github/workflows/chore-sentry-triage.yml, .github/workflows/chore-e2e-coverage.yml, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/propose-backlog.yml, .github/workflows/deploy-preview.yml]
   impact: "주간 리팩토링 점검과 SEO AI 리포트, GA 이벤트 점검, Sentry AI 분석, GA 리포트 AI 인사이트가 인증에 실패한다. 리팩토링 점검은 노션 카드와 Slack 알림이 오지 않고, SEO는 기존 기계 판정 알림으로 대신하며, GA 리포트는 본문만 나가고 인사이트 스레드 댓글이 빠진다. 구독 토큰이라 만료·한도 소진으로도 실패한다"
 
 - name: NOTION_TOKEN
@@ -313,7 +313,7 @@
 - name: SLACK_WEBHOOK_URL
   kind: secret
   stores: [github]
-  consumers: [.github/workflows/ci.yml, .github/workflows/cd-web.yml, .github/workflows/chore-ga-events.yml, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/audit-refactor.yml, .github/workflows/release-notify.yml, .github/workflows/versions.yml, .github/workflows/audit-env-registry.yml, .github/workflows/report-seo.yml, .github/workflows/audit-ga-cid-adoption.yml, .github/workflows/notify-extension-published.yml, .github/workflows/chore-e2e-coverage.yml, .github/workflows/chore-oracle-vm-retry.yml, .github/workflows/cd-terraform.yml, .github/workflows/propose-backlog.yml]
+  consumers: [.github/workflows/ci.yml, .github/workflows/cd-web.yml, .github/workflows/chore-ga-events.yml, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/workflows/audit-refactor.yml, .github/workflows/release-notify.yml, .github/workflows/versions.yml, .github/workflows/audit-env-registry.yml, .github/workflows/report-seo.yml, .github/workflows/audit-ga-cid-adoption.yml, .github/workflows/notify-extension-published.yml, .github/workflows/chore-e2e-coverage.yml, .github/workflows/chore-oracle-vm-retry.yml, .github/workflows/cd-terraform.yml, .github/workflows/propose-backlog.yml, .github/workflows/deploy-preview.yml]
   impact: "빌드, 배포, 릴리스 결과와 리포트 알림이 오지 않는다"
 
 - name: OCI_CLI_USER
@@ -372,7 +372,7 @@
 - name: SLACK_CHANNEL_ID
   kind: secret
   stores: [github]
-  consumers: [.github/workflows/ci.yml]
+  consumers: [.github/workflows/ci.yml, .github/workflows/deploy-preview.yml]
   impact: "머지 스레드가 생기지 않고 웹훅 알림으로 폴백한다"
 
 - name: SUPABASE_ACCESS_TOKEN
@@ -426,7 +426,7 @@
 - name: SLACK_BOT_TOKEN
   kind: secret
   stores: [github, vercel]
-  consumers: [.github/workflows/ci.yml, apps/web/src/modules/slack/config.ts, .github/workflows/report-seo.yml, .github/workflows/chore-sentry-triage.yml, .github/scripts/sentry/report-sentry-triage.mjs, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/scripts/ga/report-delivery.mjs, .github/scripts/ga/send-ga-insight.mjs, .github/workflows/propose-backlog.yml, .github/scripts/propose/post-proposals.mjs]
+  consumers: [.github/workflows/ci.yml, apps/web/src/modules/slack/config.ts, .github/workflows/report-seo.yml, .github/workflows/chore-sentry-triage.yml, .github/scripts/sentry/report-sentry-triage.mjs, .github/workflows/report-ga-daily.yml, .github/workflows/report-ga-weekly.yml, .github/scripts/ga/report-delivery.mjs, .github/scripts/ga/send-ga-insight.mjs, .github/workflows/propose-backlog.yml, .github/scripts/propose/post-proposals.mjs, .github/workflows/deploy-preview.yml]
   impact: "GitHub는 머지 스레드 생성과 댓글이, Vercel은 Slack 배포 모달이 동작하지 않는다. GA 리포트는 웹훅 폴백으로 #ga-리포트 에 본문만 올라가고 AI 인사이트 댓글과 주간 채널 분리가 빠진다"
   note: "같은 값이어야 하지만 서로 읽지 못해 따로 등록한다. 봇(Web Memo CI)이 #ga-리포트(C0C19MXDLKD)와 #ga-주간-리포트(C0CJ1031UAV)에 초대돼 있어야 GA 리포트를, #제안(C0CQA5E84AC)에 초대돼 있어야 백로그 제안을 올린다"
 

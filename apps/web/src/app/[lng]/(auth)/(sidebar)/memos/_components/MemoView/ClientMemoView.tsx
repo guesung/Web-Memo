@@ -52,22 +52,20 @@ const ClientMemoView = (props: TMemoViewProps) => {
 			);
 			await Promise.all([
 				queryClient.ensureQueryData(userQueryOptions(supabaseClient)),
-				// 읽을 계획은 다른 쿼리를 써서 목록 안의 Suspense가 그대로 맡는다.
-				props.filter !== "plan" &&
-					queryClient.ensureInfiniteQueryData(
-						memosInfiniteQueryOptions(
-							supabaseClient,
-							// 검색어는 폼 상태라 첫 화면에서는 항상 비어 있다. PagedMemoView와 같은 조건이어야 키가 맞는다.
-							getMemoListQueryParams({
-								filter: props.filter,
-								category: searchParams.get("category") ?? "",
-								view: getMemoListView(searchParams.get("view")),
-								domainParam: searchParams.get("domain"),
-								sortParam: searchParams.get("sort"),
-								searchQuery: "",
-							}),
-						),
+				queryClient.ensureInfiniteQueryData(
+					memosInfiniteQueryOptions(
+						supabaseClient,
+						// 검색어는 폼 상태라 첫 화면에서는 항상 비어 있다. PagedMemoView와 같은 조건이어야 키가 맞는다.
+						getMemoListQueryParams({
+							filter: props.filter,
+							category: searchParams.get("category") ?? "",
+							view: getMemoListView(searchParams.get("view")),
+							domainParam: searchParams.get("domain"),
+							sortParam: searchParams.get("sort"),
+							searchQuery: "",
+						}),
 					),
+				),
 			]);
 		};
 

@@ -4,7 +4,6 @@ import type { MemoSupabaseClient } from "../../../types";
 import { deletedMemosQueryOptions } from "./useDeletedMemosQuery";
 import { memoDomainsQueryOptions } from "./useMemoDomainsQuery";
 import { noticeQueryOptions } from "./useNoticeQuery";
-import { plannedMemosQueryOptions } from "./usePlannedMemosQuery";
 
 vi.mock("./useSupabaseClientQuery", () => ({ default: vi.fn() }));
 vi.mock("../../../utils", () => ({ MemoService: class {} }));
@@ -30,12 +29,6 @@ describe("메모 조회 queryOptions", () => {
 				isReading: true,
 			}).queryKey,
 		).toEqual(QUERY_KEY.memoDomains("c", true, false, true));
-		expect(
-			plannedMemosQueryOptions(supabaseClient, {
-				category: "c",
-				searchQuery: "q",
-			}).queryKey,
-		).toEqual(QUERY_KEY.memosPlanned("c", "q"));
 		expect(noticeQueryOptions().queryKey).toEqual(QUERY_KEY.notice());
 	});
 

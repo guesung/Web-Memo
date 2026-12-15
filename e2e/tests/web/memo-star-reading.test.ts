@@ -64,7 +64,10 @@ test.describe("메모 카드의 중요·읽는 중 토글 (Mocked)", () => {
 		await expect(starToggle).toHaveAttribute("aria-pressed", "true");
 		await expect(starToggle).toHaveAttribute("aria-label", "Important");
 
-		await page.getByRole("link", { name: "Important", exact: true }).click();
+		await page
+			.getByRole("navigation", { name: "Memo type" })
+			.getByRole("link", { name: "Starred", exact: true })
+			.click();
 		await expect(page).toHaveURL(new RegExp(`${PATHS.memosStar}$`));
 		await expect(page.locator(".memo-item")).toHaveCount(1);
 		await expect(memoCard).toBeVisible();
@@ -95,7 +98,10 @@ test.describe("메모 카드의 중요·읽는 중 토글 (Mocked)", () => {
 		await expect(readingToggle).toHaveAttribute("aria-pressed", "true");
 		await expect(readingToggle).toHaveAttribute("aria-label", "Reading");
 
-		await page.getByRole("link", { name: "Reading", exact: true }).click();
+		await page
+			.getByRole("navigation", { name: "Memo type" })
+			.getByRole("link", { name: "Reading", exact: true })
+			.click();
 		await expect(page).toHaveURL(new RegExp(`${PATHS.memosReading}$`));
 		await expect(page.locator(".memo-item")).toHaveCount(1);
 		await expect(memoCard).toBeVisible();
@@ -217,7 +223,7 @@ test.describe("메모 카드의 중요·읽는 중 토글 (Mocked)", () => {
 	});
 });
 
-test.describe("중요·읽는 중 탭은 위시리스트 메모를 제외한다 (Mocked)", () => {
+test.describe("중요·읽는 중 탭은 위시리스트 메모도 보여준다 (Mocked)", () => {
 	test.beforeEach(async ({ page }) => {
 		resetMockIds();
 		const store = new MockSupabaseStore();
@@ -245,7 +251,7 @@ test.describe("중요·읽는 중 탭은 위시리스트 메모를 제외한다 
 		["중요", PATHS.memosStar],
 		["읽는 중", PATHS.memosReading],
 	] as const) {
-		test(`${tabName} 탭은 목록과 검색 결과 모두 위시리스트 메모를 보이지 않는다.`, async ({
+		test(`${tabName} 탭은 목록과 검색 결과 모두 위시리스트 메모를 포함한다.`, async ({
 			page,
 		}) => {
 			await gotoSafely({
@@ -254,13 +260,14 @@ test.describe("중요·읽는 중 탭은 위시리스트 메모를 제외한다 
 				regexp: new RegExp(`${tabPath}$`),
 			});
 
-			await expect(page.locator(".memo-item")).toHaveCount(1);
+			await expect(page.locator(".memo-item")).toHaveCount(2);
 			await expect(getMemoCard(page, "중요 일반 메모")).toBeVisible();
+			await expect(getMemoCard(page, "중요 위시 메모")).toBeVisible();
 
 			await page.getByPlaceholder("Search memos").fill("중요");
 
-			await expect(page.locator(".memo-item")).toHaveCount(1);
-			await expect(getMemoCard(page, "중요 위시 메모")).toHaveCount(0);
+			await expect(page.locator(".memo-item")).toHaveCount(2);
+			await expect(getMemoCard(page, "중요 위시 메모")).toBeVisible();
 		});
 	}
 });

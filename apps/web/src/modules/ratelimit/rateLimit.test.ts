@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+	captureException: vi.fn(),
 	readServerEnv: vi.fn(),
 	RedisCtor: vi.fn(),
 	limit: vi.fn(),
 }));
 
+vi.mock("@sentry/nextjs", () => ({
+	captureException: mocks.captureException,
+}));
 vi.mock("@src/utils/serverEnv", () => ({
 	readServerEnv: mocks.readServerEnv,
 }));
@@ -24,7 +28,7 @@ beforeEach(() => {
 	mocks.readServerEnv.mockReset();
 	mocks.RedisCtor.mockReset();
 	mocks.limit.mockReset();
-	vi.spyOn(console, "error").mockImplementation(() => undefined);
+	mocks.captureException.mockReset();
 });
 
 describe("checkOpenAIRateLimit", () => {
@@ -38,11 +42,18 @@ describe("checkOpenAIRateLimit", () => {
 			);
 		});
 
-		const { checkOpenAIRateLimit } = await import("./rateLimit");
+		const { checkOpenAIRateLimit, checkPastMemoRateLimit } = await import(
+			"./rateLimit"
+		);
 
 		await expect(checkOpenAIRateLimit("1.2.3.4")).resolves.toEqual({
 			success: true,
 		});
+		await expect(checkPastMemoRateLimit("user-1")).resolves.toEqual({
+			success: true,
+		});
+		expect(mocks.RedisCtor).toHaveBeenCalledOnce();
+		expect(mocks.captureException).toHaveBeenCalledOnce();
 		expect(mocks.limit).not.toHaveBeenCalled();
 	});
 
@@ -55,5 +66,23 @@ describe("checkOpenAIRateLimit", () => {
 			success: true,
 		});
 		expect(mocks.RedisCtor).not.toHaveBeenCalled();
+	});
+});
+
+describe("checkPastMemoRateLimit", () => {
+	it("정상 설정이면 Redis를 만들어 레이트 리밋을 적용한다", async () => {
+		mocks.readServerEnv.mockImplementation((name: string) =>
+			name === "UPSTASH_REDIS_REST_URL"
+				? "https://example.upstash.io"
+				: "token",
+		);
+		mocks.limit.mockResolvedValue({ success: true });
+		const { checkPastMemoRateLimit } = await import("./rateLimit");
+
+		await expect(checkPastMemoRateLimit("user-1")).resolves.toEqual({
+			success: true,
+		});
+		expect(mocks.limit).toHaveBeenCalledWith("user-1");
+		expect(mocks.captureException).not.toHaveBeenCalled();
 	});
 });

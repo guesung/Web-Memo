@@ -51,6 +51,9 @@ import MemoItem from "./MemoItem";
 import { MemoItemSkeleton } from "./MemoItemSkeleton";
 import MemoOptionHeader from "./MemoOptionHeader";
 import MemoSearchEmptyState from "./MemoSearchEmptyState";
+import MemoStatusEmptyState, {
+	getStatusFilterOfRoute,
+} from "./MemoStatusEmptyState";
 import {
 	armMemoRemoval,
 	disarmMemoRemoval,
@@ -253,13 +256,18 @@ export default function MemoGrid({
 	}, [memos.length, loadOutcome, route, navigationId]);
 
 	// 필터·검색 결과가 없는 것과 메모가 하나도 없는 것은 다른 상황이다. 같은 화면을 보여주면
-	// 필터 중인 사용자에게 "첫 메모를 만들어보세요"가 뜬다. 도메인이 더 좁은 조건이라 먼저 본다.
+	// 필터 중인 사용자에게 "첫 메모를 만들어보세요"가 뜬다. 도메인이 더 좁은 조건이라 먼저 보고, 상태 필터(위시·읽는 중·중요)는 검색보다 넓은 조건이라 그 뒤에 본다.
 	if (memos.length === 0 && domain) {
 		return <MemoDomainEmptyState lng={lng} domain={domain} />;
 	}
 
 	if (memos.length === 0 && searchQuery) {
 		return <MemoSearchEmptyState lng={lng} searchQuery={searchQuery} />;
+	}
+
+	const statusFilter = getStatusFilterOfRoute(route);
+	if (memos.length === 0 && statusFilter) {
+		return <MemoStatusEmptyState lng={lng} filter={statusFilter} />;
 	}
 
 	if (memos.length === 0) {

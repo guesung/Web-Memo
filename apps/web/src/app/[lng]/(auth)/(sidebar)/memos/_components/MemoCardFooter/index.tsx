@@ -2,9 +2,10 @@
 
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
+import { analytics } from "@web-memo/shared/modules/analytics";
 import { useSearchParams } from "@web-memo/shared/modules/search-params";
 import type { GetMemoResponse } from "@web-memo/shared/types";
-import { cn, type TPlanDateKey } from "@web-memo/shared/utils";
+import { cn } from "@web-memo/shared/utils";
 import { Badge, badgeVariants, CardFooter } from "@web-memo/ui";
 import dayjs from "dayjs";
 import { FolderIcon } from "lucide-react";
@@ -15,12 +16,9 @@ import type { TMemoListSort } from "../../_utils";
 import CategoryPopover from "./CategoryPopover";
 import MemoOption from "./MemoOption";
 import MemoStatusToggles from "./MemoStatusToggles";
-import PlanDateChip from "./PlanDateChip";
-import PlanDatePopover from "./PlanDatePopover";
 import useMemoCategoryPopover, {
 	type TMemoCategoryPopover,
 } from "./useMemoCategoryPopover";
-import usePlanDateChange from "./usePlanDateChange";
 
 /** 메모 카드 푸터의 상태와 표시 속성. */
 interface IFMemoCardFooterProps
@@ -109,13 +107,8 @@ function MemoCardFooterContent({
 	const router = useRouter();
 	const displayedAt = memo[dateField];
 	const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-	const [isPlanPickerOpen, setIsPlanPickerOpen] = useState(false);
-	const changePlanDate = usePlanDateChange({ memo, lng });
 	const isActionsExpanded =
-		isShowingOption ||
-		isDropdownOpen ||
-		isPlanPickerOpen ||
-		categoryPopover.isOpen;
+		isShowingOption || isDropdownOpen || categoryPopover.isOpen;
 	const hiddenUntilHover = (isActive: boolean) =>
 		hidesInactiveActions &&
 		!isActionsExpanded &&
@@ -126,13 +119,16 @@ function MemoCardFooterContent({
 		event.stopPropagation();
 		if (!memo.category?.name) return;
 
+		void analytics
+			.trackEvent({ name: "category_filter_apply" })
+			.catch((error) =>
+				console.warn(
+					"[analytics] category_filter_apply 전송에 실패했습니다.",
+					error,
+				),
+			);
 		searchParams.set("category", memo.category?.name);
 		router.push(searchParams.getUrl(), { scroll: false });
-	};
-
-	const handlePlanDateSelect = (plannedDate: TPlanDateKey | null) => {
-		setIsPlanPickerOpen(false);
-		changePlanDate(plannedDate);
 	};
 
 	const categoryBadgeStyle = {
@@ -201,16 +197,6 @@ function MemoCardFooterContent({
 							: dayjs(displayedAt).fromNow()}
 					</time>
 					{timeAccessory}
-					{memo.plannedDate && (
-						<>
-							<MetaSeparator />
-							<PlanDateChip
-								lng={lng}
-								plannedDate={memo.plannedDate}
-								onClick={() => setIsPlanPickerOpen(true)}
-							/>
-						</>
-					)}
 				</div>
 			</div>
 
@@ -225,15 +211,6 @@ function MemoCardFooterContent({
 					lng={lng}
 					hiddenUntilHover={hiddenUntilHover}
 					labelsActive={labelsActiveToggles}
-				/>
-				<PlanDatePopover
-					memo={memo}
-					lng={lng}
-					open={isPlanPickerOpen}
-					onOpenChange={setIsPlanPickerOpen}
-					onSelect={handlePlanDateSelect}
-					// 날짜가 있으면 왼쪽 문구로 이미 보이므로, 켜진 상태여도 평소엔 숨긴다.
-					triggerClassName={cn(hiddenUntilHover(false))}
 				/>
 				<span
 					className={cn("transition-opacity", {
@@ -270,15 +247,6 @@ function formatMemoDate(date: string | null, lng: string) {
 		month: "long",
 		day: "numeric",
 	}).format(target.toDate());
-}
-
-/** 푸터 한 줄 정보 사이의 구분점. 읽기 보조 기기에는 읽히지 않게 한다. */
-function MetaSeparator() {
-	return (
-		<span aria-hidden="true" className="shrink-0">
-			·
-		</span>
-	);
 }
 
 export default MemoCardFooter;

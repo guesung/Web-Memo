@@ -56,10 +56,6 @@ export {
 	noticeQueryOptions,
 } from "./useNoticeQuery";
 export {
-	default as usePlannedMemosQuery,
-	plannedMemosQueryOptions,
-} from "./usePlannedMemosQuery";
-export {
 	default as useSamePathMemoQuery,
 	samePathMemoQueryOptions,
 } from "./useSamePathMemoQuery";

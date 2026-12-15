@@ -64,7 +64,10 @@ test.describe("메모 카드의 중요·읽는 중 토글 (Mocked)", () => {
 		await expect(starToggle).toHaveAttribute("aria-pressed", "true");
 		await expect(starToggle).toHaveAttribute("aria-label", "Important");
 
-		await page.getByRole("link", { name: "Important", exact: true }).click();
+		await page
+			.getByRole("navigation", { name: "Memo type" })
+			.getByRole("link", { name: "Starred", exact: true })
+			.click();
 		await expect(page).toHaveURL(new RegExp(`${PATHS.memosStar}$`));
 		await expect(page.locator(".memo-item")).toHaveCount(1);
 		await expect(memoCard).toBeVisible();
@@ -95,7 +98,10 @@ test.describe("메모 카드의 중요·읽는 중 토글 (Mocked)", () => {
 		await expect(readingToggle).toHaveAttribute("aria-pressed", "true");
 		await expect(readingToggle).toHaveAttribute("aria-label", "Reading");
 
-		await page.getByRole("link", { name: "Reading", exact: true }).click();
+		await page
+			.getByRole("navigation", { name: "Memo type" })
+			.getByRole("link", { name: "Reading", exact: true })
+			.click();
 		await expect(page).toHaveURL(new RegExp(`${PATHS.memosReading}$`));
 		await expect(page.locator(".memo-item")).toHaveCount(1);
 		await expect(memoCard).toBeVisible();

@@ -574,6 +574,28 @@
 			"starAdd": "Mark as important",
 			"starRemove": "Remove from important"
 		},
+		"statusFilter": {
+			"ariaLabel": "Memo type",
+			"memo": "Memos",
+			"wish": "Wishlist",
+			"reading": "Reading",
+			"star": "Starred"
+		},
+		"statusEmptyState": {
+			"wish": {
+				"title": "No memos in your wishlist yet",
+				"message": "Tap the heart on a memo card and it will show up here"
+			},
+			"reading": {
+				"title": "No memos marked as reading",
+				"message": "Tap the book icon on a memo card and it will show up here"
+			},
+			"star": {
+				"title": "No starred memos yet",
+				"message": "Tap the star on a memo card and it will show up here"
+			},
+			"action": "View memos"
+		},
 		"view": {
 			"truncateContent": "Shorten memo content",
 			"unknownDate": "No date",

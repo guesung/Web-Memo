@@ -1,13 +1,10 @@
+import type { Page } from "@playwright/test";
 import { PATHS } from "@web-memo/shared/constants";
 import { expect, test } from "../fixtures/web";
 import { LANGUAGE } from "../lib";
-import {
-	createMockCategory,
-	MockSupabaseStore,
-	setupSupabaseMocks,
-} from "../lib/mocks";
+import { MockSupabaseStore, setupSupabaseMocks } from "../lib/mocks";
 
-const CATEGORY_NAME = "상태 유지 카테고리";
+const CATEGORY_NAME = "StatusKeep";
 const STATUS_PATHS = [
 	PATHS.memos,
 	PATHS.memosWish,
@@ -15,11 +12,21 @@ const STATUS_PATHS = [
 	PATHS.memosStar,
 ] as const;
 
+/** 사이드바 카테고리는 서버가 읽어 목으로 못 채우므로 화면에서 만든다. */
+const createCategory = async (page: Page) => {
+	const sidebar = page.locator('[data-sidebar="sidebar"]');
+	await sidebar.getByRole("button", { name: "Add category" }).click();
+	const addInput = sidebar.getByPlaceholder("Add category");
+	await addInput.fill(CATEGORY_NAME);
+	await addInput.press("Enter");
+	await expect(
+		sidebar.getByRole("link", { name: CATEGORY_NAME }),
+	).toBeVisible();
+};
+
 test.describe("사이드바의 메모 상태 필터 (Mocked)", () => {
 	test.beforeEach(async ({ page }) => {
-		const store = new MockSupabaseStore();
-		store.addCategory(createMockCategory({ name: CATEGORY_NAME }));
-		await setupSupabaseMocks(page, store);
+		await setupSupabaseMocks(page, new MockSupabaseStore());
 	});
 
 	test("위시리스트·읽는 중·중요 항목은 사이드바에 없다", async ({ page }) => {
@@ -37,6 +44,7 @@ test.describe("사이드바의 메모 상태 필터 (Mocked)", () => {
 			page,
 		}) => {
 			await page.goto(`/${LANGUAGE}${path}`);
+			await createCategory(page);
 			const sidebar = page.locator('[data-sidebar="sidebar"]');
 
 			await expect(
@@ -52,6 +60,7 @@ test.describe("사이드바의 메모 상태 필터 (Mocked)", () => {
 
 	test("하이라이트에서는 카테고리 링크가 /memos로 간다", async ({ page }) => {
 		await page.goto(`/${LANGUAGE}${PATHS.highlights}`);
+		await createCategory(page);
 		const sidebar = page.locator('[data-sidebar="sidebar"]');
 
 		await expect(

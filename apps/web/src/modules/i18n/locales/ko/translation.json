@@ -569,6 +569,28 @@
 			"starAdd": "중요 메모로 표시",
 			"starRemove": "중요 메모에서 빼기"
 		},
+		"statusFilter": {
+			"ariaLabel": "메모 종류",
+			"memo": "메모",
+			"wish": "위시리스트",
+			"reading": "읽는 중",
+			"star": "중요"
+		},
+		"statusEmptyState": {
+			"wish": {
+				"title": "위시리스트에 담은 메모가 없어요",
+				"message": "메모 카드의 하트를 누르면 여기에 모여요"
+			},
+			"reading": {
+				"title": "읽는 중인 메모가 없어요",
+				"message": "메모 카드의 책 아이콘을 누르면 여기에 모여요"
+			},
+			"star": {
+				"title": "중요 표시한 메모가 없어요",
+				"message": "메모 카드의 별을 누르면 여기에 모여요"
+			},
+			"action": "메모 보기"
+		},
 		"view": {
 			"truncateContent": "메모 내용 줄여 보기",
 			"unknownDate": "날짜 없음",

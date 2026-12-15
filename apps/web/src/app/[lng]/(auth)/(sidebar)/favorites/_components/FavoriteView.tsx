@@ -2,10 +2,14 @@
 
 import type { Language } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
-import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import {
+	QueryErrorResetBoundary,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
+import {
+	favoritesQueryOptions,
 	useFavoriteDeleteMutation,
-	useFavoritesQuery,
+	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import type { TFavoriteRow } from "@web-memo/shared/utils";
 import { Button, toast } from "@web-memo/ui";
@@ -41,12 +45,13 @@ export function FavoriteView({ lng }: FavoriteViewProps) {
 /** 목록 헤더와 행을 그리고 추가 다이얼로그를 연다. 삭제 결과는 Toast로 알린다. */
 function FavoriteList({ lng }: FavoriteViewProps) {
 	const { t } = useTranslation(lng);
+	const { data: supabaseClient } = useSupabaseClientQuery();
 	const {
 		data: favorites,
 		isRefetchError,
 		isFetching,
 		refetch,
-	} = useFavoritesQuery();
+	} = useSuspenseQuery(favoritesQueryOptions(supabaseClient));
 	const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 	const deleteMutation = useFavoriteDeleteMutation();
 

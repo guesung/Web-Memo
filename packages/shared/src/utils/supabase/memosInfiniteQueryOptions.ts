@@ -18,11 +18,11 @@ export interface IFMemosInfiniteQueryParams {
 }
 
 /**
- * 필터별 메모 목록 조회의 queryKey·queryFn·커서를 만든다.
+ * 필터별 메모 목록 조회의 queryKey·queryFn·커서·select를 만든다. 날짜와 id로 다음 페이지를 이어 읽는다.
  *
- * @description 서버 prefetch와 클라이언트 훅이 같은 옵션을 써야 키가 어긋나지 않아,
- * 서버에서 시작한 조회를 브라우저가 이어받는다. 훅 파일은 서버 컴포넌트에서 import할 수
- * 없어 utils에 둔다.
+ * @description 서버 prefetch와 클라이언트 useSuspenseInfiniteQuery가 같은 옵션을 써야 키가 어긋나지 않아,
+ * 서버에서 시작한 조회를 브라우저가 이어받는다. hooks 폴더는 서버 컴포넌트에서 import할 수
+ * 없어 utils에 둔다. select는 불러온 페이지를 한 목록으로 펼치고 첫 페이지의 개수·오류를 꺼낸다.
  */
 export const memosInfiniteQueryOptions = (
 	supabaseClient: MemoSupabaseClient,
@@ -84,4 +84,9 @@ export const memosInfiniteQueryOptions = (
 
 			return { value: lastMemo[sortBy], id: lastMemo.id };
 		},
+		select: (data) => ({
+			memos: data.pages.flatMap((page) => page.data),
+			totalCount: data.pages[0]?.count ?? 0,
+			error: data.pages[0]?.error ?? null,
+		}),
 	});

@@ -1,6 +1,11 @@
 import * as Sentry from "@sentry/react";
 import type { MemoInput } from "@src/types/Input";
-import { useCategoryQuery, useTabQuery } from "@web-memo/shared/hooks";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+	categoryQueryOptions,
+	useSupabaseClientQuery,
+	useTabQuery,
+} from "@web-memo/shared/hooks";
 import {
 	analytics,
 	type TCategoryChangeSource,
@@ -32,7 +37,10 @@ export const useCategorySuggestion = ({
 	const [isAccepting, setIsAccepting] = useState(false);
 	const isAcceptingRef = useRef(false);
 	const { getValues } = useFormContext<MemoInput>();
-	const { categories } = useCategoryQuery();
+	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: categories } = useSuspenseQuery(
+		categoryQueryOptions(supabaseClient),
+	);
 	const { data: tab } = useTabQuery();
 	const abortControllerRef = useRef<AbortController | null>(null);
 	const requestSequenceRef = useRef(0);

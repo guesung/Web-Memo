@@ -1,11 +1,13 @@
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { DEFAULT_CATEGORY_COLOR } from "@web-memo/shared/constants";
 import {
+	categoryQueryOptions,
 	useCategoryDeleteMutation,
 	useCategoryPostMutation,
-	useCategoryQuery,
 	useCategoryUpdateMutation,
+	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import { generateRandomPastelColor } from "@web-memo/shared/utils";
 import {
@@ -30,7 +32,10 @@ export default function SettingCategoryForm({
 }: IFSettingCategoryFormProps) {
 	const { t } = useTranslation(lng);
 
-	const { categories } = useCategoryQuery();
+	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: categories } = useSuspenseQuery(
+		categoryQueryOptions(supabaseClient),
+	);
 	const { mutate: deleteCategory } = useCategoryDeleteMutation();
 	const { mutate: insertCategory, isPending: isInserting } =
 		useCategoryPostMutation();

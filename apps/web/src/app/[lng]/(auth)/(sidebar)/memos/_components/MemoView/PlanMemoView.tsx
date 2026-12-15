@@ -7,7 +7,11 @@ import {
 	type TMemoLoadOutcome,
 	type TMemoRoute,
 } from "@src/modules/observability/client";
-import { usePlannedMemosQuery } from "@web-memo/shared/hooks";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+	plannedMemosQueryOptions,
+	useSupabaseClientQuery,
+} from "@web-memo/shared/hooks";
 import { useEffect } from "react";
 import { useMemoSearchConditions } from "./_hooks";
 import MemoSearchEmptyState from "./MemoSearchEmptyState";
@@ -20,11 +24,16 @@ const PLAN_ROUTE: TMemoRoute = "/memos/plan";
 /** 읽을 계획 탭. 계획 날짜가 있는 메모를 한 번에 불러와 구역별로 보여준다. */
 const PlanMemoView = ({ lng }: LanguageType) => {
 	const { category, searchQuery } = useMemoSearchConditions();
-	const { data, memos } = usePlannedMemosQuery({
-		category,
-		searchQuery: searchQuery || undefined,
-	});
-	const loadOutcome: TMemoLoadOutcome = data.error
+	const { data: supabaseClient } = useSupabaseClientQuery();
+	const {
+		data: { memos, error },
+	} = useSuspenseQuery(
+		plannedMemosQueryOptions(supabaseClient, {
+			category,
+			searchQuery: searchQuery || undefined,
+		}),
+	);
+	const loadOutcome: TMemoLoadOutcome = error
 		? "error"
 		: memos.length === 0
 			? "empty"

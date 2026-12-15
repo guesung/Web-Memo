@@ -1,11 +1,12 @@
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { QUERY_KEY } from "@web-memo/shared/constants";
 import {
-	useCategoryQuery,
+	categoryQueryOptions,
 	useDeleteMemosMutation,
 	useMemosUpsertMutation,
+	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import { useSearchParams } from "@web-memo/shared/modules/search-params";
@@ -56,7 +57,10 @@ export default function MemoOption({
 	const isCategoryPopupRequestedRef = useRef(false);
 	const isMenuCloseCompleteRef = useRef(true);
 	const isDeleteClosePendingRef = useRef(false);
-	const { categories } = useCategoryQuery();
+	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: categories } = useSuspenseQuery(
+		categoryQueryOptions(supabaseClient),
+	);
 	const queryClient = useQueryClient();
 	const { mutate: mutateUpsertMemo } = useMemosUpsertMutation();
 	const { mutateAsync: mutateDeleteMemo } = useDeleteMemosMutation();

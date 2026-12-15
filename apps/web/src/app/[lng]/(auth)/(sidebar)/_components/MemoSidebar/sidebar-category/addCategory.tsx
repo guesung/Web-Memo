@@ -2,9 +2,11 @@
 
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import {
+	categoryQueryOptions,
 	useCategoryPostMutation,
-	useCategoryQuery,
+	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import { generateRandomPastelColor } from "@web-memo/shared/utils";
 import { Input, toast } from "@web-memo/ui";
@@ -17,7 +19,10 @@ export default memo(function SidebarMenuItemAddCategory({ lng }: LanguageType) {
 	const [name, setName] = useState("");
 	const [color, setColor] = useState(() => generateRandomPastelColor());
 
-	const { categories } = useCategoryQuery();
+	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: categories } = useSuspenseQuery(
+		categoryQueryOptions(supabaseClient),
+	);
 	const { mutate: mutateCategoryPost, isPending } = useCategoryPostMutation();
 
 	const textInputRef = useRef<HTMLInputElement>(null);

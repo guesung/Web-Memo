@@ -2,7 +2,11 @@
 
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
-import { useMemoDomainsQuery } from "@web-memo/shared/hooks";
+import { useQuery } from "@tanstack/react-query";
+import {
+	memoDomainsQueryOptions,
+	useSupabaseClientQuery,
+} from "@web-memo/shared/hooks";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import {
 	Button,
@@ -36,11 +40,19 @@ const MemoDomainFilter = ({
 	isReading,
 }: IFMemoDomainFilterProps) => {
 	const { t } = useTranslation(lng);
+	const { data: supabaseClient } = useSupabaseClientQuery();
 	const {
 		data: domains = [],
 		isError: isDomainsError,
 		isPending: isDomainsPending,
-	} = useMemoDomainsQuery({ category, isWish, isStar, isReading });
+	} = useQuery(
+		memoDomainsQueryOptions(supabaseClient, {
+			category,
+			isWish,
+			isStar,
+			isReading,
+		}),
+	);
 	const [isPopoverOpen, setIsPopoverOpen] = useState(false);
 
 	const handleDomainSelect = (

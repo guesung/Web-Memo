@@ -137,11 +137,25 @@ jobs:
       # 라이브는 그대로이고, Slack의 웹 배포 버튼이 이 배포를 승격합니다. 어느 커밋의 배포인지는
       # 메타 releaseSha로 찾습니다(.github/scripts/deploy/staged-deployment.mjs).
       - name: Deploy staged (미승격)
+        id: preview
         if: ${{ inputs.deploy_target == 'staged' }}
         run: |
           DEPLOYMENT_URL="$(vercel deploy --prebuilt --archive=tgz --prod --skip-domain -m releaseSha="$(git rev-parse HEAD)" --token=${{ secrets.VERCEL_TOKEN }})"
           echo "미승격 배포: $DEPLOYMENT_URL"
           echo "미승격 배포(라이브 아님): $DEPLOYMENT_URL" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "host=${DEPLOYMENT_URL#https://}" >> "$GITHUB_OUTPUT"
+          echo "$DEPLOYMENT_URL" > "$RUNNER_TEMP/preview-url.txt"
+
+      # 배포 예정 리포트는 같은 SHA의 master CI 아티팩트만 조회합니다.
+      - name: 미리보기 주소 보관
+        if: steps.preview.outputs.host != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: web-preview-${{ steps.preview.outputs.host }}
+          path: ${{ runner.temp }}/preview-url.txt
+          overwrite: true
 
       # 미승격 배포가 있으면 재빌드 없이 승격만 합니다. 환경변수는 그 배포를 만든 시점의 값입니다.
       - name: Promote staged deployment

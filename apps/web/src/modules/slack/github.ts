@@ -61,14 +61,15 @@ export const dispatchRelease = async ({
 	}
 };
 
-/** versions.yml을 실행해 배포 현황을 Slack 채널에 게시하게 합니다. */
-export const dispatchVersionReport = async ({
+const dispatchReportWorkflow = async ({
+	workflow,
 	requestedBy,
 }: {
+	workflow: "versions.yml" | "deploy-preview.yml";
 	requestedBy: string;
 }): Promise<void> => {
 	const response = await fetch(
-		`${GITHUB_API_ORIGIN}/repos/${GITHUB_REPOSITORY}/actions/workflows/versions.yml/dispatches`,
+		`${GITHUB_API_ORIGIN}/repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow}/dispatches`,
 		{
 			method: "POST",
 			headers: buildHeaders(),
@@ -81,10 +82,26 @@ export const dispatchVersionReport = async ({
 
 	if (!response.ok) {
 		throw new Error(
-			`versions.yml 실행 실패: ${response.status} ${await response.text()}`,
+			`${workflow} 실행 실패: ${response.status} ${await response.text()}`,
 		);
 	}
 };
+
+/** versions.yml을 실행해 배포 현황을 Slack 채널에 게시하게 합니다. */
+export const dispatchVersionReport = ({
+	requestedBy,
+}: {
+	requestedBy: string;
+}): Promise<void> =>
+	dispatchReportWorkflow({ workflow: "versions.yml", requestedBy });
+
+/** deploy-preview.yml을 실행해 배포 전 변경사항을 Slack 채널에 게시하게 합니다. */
+export const dispatchDeployPreview = ({
+	requestedBy,
+}: {
+	requestedBy: string;
+}): Promise<void> =>
+	dispatchReportWorkflow({ workflow: "deploy-preview.yml", requestedBy });
 
 /**
  * propose-backlog.yml을 실행해 비운 제안 자리를 바로 채우게 합니다.

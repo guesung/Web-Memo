@@ -12,7 +12,7 @@ let cachedRedis: Redis | null | undefined;
 
 /**
  * 두 리미터가 공유하는 Redis 클라이언트를 호출 시점에 한 번만 만든다.
- * UPSTASH 환경변수가 없거나 빈 문자열이면 `null`을 돌려준다.
+ * UPSTASH 환경변수가 없거나 빈 문자열이거나 값이 잘못돼 클라이언트 생성이 실패하면 `null`을 돌려준다.
  */
 const getRedis = (): Redis | null => {
 	if (cachedRedis !== undefined) {
@@ -28,10 +28,17 @@ const getRedis = (): Redis | null => {
 		return cachedRedis;
 	}
 
-	cachedRedis = new Redis({
-		url: upstashRedisRestUrl,
-		token: upstashRedisRestToken,
-	});
+	try {
+		cachedRedis = new Redis({
+			url: upstashRedisRestUrl,
+			token: upstashRedisRestToken,
+		});
+	} catch (error) {
+		// UPSTASH 환경변수가 설정은 돼 있지만 값이 잘못됐을 때(예: URL 형식 오류)도
+		// 빈 값일 때와 같이 레이트 리밋을 끄고 기능은 계속 동작시킨다.
+		console.error("Upstash Redis client init error:", error);
+		cachedRedis = null;
+	}
 
 	return cachedRedis;
 };

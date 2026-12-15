@@ -63,6 +63,7 @@ const ClientMemoView = (props: TMemoViewProps) => {
 								category: searchParams.get("category") ?? "",
 								view: getMemoListView(searchParams.get("view")),
 								domainParam: searchParams.get("domain"),
+								sortParam: searchParams.get("sort"),
 								searchQuery: "",
 							}),
 						),

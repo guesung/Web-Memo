@@ -11,6 +11,7 @@ import { FolderIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 import { useState } from "react";
+import type { TMemoListSort } from "../../_utils";
 import CategoryPopover from "./CategoryPopover";
 import MemoOption from "./MemoOption";
 import MemoStatusToggles from "./MemoStatusToggles";
@@ -44,6 +45,11 @@ interface IFMemoCardFooterProps
 	 * @description "4달 전"만으로는 언제 쓴 메모인지 알기 어렵다.
 	 */
 	showsAbsoluteTime?: boolean;
+	/**
+	 * 카드에 보일 시각의 기준 필드. 목록은 정렬 필드를 넘기고, 기본은 수정 시각
+	 * @description 정렬한 시각이 카드에 보여야 순서가 맞는지 눈으로 확인할 수 있다.
+	 */
+	dateField?: TMemoListSort;
 	/** 켜진 상태 토글에 이름을 함께 보인다. 메모 상세 다이얼로그가 켠다 */
 	labelsActiveToggles?: boolean;
 }
@@ -94,12 +100,14 @@ function MemoCardFooterContent({
 	timeAccessory,
 	hidesInactiveActions = false,
 	showsAbsoluteTime = false,
+	dateField = "updated_at",
 	labelsActiveToggles = false,
 	...props
 }: IFMemoCardFooterProps & { categoryPopover: TMemoCategoryPopover }) {
 	const { t } = useTranslation(lng);
 	const searchParams = useSearchParams();
 	const router = useRouter();
+	const displayedAt = memo[dateField];
 	const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 	const [isPlanPickerOpen, setIsPlanPickerOpen] = useState(false);
 	const changePlanDate = usePlanDateChange({ memo, lng });
@@ -173,17 +181,24 @@ function MemoCardFooterContent({
 				{/* 호버로 아이콘이 늘어나도 카드 높이가 변하지 않게, 넘치는 뒷부분은 말줄임으로 자른다. */}
 				<div className="flex min-w-0 items-center gap-x-1.5 whitespace-nowrap text-xs text-muted-foreground">
 					<time
-						dateTime={memo.updated_at ?? ""}
+						dateTime={displayedAt ?? ""}
 						title={
-							showsAbsoluteTime ? dayjs(memo.updated_at).fromNow() : undefined
+							showsAbsoluteTime
+								? dayjs(displayedAt).fromNow()
+								: t(
+										dateField === "created_at"
+											? "memos.view.createdOnTitle"
+											: "memos.view.updatedOnTitle",
+										{ date: formatMemoDate(displayedAt, lng) },
+									)
 						}
 						className="shrink-0"
 					>
 						{showsAbsoluteTime
 							? t("memos.dialog.updatedAt", {
-									date: formatMemoDate(memo.updated_at, lng),
+									date: formatMemoDate(displayedAt, lng),
 								})
-							: dayjs(memo.updated_at).fromNow()}
+							: dayjs(displayedAt).fromNow()}
 					</time>
 					{timeAccessory}
 					{memo.plannedDate && (

@@ -65,7 +65,7 @@
 | `EXPO_TOKEN` | EAS 로그인이 실패해 앱 빌드가 멈춘다 | `.github/workflows/cd-app.yml` |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | develop 앱 빌드의 Firebase App Distribution(App Tester) 배포가 실패한다 | `.github/workflows/cd-app.yml` |
 | `GA_SHEET_ID` | 주간 GA 수치가 Google Sheets에 쌓이지 않는다(Slack 리포트는 그대로 가고 경고만 남는다) | `.github/workflows/report-ga-weekly.yml` |
-| `GA4_SERVICE_ACCOUNT_JSON` | GitHub는 GA 리포트와 SEO Sheets 적재가, Vercel은 관리자 대시보드 활성 사용자 그래프가 동작하지 않는다(연결 없음으로 표시) | `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/workflows/report-seo.yml`, `apps/web/src/modules/ga/config.ts`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/collect-context.mjs` |
+| `GA4_SERVICE_ACCOUNT_JSON` | GA 리포트와 SEO Sheets 적재, 백로그 제안의 GA 근거가 동작하지 않는다 | `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/workflows/report-seo.yml`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/collect-context.mjs` |
 | `GRAFANA_CLOUD_LOKI_URL` (선택) | VM 컨테이너 로그가 Loki로 가지 않아 5xx 알림이 오지 않는다. 앱·배포에는 영향 없다 | `.github/workflows/cd-web-oracle.yml` |
 | `GRAFANA_CLOUD_LOKI_USER` (선택) | Loki 인증 실패로 로그 수집이 멈춘다 | `.github/workflows/cd-web-oracle.yml` |
 | `GRAFANA_CLOUD_PROM_URL` (선택) | VM 지표가 가지 않아 메모리·OOM·수집 끊김 알림이 오지 않는다 | `.github/workflows/cd-web-oracle.yml` |
@@ -103,7 +103,7 @@
 | `STAGING_ACCESS_EMAILS` (선택) | Access 허용 정책을 만들지 못해 staging에 아무도 들어가지 못한다 | `.github/workflows/cd-terraform.yml` |
 | `STAGING_WEB_URL_WITHOUT_PROTOCOL` | 스테이징 배포에 alias 도메인이 붙지 않는다 | `.github/workflows/cd-web.yml` |
 | `SUPABASE_ACCESS_TOKEN` | 등록 현황 감사가 Supabase secrets를 조회하지 못하고 Supabase 인벤토리 문서가 갱신되지 않는다 | `.github/workflows/audit-env-registry.yml`, `.github/workflows/chore-supabase-inventory.yml` |
-| `SUPABASE_REPORT_SERVICE_ROLE_KEY` | 주간 GA 리포트에서 메모 리텐션 섹션과 시트의 리텐션 칸이, 백로그 제안에서 피드백 근거가 빠진다(둘 다 경고만 남고 나머지는 그대로 돈다) | `.github/workflows/report-ga-weekly.yml`, `.github/scripts/ga/report-weekly-ga.mjs`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/collect-context.mjs` |
+| `SUPABASE_REPORT_SERVICE_ROLE_KEY` | 주간 GA 리포트에서 메모 리텐션 섹션과 시트의 리텐션 칸이, 백로그 제안에서 피드백 근거가 빠지고, 데일리 GA 일별 지표가 적재되지 않아 관리자 GA 그래프가 갱신되지 않는다(모두 경고만 남고 나머지는 그대로 돈다) | `.github/workflows/report-ga-weekly.yml`, `.github/scripts/ga/report-weekly-ga.mjs`, `.github/workflows/report-ga-daily.yml`, `.github/scripts/ga/report-daily-ga.mjs`, `.github/scripts/ga/ga-daily-snapshot.mjs`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/collect-context.mjs` |
 | `TF_STATE_ACCESS_KEY` (선택) | Terraform state 저장소 인증에 실패한다 | `.github/workflows/cd-terraform.yml` |
 | `TF_STATE_BUCKET` (선택) | Terraform state를 읽지 못해 plan·apply가 문법 확인만 하고 끝난다 | `.github/workflows/cd-terraform.yml` |
 | `TF_STATE_ENDPOINT` (선택) | Terraform state 저장소에 접속하지 못한다 | `.github/workflows/cd-terraform.yml` |
@@ -114,13 +114,12 @@
 | `VERCEL_TOKEN` | vercel pull, build, deploy, alias가 인증에 실패해 웹 배포가 멈추고, e2e가 웹 서버 환경 변수를 받지 못한다 | `.github/workflows/cd-web.yml`, `.github/workflows/e2e.yml`, `.github/workflows/audit-env-registry.yml`, `.github/workflows/chore-e2e-coverage.yml` |
 | `WEBHOOK_SECRET` | API 배포가 env 작성 단계에서 멈춘다. VM에 값이 없으면 API가 시작 검증에서 죽는다 | `apps/api/src/config/env.validation.ts`, `apps/api/src/webhook/webhook-secret.guard.ts`, `.github/workflows/cd-api-oracle.yml` |
 
-### Vercel 프로젝트 환경변수 (20개)
+### Vercel 프로젝트 환경변수 (19개)
 
 | 이름 | 환경 | 없으면 생기는 일 | 읽는 곳 |
 | --- | --- | --- | --- |
 | `BUILD_ENV` | production, preview | 대시보드에서 수동 재배포할 때 development로 구워져 운영에 localhost:3000이 실린다. tsup.config.ts의 가드가 빌드를 실패시켜 막는다 | `packages/env/src/config.ts`, `packages/env/tsup.config.ts`, `apps/web/next.config.mjs`, `packages/zipper/index.ts` |
 | `ENABLE_EXPERIMENTAL_COREPACK` | 전체 | corepack이 꺼져 packageManager의 pnpm 버전이 무시된다 | 코드 밖 |
-| `GA4_SERVICE_ACCOUNT_JSON` | 전체 | GitHub는 GA 리포트와 SEO Sheets 적재가, Vercel은 관리자 대시보드 활성 사용자 그래프가 동작하지 않는다(연결 없음으로 표시) | `.github/workflows/report-ga-daily.yml`, `.github/workflows/report-ga-weekly.yml`, `.github/workflows/report-seo.yml`, `apps/web/src/modules/ga/config.ts`, `.github/workflows/propose-backlog.yml`, `.github/scripts/propose/collect-context.mjs` |
 | `GITHUB_DISPATCH_TOKEN` | 전체 | Slack에서 release.yml과 versions.yml을 실행하지 못하고, Sentry AI 분석 워크플로(chore-sentry-triage.yml)와 백로그 제안 워크플로(propose-backlog.yml)를 디스패치하지 못한다 | `apps/web/src/modules/slack/config.ts` |
 | `GRAFANA_OTLP_AUTHORIZATION` (선택) | 전체 | 메모 경로의 Next.js 서버 요청 span 인증이 되지 않아 Grafana Tempo에 전송되지 않는다 | `apps/web/src/modules/observability/serverTracing.ts` |
 | `GRAFANA_OTLP_ENDPOINT` (선택) | 전체 | 메모 경로의 Next.js 서버 요청 span이 Grafana Tempo에 전송되지 않는다 | `apps/web/src/modules/observability/serverTracing.ts` |

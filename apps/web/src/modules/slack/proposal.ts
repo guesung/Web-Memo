@@ -16,6 +16,7 @@ import {
  *
  * - 만들자: 제안 상태=진행 중, 시작 단계=기획, 실행 상태=요청됨 → notion-orca 러너가 /web-memo:idea 를 시작합니다.
  *   실행할 Mac·실행 에이전트는 「Orca 기본값」 DB의 웹 메모 행에서 읽어 같은 요청에 적습니다(러너는 빈 에이전트를 받지 않습니다).
+ * - Codex로 만들자: 만들자와 같되 실행 에이전트만 Codex 로 적습니다. Mac 은 기본값을 따릅니다.
  * - 보류: 제안 상태=보류, 제안일=오늘 → 4주 뒤 다시 후보가 됩니다.
  * - 다신 제안 X: 제안 상태=다신 X.
  * 보류·다신 X 는 자리를 비우므로 propose-backlog.yml 을 바로 실행해 다음 후보를 올립니다.
@@ -24,16 +25,18 @@ import {
 /** 버튼 action_id 접두사. 라우트가 이 접두사로 제안 버튼을 가릅니다. */
 export const PROPOSAL_ACTION_ID_PREFIX = "propose_";
 
-export type TProposalDecision = "build" | "snooze" | "never";
+export type TProposalDecision = "build" | "buildCodex" | "snooze" | "never";
 
 const DECISION_BY_ACTION_ID: Record<string, TProposalDecision> = {
 	propose_build: "build",
+	propose_build_codex: "buildCodex",
 	propose_snooze: "snooze",
 	propose_never: "never",
 };
 
 const DECISION_LABELS: Record<TProposalDecision, string> = {
 	build: "✅ 만들기로 함",
+	buildCodex: "✅ Codex로 만들기로 함",
 	snooze: "⏸️ 보류함 (4주 뒤 다시 후보)",
 	never: "🚫 다시 제안하지 않음",
 };
@@ -52,6 +55,9 @@ const readSeoulDate = (): string =>
 /** Orca 기본값을 읽는 프로젝트 이름. 업무 로그 `프로젝트` 옵션과 같습니다. */
 const ORCA_PROJECT = "웹 메모";
 
+const isBuild = (decision: TProposalDecision): boolean =>
+	decision === "build" || decision === "buildCodex";
+
 /** 서버가 그대로 적을 수 있는 에이전트. `자동`은 사용량 스크립트로 골라야 해서 서버가 대신 정하지 않습니다. */
 const EXPLICIT_AGENTS = new Set(["Claude Code", "Codex"]);
 
@@ -59,7 +65,7 @@ const buildProperties = (
 	decision: TProposalDecision,
 	orca: IFOrcaDefaults | null,
 ): Record<string, unknown> => {
-	if (decision === "build" && orca) {
+	if (isBuild(decision) && orca) {
 		// Mac 을 요청됨과 같은 요청에 적어야, 다른 Mac 의 러너가 먼저 카드를 가져가지 않습니다.
 		return {
 			"제안 상태": { select: { name: "진행 중" } },
@@ -166,8 +172,14 @@ export const handleProposalAction = async ({
 			return;
 		}
 
+		const defaults = isBuild(decision)
+			? await fetchOrcaDefaults(ORCA_PROJECT)
+			: null;
+		// Codex로 만들자는 에이전트만 덮어씁니다. 기본값이 `자동`이어도 Codex 로 갈 수 있습니다.
 		const orca =
-			decision === "build" ? await fetchOrcaDefaults(ORCA_PROJECT) : null;
+			defaults && decision === "buildCodex"
+				? { ...defaults, agent: "Codex" }
+				: defaults;
 
 		if (orca && !EXPLICIT_AGENTS.has(orca.agent)) {
 			throw new Error(
@@ -182,7 +194,7 @@ export const handleProposalAction = async ({
 
 		let dispatchNote = "";
 
-		if (decision !== "build") {
+		if (!isBuild(decision)) {
 			try {
 				await dispatchProposal();
 			} catch (error) {

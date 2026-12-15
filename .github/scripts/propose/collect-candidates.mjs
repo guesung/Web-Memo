@@ -6,7 +6,7 @@
  */
 
 /** 동시에 답을 기다리거나 진행 중일 수 있는 제안 수. */
-export const PROPOSAL_SLOTS = 5;
+export const PROPOSAL_SLOTS = 10;
 
 /** 보류한 카드가 다시 후보가 되기까지의 일수(4주). */
 export const SNOOZE_DAYS = 28;

@@ -247,7 +247,7 @@ AI가 정한 것 (n건):               ← 없으면 "AI가 정한 것: 없음"
 
 ## ④ 문제 해결 기록 점검 (단독 호출)
 
-마지막 출력을 낸 **뒤에** [`/common:problem-log`의 작업 스킬 끝 점검](~/.agents/skills/common/skills/problem-log/SKILL.md#작업-스킬-끝의-점검)을 **반드시** 한다. 에이전트가 반환한 막힌 지점, 2회 이상 재시도한 빌드·타입체크, `/web-memo:pr` 충돌 해결까지 이번 호출에서 일어난 일을 전부 훑는다. 후보가 있으면 `/common:problem-log --work-card <페이지 URL>`로 승인을 묻고, 없으면 `문제 해결 기록: 없음` 한 줄. PR까지 이미 나갔으므로 여기서 기다려도 작업은 멈추지 않는다.
+마지막 출력을 낸 **뒤에** [`/common:problem-log`의 작업 스킬 끝 점검](~/.agents/skills/common/skills/problem-log/SKILL.md#작업-스킬-끝의-점검)을 **반드시** 한다. 에이전트가 반환한 막힌 지점, 2회 이상 재시도한 빌드·타입체크, `/web-memo:pr` 충돌 해결까지 이번 호출에서 일어난 일을 전부 훑는다. 후보가 있으면 `/common:problem-log --work-card <페이지 URL>`로 묻지 않고 기록하고, 없으면 `문제 해결 기록: 없음` 한 줄.
 
 `--from-loop`면 하지 않는다 — loop ④가 루프 전체를 모아 한 번에 한다.
 

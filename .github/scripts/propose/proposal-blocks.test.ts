@@ -35,7 +35,7 @@ describe("buildProposalMessage", () => {
 		.join("\n");
 
 	it("자리·제목·근거·크기·카드 링크를 싣고 제목을 이스케이프한다", () => {
-		expect(texts).toContain("자리 3/5");
+		expect(texts).toContain("자리 3/10");
 		expect(texts).toContain("메모 목록 &lt;정렬&gt; 선택");
 		expect(texts).toContain("점수 10");
 		expect(texts).toContain("피드백 2건 — 언인스톨 1, 피드백 폼 1");
@@ -46,13 +46,14 @@ describe("buildProposalMessage", () => {
 		expect(texts).toContain("<https://www.notion.so/page-1|DB-1348>");
 	});
 
-	it("세 버튼은 action_id 가 propose_* 이고 value 는 페이지 id 다", () => {
+	it("네 버튼은 action_id 가 propose_* 이고 value 는 페이지 id 다", () => {
 		const actions = message.blocks.find((block) => block.type === "actions") as {
 			elements: Array<{ action_id: string; value: string }>;
 		};
 
 		expect(actions.elements.map((element) => element.action_id)).toEqual([
 			"propose_build",
+			"propose_build_codex",
 			"propose_snooze",
 			"propose_never",
 		]);

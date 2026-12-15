@@ -1,6 +1,10 @@
 import { QUERY_KEY } from "@web-memo/shared/constants";
 import { describe, expect, it } from "vitest";
-import { getMemoListQueryParams, getMemoListView } from "./memoListQuery";
+import {
+	getMemoListQueryParams,
+	getMemoListSort,
+	getMemoListView,
+} from "./memoListQuery";
 
 const toKey = (params: ReturnType<typeof getMemoListQueryParams>) =>
 	QUERY_KEY.memosPaginated(
@@ -22,6 +26,7 @@ describe("getMemoListQueryParams", () => {
 					category: "",
 					view: "grid",
 					domainParam: null,
+					sortParam: null,
 					searchQuery: "",
 				}),
 			),
@@ -45,6 +50,7 @@ describe("getMemoListQueryParams", () => {
 				category: "개발",
 				view: "list",
 				domainParam: "WWW.Velog.io",
+				sortParam: null,
 				searchQuery: "react",
 			}),
 		).toStrictEqual({
@@ -63,6 +69,7 @@ describe("getMemoListQueryParams", () => {
 			category: "",
 			view: "grid" as const,
 			domainParam: null,
+			sortParam: null,
 			searchQuery: "",
 		};
 		expect(getMemoListQueryParams({ ...base, filter: "wish" }).isWish).toBe(
@@ -84,5 +91,46 @@ describe("getMemoListView", () => {
 		["unknown", "grid"],
 	] as const)("%s → %s", (input, expected) => {
 		expect(getMemoListView(input)).toBe(expected);
+	});
+});
+
+describe("getMemoListSort", () => {
+	it.each([
+		["grid", "created_at", "created_at"],
+		["list", "updated_at", "updated_at"],
+		["domain", "created_at", "created_at"],
+		["grid", null, "updated_at"],
+		["domain", undefined, "updated_at"],
+		["list", null, "created_at"],
+		["list", "", "created_at"],
+		["list", "title", "created_at"],
+		["grid", "bogus", "updated_at"],
+	] as const)("%s + sort=%s → %s", (view, sortParam, expected) => {
+		expect(getMemoListSort(view, sortParam)).toBe(expected);
+	});
+});
+
+describe("getMemoListQueryParams의 정렬", () => {
+	it("?sort가 보기 기본값을 덮어쓴다", () => {
+		const base = {
+			filter: "all" as const,
+			category: "",
+			domainParam: null,
+			searchQuery: "",
+		};
+		expect(
+			getMemoListQueryParams({
+				...base,
+				view: "list",
+				sortParam: "updated_at",
+			}).sortBy,
+		).toBe("updated_at");
+		expect(
+			getMemoListQueryParams({
+				...base,
+				view: "grid",
+				sortParam: "created_at",
+			}).sortBy,
+		).toBe("created_at");
 	});
 });

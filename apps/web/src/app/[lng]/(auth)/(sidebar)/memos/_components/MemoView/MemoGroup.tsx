@@ -8,6 +8,7 @@ import type {
 	HighlightMemoLink,
 	HighlightRow,
 } from "@web-memo/shared/types";
+import type { TMemoListSort } from "../../_utils";
 import { UNKNOWN_DOMAIN } from "./groupMemosByDomain";
 import MemoItem from "./MemoItem";
 import { restoreHeldScrollPosition } from "./scrollPositionHold";
@@ -17,6 +18,7 @@ const MemoGroup = ({
 	lng,
 	groupBy = "date",
 	groupKey,
+	dateField,
 	memos,
 	highlightsByUrl,
 	sourcesByMemo,
@@ -91,6 +93,7 @@ const MemoGroup = ({
 						<MemoItem
 							lng={lng}
 							memo={memo}
+							dateField={dateField}
 							highlights={highlightsByUrl.get(memo.url)}
 							source={sourcesByMemo.get(memo.id)}
 							showImpression={showImpression}
@@ -114,6 +117,8 @@ export interface IFMemoGroupProps extends LanguageType {
 	groupBy?: "date" | "domain";
 	/** 날짜면 `YYYY-MM-DD` 현지 날짜 키(알 수 없으면 `unknown`), 도메인이면 호스트명(알 수 없으면 빈 문자열) */
 	groupKey: string;
+	/** 카드에 보이는 시각의 필드. 정렬 필드를 따른다. 없으면 수정 시각 */
+	dateField?: TMemoListSort;
 	memos: GetMemoResponse[];
 	highlightsByUrl: Map<string, HighlightRow[]>;
 	sourcesByMemo: Map<number, HighlightMemoLink>;

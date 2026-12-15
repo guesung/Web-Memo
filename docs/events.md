@@ -6,7 +6,7 @@
 
 - **코드 계약:** [type.ts](../packages/shared/src/modules/analytics/type.ts)의 `TAnalyticsEvent`와 `EVENT_CATEGORY`.
 - **발생 동작:** 아래 호출부 코드가 원천입니다. 타입에 이름이 있어도 실행 경로가 없을 수 있습니다.
-- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301)을 더해 현재 94개입니다.
+- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301), 메모 정렬 변경 1종(DB-1348)을 더해 현재 95개입니다.
   기존 81종 문서화는 제품 동작을 바꾸지 않았으며, 신규 3종은 PR #788의 구현을 기준으로 기술했습니다.
   아래 한계는 AS-IS 기록이며, 오류 판정·개인정보 공백을 바람직한 동작으로 승인하는 것은 아닙니다.
 - **운영 확인과 구분:** 코드·테스트를 읽은 사실은 테스트 실행·배포·운영 수신의 증거가 아닙니다.
@@ -93,8 +93,8 @@
 
 - **질문:** 패널을 연 설치 식별자가 실제 작성 가능한 화면까지 도달하는가?
 - **발생·제외:** 인증·유효 탭·페이지 키와 메모/동일 경로 후보 조회 성공 후, 본문 textarea가 연결·표시되고 편집 가능할 때. 로그인·로딩·조회 오류·잠금·비활성 문서는 제외.
-- **속성:** 필수 `source: "side_panel"`.
-- **단위·중복:** 훅 인스턴스의 사용자·탭·페이지 범위마다 최초 1회 전송 시도. 리마운트 후 전역 중복 제거는 보장하지 않는다.
+- **속성:** 필수 `source: "side_panel"`. 선택 `panel_ready_ms:number` — 사이드 패널 문서가 열린 시점(`performance.now()` 기준)부터 이 이벤트까지 걸린 ms. 패널 문서에서 처음 준비된 범위에만 싣고, 이후 탭 이동으로 생긴 준비에는 없다. 패널이 가려져 있었거나 로그인을 나중에 마친 경우 그 시간까지 포함되므로 평균보다 중앙값·p75로 본다.
+- **단위·중복:** 훅 인스턴스의 사용자·탭·페이지 범위마다 최초 1회 전송 시도. 리마운트 후 전역 중복 제거는 보장하지 않는다. `panel_ready_ms`는 패널 문서당 최대 1회.
 - **근거·테스트:** [useMemoEditorReady.ts](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useMemoEditorReady.ts) · [단위 테스트](../pages/side-panel/src/components/MemoSection/components/MemoForm/hooks/useMemoEditorReady.test.ts) · [확장 E2E](../e2e/tests/extension/firstMemoTracking.test.ts).
 - **한계·이력:** 입력·서버 저장 완료가 아니다. DB-1250, [PR #788](https://github.com/guesung/Web-Memo/pull/788), 확장 버전 1.11.4에 포함 예정. 운영 보급·수신은 별도 확인한다.
 
@@ -197,6 +197,15 @@
 - **근거·테스트:** [MemoDomainFilter.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoView/MemoDomainFilter.tsx) · [MemoDomainEmptyState.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoView/MemoDomainEmptyState.tsx); 테스트: [memo-domain-filter.test.ts](../e2e/tests/web/memo-domain-filter.test.ts).
 - **한계·이력:** 조회 완료·필터 만족·사용자 의도 성공을 의미하지 않는다. DB-1081. 운영 도입 버전·일자 미확인.
 
+### `memo_sort_change`
+
+- **질문:** 메모 목록의 정렬 선택이 실제로 쓰이는가? 어느 보기에서 기본값과 반대쪽으로 바꾸는가?
+- **발생·제외:** 정렬 Select에서 다른 값을 고르면 URL pushState 직후 발생. 현재 값과 같은 항목은 Radix Select가 onValueChange를 부르지 않아 제외. URL 직접 진입·새로고침·뒤로 가기는 제외.
+- **속성:** 필수 `sort: "created_at"|"updated_at"`, `view: "grid"|"list"|"domain"`. 기본 정렬(list=created_at, 그 외 updated_at)은 코드 규칙이라 파생 속성을 두지 않음.
+- **단위·중복:** 선택 변경당 1회.
+- **근거·테스트:** [MemoSortSelect.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoView/MemoSortSelect.tsx); 테스트: [memo-pagination.test.ts](../e2e/tests/web/memo-pagination.test.ts)(정렬 흐름, 이벤트 검증 없음).
+- **한계·이력:** 정렬 결과를 실제로 읽었는지는 의미하지 않는다. DB-1348. 운영 도입 버전·일자 미확인.
+
 ### `memo_status_toggle`
 
 - **질문:** 위시·중요·읽는 중 상태를 어떻게 바꾸는가?
@@ -228,10 +237,10 @@
 
 - **질문:** 카테고리 변경과 입력 경로가 사용되는가?
 - **발생·제외:** 공용 patch 성공 뒤 category_id 키가 있으면 발생(source 전달 가능). upsert 수정은 변경값만 전달. 웹 일괄 MemoOption은 mutation 호출 전에 params 없이 별도 기록한다.
-- **속성:** params 자체 선택; 존재하면 필수 `action: "set"|"clear"`, 선택 `source: "button"|"hash"|"ai"`(TCategoryChangeSource). 공용 해석은 category_id=null일 때 clear.
+- **속성:** params 자체 선택; 존재하면 필수 `action: "set"|"clear"`, 선택 `source: "button"|"hash"|"ai"|"shortcut"`(TCategoryChangeSource; shortcut은 카테고리 팝업의 Alt/Option+숫자 선택). 공용 해석은 category_id=null일 때 clear.
 - **단위·중복:** 공용 변경 해석당 1회 또는 웹 일괄 조작당 1회. 일괄 경로는 메모 수만큼 발화하지 않음.
 - **근거·테스트:** [memoUpdateEvents.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.ts) · [useMemoPatchMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoPatchMutation.ts) · [useMemoUpsertMutation.ts](../packages/shared/src/hooks/supabase/mutations/useMemoUpsertMutation.ts) · [MemoOption.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoCardFooter/MemoOption.tsx); 테스트: [memoUpdateEvents.test.ts](../packages/shared/src/modules/analytics/memoUpdateEvents.test.ts).
-- **한계·이력:** params 없는 행을 경로/성공으로 추정하지 않는다. 모든 행이 서버 성공 뒤 발생하는 이벤트가 아니다. DB-1158. 운영 도입 버전·일자 미확인.
+- **한계·이력:** params 없는 행을 경로/성공으로 추정하지 않는다. 모든 행이 서버 성공 뒤 발생하는 이벤트가 아니다. DB-1158. source `shortcut` 추가: DB-1353. 운영 도입 버전·일자 미확인.
 
 ### `memo_undo`
 
@@ -759,6 +768,24 @@
 - **근거·테스트:** [호출 코드](../apps/chrome-extension/lib/background/index.ts); 이벤트 전용 테스트 미확인.
 - **한계·이력:** 웹 앱 Driver.js 온보딩 시작과 다른 접점이다. 탭 생성/가이드 읽음 완료를 뜻하지 않는다. 도입 버전·일자 미확인.
 
+### `guide_choice`
+
+- **질문:** 첫 사용 안내를 시작하거나 건너뛰는 비율은?
+- **발생·제외:** 메모 목록의 선택 카드에서 보기 또는 건너뛰기를 누를 때 기록. 카드 노출·확장 감지·설정 재시작·언마운트는 제외.
+- **속성:** 필수 `action: "start" | "skip"`.
+- **단위·중복:** 사용자 선택당 1회. 설정에서 다시 보기를 선택한 뒤 새로 내린 선택은 다시 기록.
+- **근거·테스트:** [호출 코드](../apps/web/src/modules/guide/useGuide.ts); [가이드 테스트](../apps/web/src/modules/guide/useGuide.test.ts).
+- **한계·이력:** 실제 첫 메모 저장이나 GA 수신을 보장하지 않음. DB-1351에서 추가.
+
+### `guide_exit`
+
+- **질문:** 사용자는 어느 안내 단계에서 중단하는가?
+- **발생·제외:** 진행 중 닫기·그만 보기·Esc로 종료할 때 기록. 시작 전 건너뛰기·정상 완료·언마운트 정리는 제외.
+- **속성:** 필수 `step_name: string`; 마지막으로 표시된 고정 단계명. Driver.js 종료 전 표시 콜백에서 보관한 값을 사용.
+- **단위·중복:** 사용자 중도 종료당 1회.
+- **근거·테스트:** [호출 코드](../apps/web/src/modules/guide/useGuide.ts); [가이드 테스트](../apps/web/src/modules/guide/useGuide.test.ts).
+- **한계·이력:** 페이지 이탈은 포함하지 않으며 설명을 읽었는지 보장하지 않음. DB-1351에서 추가.
+
 ### `guide_step`
 
 - **질문:** 웹 온보딩의 어느 단계를 표시했는가?
@@ -770,12 +797,12 @@
 
 ### `guide_finish`
 
-- **질문:** 웹 온보딩이 사용자 흐름에서 종료됐는가?
-- **발생·제외:** Driver.js onDestroyed에서 unmount cleanup(isCleanedUp)이 아니면 기록하고 guide 로컬 완료표시를 저장.
+- **질문:** 웹 온보딩의 사용 가능한 마지막 단계까지 완료했는가?
+- **발생·제외:** 다음 단계 이동에서 더 이상 사용 가능한 단계가 없을 때 정상 완료로 기록하고 guide 로컬 완료표시를 저장. 건너뛰기·중도 종료·언마운트 정리는 제외.
 - **속성:** 추가 속성 없음.
-- **단위·중복:** destroy 콜백당 1회; 언마운트 정리는 제외.
-- **근거·테스트:** [호출 코드](../apps/web/src/modules/guide/useGuide.ts); 이벤트 전용 테스트 미확인.
-- **한계·이력:** 마지막 단계 학습/이해 증거 아님. onDestroyed라는 종료 경계이며 모든 단계를 관찰했는지 이벤트만으로 보장하지 않는다. 도입 버전·일자 미확인.
+- **단위·중복:** 정상 완료당 1회.
+- **근거·테스트:** [호출 코드](../apps/web/src/modules/guide/useGuide.ts); [가이드 테스트](../apps/web/src/modules/guide/useGuide.test.ts).
+- **한계·이력:** 마지막 단계 학습/이해 증거 아님. DOM 표적이 없는 단계는 생략될 수 있다. DB-1351부터 중도 종료를 제외한다.
 
 ### `install_guide_view`
 
@@ -821,6 +848,15 @@
 - **단위·중복:** isOpening ref로 진행 중 재클릭 차단; 요청 완료 뒤 재시도는 새 이벤트.
 - **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28no-auth%29/install/_components/openSidePanelCTA.tsx); [관련 테스트](../e2e/tests/web/installGuide.test.ts).
 - **한계·이력:** 확장 API 완료 대리 지표이며 편집 준비·메모 저장을 뜻하지 않음. 툴바/단축키로 연 것은 이 클릭에 포함하지 않는다. DB-1230. 도입 버전·일자 미확인.
+
+### `install_guide_memos_click`
+
+- **질문:** 새 메모의 서버 저장이 확인된 뒤 가이드에서 내 메모 목록으로 이어지는가?
+- **발생·제외:** 설치 가이드의 활성화된 ‘내 메모 보기’ 버튼을 사용자가 클릭할 때, 언어별 메모 목록 이동 직전에 전송한다. 비활성 버튼·조회/저장 상태 변화·기존 메모 최초 조회는 제외한다.
+- **속성:** 추가 속성 없음. 메모 본문·ID·URL은 전송하지 않는다.
+- **단위·중복:** 활성 클릭당 1회 시도. 자동 조회는 클릭 수에 포함하지 않는다.
+- **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28no-auth%29/install/_components/installGuideSteps.tsx); [관련 테스트](../e2e/tests/web/installGuide.test.ts).
+- **한계·이력:** 목록 도착/열람 성공을 뜻하지 않는다. DB-1346 메모 중심 3단계·저장 후 목록 CTA 추가.
 
 ### `notice_view`
 

@@ -167,14 +167,6 @@ export type TAnalyticsEvent =
 			name: "memo_category_change";
 			params?: { action: "set" | "clear"; source?: TCategoryChangeSource };
 	  }
-	| {
-			name: "memo_plan_change";
-			params: {
-				action: "set" | "clear";
-				/** set일 때만. 오늘(로컬)부터 계획 날짜까지의 일수. 0이면 오늘 */
-				days_ahead?: number;
-			};
-	  }
 	| { name: "memo_undo"; params: { action: "wish" | "reading" | "delete" } }
 	| {
 			name: "category_suggestion_show";
@@ -390,7 +382,6 @@ export type TAnalyticsEvent =
 			name: "memo_candidate_select";
 			params: { action: "select" | "new"; candidate_count: number };
 	  }
-	| { name: "plan_past_section_expand"; params: { past_memo_count: number } }
 	| {
 			name: "highlight_bubble_position_change";
 			params: { position: "above" | "below" };
@@ -455,7 +446,6 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	sign_up: "core_action",
 	memo_status_toggle: "core_action",
 	memo_category_change: "core_action",
-	memo_plan_change: "core_action",
 	memo_undo: "engagement",
 	category_suggestion_show: "engagement",
 	category_suggestion_apply: "core_action",
@@ -510,7 +500,6 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	blog_reading_page_move: "engagement",
 	email_unsubscribe: "engagement",
 	memo_candidate_select: "core_action",
-	plan_past_section_expand: "engagement",
 	highlight_bubble_position_change: "engagement",
 	blog_reading_sort_change: "engagement",
 	blog_source_filter_change: "engagement",

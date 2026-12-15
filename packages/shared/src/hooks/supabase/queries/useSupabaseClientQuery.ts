@@ -1,4 +1,8 @@
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import {
+	type QueryClient,
+	queryOptions,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
 import type { MemoSupabaseClient } from "../../../types";
 import { isExtension } from "../../../utils/Environment";
@@ -37,6 +41,23 @@ export const supabaseClientQueryOptions = () =>
 		gcTime: Number.POSITIVE_INFINITY,
 		retry: shouldRetrySupabaseClient,
 	});
+
+/**
+ * 저장소를 고를 때 쓸 Supabase 클라이언트를 확보한다.
+ * @description 다시 가져오기가 실패해도 TanStack Query는 직전 클라이언트를 캐시에 남기고,
+ * `ensureQueryData`는 그 값을 그대로 돌려준다. 웹에서 로그아웃한 뒤에도 서버 저장소를 고르지 않도록
+ * 마지막 조회가 실패했으면 남은 값 대신 그 오류를 던진다.
+ */
+export const ensureSupabaseClient = (queryClient: QueryClient) => {
+	const options = supabaseClientQueryOptions();
+	const state = queryClient.getQueryState(options.queryKey);
+
+	if (state?.status === "error" && state.error) {
+		return Promise.reject(state.error);
+	}
+
+	return queryClient.ensureQueryData(options);
+};
 
 export default function useSupabaseClientQuery() {
 	const query = useSuspenseQuery(supabaseClientQueryOptions());

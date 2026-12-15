@@ -9,7 +9,7 @@ import type {
 	GetHighlightsByUrlResponse,
 	IFCreateHighlightPayload,
 	IFEditHighlightPayload,
-	IFGetLoginStatusResponse,
+	IFPendingGuestCountResponse,
 	IFSettingUpdatedPayload,
 	IFSyncLoginStatusPayload,
 	PageContentResponse,
@@ -48,6 +48,10 @@ export const bridge = createBridge({
 	SYNC_LOGIN_STATUS: defineMessage<IFSyncLoginStatusPayload, void>(
 		"toExtension",
 	),
+	/** 웹 로그아웃 전에 이 기기에 계정으로 옮기지 못한 메모가 몇 개인지 묻는다. */
+	GET_PENDING_GUEST_COUNT: defineMessage<void, IFPendingGuestCountResponse>(
+		"toExtension",
+	),
 	CREATE_HIGHLIGHT: defineMessage<
 		IFCreateHighlightPayload,
 		TCreateHighlightResponse
@@ -68,7 +72,6 @@ export const bridge = createBridge({
 		GetHighlightsByUrlPayload,
 		GetHighlightsByUrlResponse
 	>("internal"),
-	GET_LOGIN_STATUS: defineMessage<void, IFGetLoginStatusResponse>("internal"),
 });
 
 /** 확장 내부 메시지 API 타입. */

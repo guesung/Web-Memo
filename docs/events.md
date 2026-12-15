@@ -6,7 +6,7 @@
 
 - **코드 계약:** [type.ts](../packages/shared/src/modules/analytics/type.ts)의 `TAnalyticsEvent`와 `EVENT_CATEGORY`.
 - **발생 동작:** 아래 호출부 코드가 원천입니다. 타입에 이름이 있어도 실행 경로가 없을 수 있습니다.
-- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301), 메모 정렬 변경 1종(DB-1348)을 더하고, 읽을 계획 2종·블로그 정주행 7종(DB-1378)을 빼 현재 86개입니다.
+- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301), 메모 정렬 변경 1종(DB-1348)을 더해 97개였고, 읽을 계획 2종·블로그 정주행 7종(DB-1378)을 빼 현재 88개입니다.
   기존 81종 문서화는 제품 동작을 바꾸지 않았으며, 신규 3종은 PR #788의 구현을 기준으로 기술했습니다.
   아래 한계는 AS-IS 기록이며, 오류 판정·개인정보 공백을 바람직한 동작으로 승인하는 것은 아닙니다.
 - **운영 확인과 구분:** 코드·테스트를 읽은 사실은 테스트 실행·배포·운영 수신의 증거가 아닙니다.
@@ -205,6 +205,15 @@
 - **단위·중복:** 선택 변경당 1회.
 - **근거·테스트:** [MemoSortSelect.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoView/MemoSortSelect.tsx); 테스트: [memo-pagination.test.ts](../e2e/tests/web/memo-pagination.test.ts)(정렬 흐름, 이벤트 검증 없음).
 - **한계·이력:** 정렬 결과를 실제로 읽었는지는 의미하지 않는다. DB-1348. 운영 도입 버전·일자 미확인.
+
+### `category_filter_apply`
+
+- **질문:** 사용자가 메모 카드의 카테고리 배지를 눌러 카테고리 필터를 적용하는가? 다른 필터 경로 대비 배지 클릭 비율은?
+- **발생·제외:** 웹 메모 목록 카드 푸터의 카테고리 배지 onClick(categoryBadgeAction==="filter")에서 카테고리 이름이 있을 때 발생. 카테고리 없는 카드, 팝업 모드(popup) 배지 클릭, 검색·도메인 필터 변경은 제외한다.
+- **속성:** 이벤트 전용 속성 없음. 카테고리 이름·ID는 보내지 않는다.
+- **단위·중복:** 배지 클릭 핸들러 실행마다 1회. URL 반영 성공·카테고리별 중복 제거 없음.
+- **근거·테스트:** [MemoCardFooter/index.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/_components/MemoCardFooter/index.tsx); 이벤트 전용 단위 검증 미확인.
+- **한계·이력:** URL 변경 성공·메모 목록 필터 반영을 보증하지 않는다. 추가된 작업: —. 도입 버전·일자 미확인.
 
 ### `memo_status_toggle`
 
@@ -645,7 +654,7 @@
 ### `login`
 
 - **질문:** OAuth/email 콜백 뒤 메모 영역에 도달했는가?
-- **발생·제외:** 인증 사이드바 레이아웃 TrackLoginSuccess가 비어 있지 않은 login 쿼리를 읽으면 기록 후 login/signup 쿼리를 router.replace로 제거. 확장 사이드 패널의 로그인 창에서 로그인하면 웹 메모 화면을 거치지 않으므로, 패널의 LoginSection이 로그인 창이 돌려준 주소의 login 값을 읽어 확장에서 기록한다.
+- **발생·제외:** 인증 사이드바 레이아웃 TrackLoginSuccess가 비어 있지 않은 login 쿼리를 읽으면 기록 후 login/signup 쿼리를 router.replace로 제거. 확장 사이드 패널의 로그인 창에서 로그인하면 웹 메모 화면을 거치지 않으므로, 패널의 useLoginEntry가 로그인 창이 돌려준 주소의 login 값을 읽어 확장에서 기록한다.
 - **속성:** 필수 `method: string`; 콜백의 제공자 값 또는 email.
 - **단위·중복:** 쿼리 제거로 정상 재조회 중복을 줄이지만 ref/서버 idempotency 가드는 없음.
 - **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/_components/TrackLoginSuccess/index.tsx); [관련 테스트](../apps/web/src/app/auth/callback/route.test.ts).
@@ -654,7 +663,7 @@
 ### `sign_up`
 
 - **질문:** 콜백이 신규 계정으로 분류한 도착이 얼마나 있는가?
-- **발생·제외:** TrackLoginSuccess에서 login 쿼리가 있고 signup=true면 login에 앞서 함께 기록. signup만 있으면 없음. 확장 사이드 패널의 로그인 창 경로에서는 LoginSection이 같은 규칙으로 기록한다.
+- **발생·제외:** TrackLoginSuccess에서 login 쿼리가 있고 signup=true면 login에 앞서 함께 기록. signup만 있으면 없음. 확장 사이드 패널의 로그인 창 경로에서는 useLoginEntry가 같은 규칙으로 기록한다.
 - **속성:** 필수 `method: string`; login과 같은 쿼리 값.
 - **단위·중복:** 신규 분류 콜백 도착당 시도; 쿼리 제거 정책은 login과 동일.
 - **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/_components/TrackLoginSuccess/index.tsx); [관련 테스트](../apps/web/src/app/auth/callback/route.test.ts).
@@ -672,10 +681,10 @@
 ### `side_panel_login_click`
 
 - **질문:** 패널 로그인 안내에서 어느 제공자로 로그인을 시작하려는가?
-- **발생·제외:** LoginSection 제공자 버튼 클릭 시 client ID 조회와 로그인 창(로그인 창을 쓸 수 없는 브라우저에서는 새 탭)을 열기 전에 기록. 네트워크 불가 안내에서는 버튼 미표시.
+- **발생·제외:** 패널 [로그인] 메뉴(LoginProviderMenu)의 제공자 버튼 클릭 시 client ID 조회와 로그인 창(로그인 창을 쓸 수 없는 브라우저에서는 새 탭)을 열기 전에 기록. 비로그인일 때만 [로그인]이 보이고 오프라인에서는 숨는다.
 - **속성:** 필수 `method: "kakao" | "google"`; 누른 제공자 버튼. 버튼이 하나였던 이전 버전의 이벤트에는 없다.
 - **단위·중복:** 클릭당 1회; 별도 중복 제거 없음.
-- **근거·테스트:** [호출 코드](../pages/side-panel/src/components/LoginSection.tsx); [관련 테스트](../pages/side-panel/src/components/LoginSection.test.ts).
+- **근거·테스트:** [호출 코드](../pages/side-panel/src/hooks/useLoginEntry.ts); [관련 테스트](../pages/side-panel/src/hooks/useLoginEntry.test.ts).
 - **한계·이력:** 로그인 창 표시·로그인 성공을 뜻하지 않는다. ext_cid 전달 실패/GA 식별 분리 가능성을 별도로 확인한다. 도입 버전·일자 미확인.
 
 ### `header_login_click`
@@ -839,6 +848,15 @@
 - **단위·중복:** 활성 클릭당 1회 시도. 자동 조회는 클릭 수에 포함하지 않는다.
 - **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28no-auth%29/install/_components/installGuideSteps.tsx); [관련 테스트](../e2e/tests/web/installGuide.test.ts).
 - **한계·이력:** 목록 도착/열람 성공을 뜻하지 않는다. DB-1346 메모 중심 3단계·저장 후 목록 CTA 추가.
+
+### `install_guide_step_reach`
+
+- **질문:** 설치 가이드 페이지에 도착한 사용자 중 사이드 패널 열기·로그인 단계까지 진행하는 비율은?
+- **발생·제외:** 설치 가이드 페이지에서 activeIndex가 이전 값보다 증가할 때 발생. 초기 렌더 시 이미 도달한 상태는 제외한다. step=2는 사이드 패널이 처음 열린 전환, step=3은 로그인 완료 전환. 가이드 버튼 클릭 여부와 무관하게 패널 열기·로그인 상태 변화로도 발생한다.
+- **속성:** 필수 `step: number`(2=패널 열림, 3=로그인 완료).
+- **단위·중복:** activeIndex 증가 전환마다 1회. 컴포넌트 재마운트 시 초기 상태 이후 전환부터 다시 센다.
+- **근거·테스트:** [installGuideSteps.tsx](../apps/web/src/app/%5Blng%5D/%28no-auth%29/install/_components/installGuideSteps.tsx); 이벤트 전용 단위 검증 미확인.
+- **한계·이력:** 가이드 버튼 클릭이 아닌 경로의 단계 도달도 계측한다. 실제 메모 작성 완료는 별도 이벤트로 측정한다. 추가된 작업: —. 도입 버전·일자 미확인.
 
 ### `notice_view`
 

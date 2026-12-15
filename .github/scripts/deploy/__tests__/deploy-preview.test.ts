@@ -3,7 +3,7 @@ import {
 	artifactLinks,
 	buildPreviewPayload,
 	buildPreviewList,
-} from "./deploy-preview.mjs";
+} from "../deploy-preview.mjs";
 
 const ref = "a".repeat(40);
 const previousSha = "b".repeat(40);

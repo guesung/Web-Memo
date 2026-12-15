@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	buildPreviewContext,
 	parsePreviewSummaries,
-} from "./preview-summary.mjs";
+} from "../preview-summary.mjs";
 
 const sha = "a".repeat(40);
 

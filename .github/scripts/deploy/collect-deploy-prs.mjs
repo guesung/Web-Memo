@@ -100,56 +100,70 @@ export const classifyRange = ({ previousSha, ref, cwd }) => {
 };
 
 /**
- * `git log --merges --first-parent --format=%H%x1f%s%x1f%b%x1e` 출력을 PR 목록으로 바꿉니다.
- * PR 머지 커밋이 아닌 것과 다음 버전 PR은 버립니다. 입력 순서(최신이 위)를 지킵니다.
+ * first-parent 로그를 PR 목록으로 바꿉니다. 기본값은 머지 PR만 포함합니다.
+ * 미리보기에서는 includeDirect로 squash PR·직접 커밋도 포함합니다.
+ * 다음 버전 PR과 PR이 아닌 병합 커밋은 버립니다. 입력 순서(최신이 위)를 지킵니다.
  *
  * 제목은 GitHub이 머지 커밋 본문 첫 줄에 적는 PR 제목입니다. 본문이 비면 커밋 제목을 씁니다.
  */
-export const parseMergeLog = (rawLog) =>
+export const parseMergeLog = (rawLog, { includeDirect = false } = {}) =>
 	rawLog
 		.split("\u001e")
 		.map((record) => record.replace(/^\n+/, ""))
 		.filter((record) => record.trim())
 		.flatMap((record) => {
-			const [sha = "", subject = "", body = ""] = record.split("\u001f");
+			const [sha = "", subject = "", body = "", parents = ""] =
+				record.split("\u001f");
 			const source = parseMergeSource(subject);
+			// GitHub 머지 커밋도 제목을 수정하면 "제목 (#909)"처럼 기록될 수 있습니다.
+			const suffixNumber = subject.match(/\(#(\d+)\)$/)?.[1];
 
-			if (!source || NEXT_VERSION_BRANCH_PATTERN.test(source.branch)) {
+			if (source && NEXT_VERSION_BRANCH_PATTERN.test(source.branch)) {
+				return [];
+			}
+			if (
+				!source &&
+				(!includeDirect ||
+					(!suffixNumber && parents.trim().split(/\s+/).length > 1))
+			) {
 				return [];
 			}
 
-			const title =
-				body
-					.split("\n")
-					.map((line) => line.trim())
-					.find(Boolean) ?? subject.trim();
+			const title = source
+				? (body
+						.split("\n")
+						.map((line) => line.trim())
+						.find(Boolean) ?? subject.trim())
+				: subject.trim();
 
 			return [
 				{
 					sha: sha.trim(),
-					number: source.prNumber,
+					number:
+						source?.prNumber ?? (suffixNumber ? Number(suffixNumber) : null),
 					title,
-					branch: source.branch,
+					branch: source?.branch ?? null,
 				},
 			];
 		});
 
-const listMergedPrs = ({ previous, refSha, cwd }) =>
+const listMergedPrs = ({ previous, refSha, cwd, includeDirect }) =>
 	parseMergeLog(
 		git(
 			[
 				"log",
-				"--merges",
+				...(includeDirect ? [] : ["--merges"]),
 				"--first-parent",
-				"--format=%H%x1f%s%x1f%b%x1e",
+				"--format=%H%x1f%s%x1f%b%x1f%P%x1e",
 				`${previous}..${refSha}`,
 			],
 			cwd,
 		),
+		{ includeDirect },
 	);
 
 /**
- * detect-affected-apps.sh를 BASE_REF=<머지>^1, HEAD_REF=<머지>로 돌려 앱별 영향을 읽습니다.
+ * detect-affected-apps.sh를 BASE_REF=<커밋>^1, HEAD_REF=<커밋>으로 돌려 앱별 영향을 읽습니다.
  * turbo는 현재 체크아웃의 패키지 그래프로 판정합니다(배포 ref를 체크아웃한 상태에서 호출).
  * 스크립트 실패는 던집니다 — 어떻게 다룰지는 호출한 쪽이 정합니다.
  *
@@ -202,7 +216,8 @@ export const detectAffectedByScript = ({ baseRef, headRef, cwd }) => {
  * @param {string} [params.cwd] git 작업 디렉터리
  * @param {(args: { baseRef: string, headRef: string, cwd?: string }) => { app: boolean, extension: boolean, web: boolean }} [params.detectAffected]
  *   PR 하나의 영향 판정. 테스트에서 turbo 없이 돌리려고 주입합니다.
- * @returns {{ kind: string, refSha: string, previousSha: string | null, prs: Array<{ number: number, title: string, branch: string, sha: string }>, warnings: string[] }}
+ * @param {boolean} [params.includeDirect] 미리보기에서 squash PR·직접 커밋도 포함
+ * @returns {{ kind: string, refSha: string, previousSha: string | null, prs: Array<{ number: number | null, title: string, branch: string | null, sha: string }>, warnings: string[] }}
  */
 export const collectDeployPrs = ({
 	previousSha,
@@ -210,6 +225,7 @@ export const collectDeployPrs = ({
 	target,
 	cwd,
 	detectAffected = detectAffectedByScript,
+	includeDirect = false,
 }) => {
 	const range = classifyRange({ previousSha, ref, cwd });
 	const warnings = [];
@@ -222,6 +238,7 @@ export const collectDeployPrs = ({
 		previous: range.previousSha,
 		refSha: range.refSha,
 		cwd,
+		includeDirect,
 	}).filter((pr) => {
 		try {
 			// turbo의 TURBO_SCM_BASE가 `^1` 표기를 받는지 보장이 없어 풀어서 넘깁니다.
@@ -233,7 +250,7 @@ export const collectDeployPrs = ({
 		} catch (error) {
 			// 판정을 못 했다고 PR을 조용히 빼면 배포 내용이 사라집니다. 넣어 두고 경고를 남깁니다.
 			warnings.push(
-				`#${pr.number} 영향 판정 실패, 목록에 포함: ${error.message}`,
+				`${pr.number ? `#${pr.number}` : pr.sha.slice(0, 7)} 영향 판정 실패, 목록에 포함: ${error.message}`,
 			);
 
 			return true;

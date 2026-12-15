@@ -48,7 +48,7 @@ jobs:
 
       # 스토어에 올릴 커밋은 master CI에서 이미 production으로 빌드돼 아티팩트로
       # 올라가 있습니다(BUILD_ENV가 staging이 아니면 production이라 같은 산출물입니다).
-      # 있으면 그것을 내려받아 쓰고, 없으면(만료·확장 변경 없음) 아래에서 새로 빌드합니다.
+      # 있으면 그것을 내려받아 쓰고, 없으면(만료·CI 실패) 아래에서 새로 빌드합니다.
       - name: Find reusable build
         id: reuse
         if: ${{ inputs.deploy_target == 'production' }}

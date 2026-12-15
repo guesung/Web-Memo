@@ -13,6 +13,8 @@ interface IFSidebarNavItemProps {
 	lng: Language;
 	/** 로케일 접두사가 없는 내부 페이지 경로 */
 	href: string;
+	/** 이 항목을 활성으로 칠 경로들. 없으면 `href`만 활성이다 */
+	activePaths?: readonly string[];
 	label: string;
 	/** 서버에서 그려 넘긴 lucide 아이콘 */
 	icon: ReactNode;
@@ -30,12 +32,15 @@ interface IFSidebarNavItemProps {
 const SidebarNavItem = ({
 	lng,
 	href,
+	activePaths = [href],
 	label,
 	icon,
 	iconChipClassName,
 }: IFSidebarNavItemProps) => {
 	const pathname = usePathname();
-	const isActive = pathname === getLocalizedHref(lng, href);
+	const isActive = activePaths.some(
+		(path) => pathname === getLocalizedHref(lng, path),
+	);
 
 	return (
 		<SidebarMenuItem>

@@ -12,6 +12,7 @@ test.use({ reuseWebAuth: false, skipInitialGuide: false });
 async function clearGuideLocalStorage(page: import("@playwright/test").Page) {
 	await page.evaluate(() => {
 		localStorage.removeItem("guide");
+		localStorage.removeItem("guideDismissed");
 		localStorage.removeItem("installGuideVisited");
 	});
 }
@@ -31,6 +32,7 @@ test.describe("가이드 기능", () => {
 		// Now login - this will redirect to memos page
 		await page.getByTestId("test-login-button").click();
 		await page.waitForURL(new RegExp(`/${LANGUAGE}${PATHS.memos}`));
+		await page.getByRole("button", { name: "View guide" }).click();
 
 		// Wait for guide to initialize (depends on extension manifest loading)
 		await page
@@ -51,6 +53,7 @@ test.describe("가이드 기능", () => {
 		// Login to get to memos page
 		await page.getByTestId("test-login-button").click();
 		await page.waitForURL(new RegExp(`/${LANGUAGE}${PATHS.memos}`));
+		await page.getByRole("button", { name: "View guide" }).click();
 
 		// Wait for guide to initialize on step 1
 		await page
@@ -77,6 +80,7 @@ test.describe("가이드 기능", () => {
 
 		await page.getByTestId("test-login-button").click();
 		await page.waitForURL(new RegExp(`/${LANGUAGE}${PATHS.memos}`));
+		await page.getByRole("button", { name: "View guide" }).click();
 		await expect(page.locator("#driver-popover-description")).toContainText(
 			"Ready to start?",
 		);
@@ -86,7 +90,168 @@ test.describe("가이드 기능", () => {
 			"Great! Now you can write memos. Don't worry, they save automatically.",
 		);
 		await page.locator(".driver-popover-next-btn").click();
-		await expect(page.locator("#driver-popover")).toBeHidden();
+		await expect(page.locator("#driver-popover-content")).toBeHidden();
+		await expect
+			.poll(() =>
+				page.evaluate(() => ({
+					completed: localStorage.getItem("guide"),
+					dismissed: localStorage.getItem("guideDismissed"),
+				})),
+			)
+			.toEqual({ completed: "true", dismissed: null });
+		await page.reload();
+		await expect(
+			page.getByText("Go to a page you want to remember"),
+		).toBeVisible();
+		await expect(page.getByRole("button", { name: "View guide" })).toHaveCount(
+			0,
+		);
+	});
+
+	test("처음에는 가이드를 자동으로 열지 않고 선택을 기다린다.", async ({
+		page,
+	}) => {
+		await page.goto(`/${LANGUAGE}${PATHS.login}`);
+		await clearGuideLocalStorage(page);
+		await page.getByTestId("test-login-button").click();
+		await page.waitForURL(new RegExp(`/${LANGUAGE}${PATHS.memos}`));
+		await expect(
+			page.getByRole("button", { name: "View guide" }),
+		).toBeVisible();
+		await expect(page.locator("#driver-popover-content")).toHaveCount(0);
+		await expect(
+			page.getByText("Go to a page you want to remember"),
+		).toBeVisible();
+		await expect(
+			page.getByRole("link", { name: "Learn How to Use" }),
+		).toBeVisible();
+	});
+
+	test("건너뛰면 완료 기록 없이 재방문에서도 권유하지 않는다.", async ({
+		page,
+	}) => {
+		await page.goto(`/${LANGUAGE}${PATHS.login}`);
+		await clearGuideLocalStorage(page);
+		await page.getByTestId("test-login-button").click();
+		await page.waitForURL(new RegExp(`/${LANGUAGE}${PATHS.memos}`));
+		await page.getByRole("button", { name: "Skip for now" }).click();
+		await expect(page.getByRole("button", { name: "View guide" })).toHaveCount(
+			0,
+		);
+		await expect
+			.poll(() =>
+				page.evaluate(() => ({
+					completed: localStorage.getItem("guide"),
+					dismissed: localStorage.getItem("guideDismissed"),
+				})),
+			)
+			.toEqual({ completed: null, dismissed: "true" });
+		await page.reload();
+		await expect(
+			page.getByText("Go to a page you want to remember"),
+		).toBeVisible();
+		await expect(
+			page.getByRole("link", { name: "Learn How to Use" }),
+		).toBeVisible();
+		await expect(page.getByRole("button", { name: "View guide" })).toHaveCount(
+			0,
+		);
+		await expect(page.locator("#driver-popover-content")).toHaveCount(0);
+	});
+
+	test("가이드 중간의 그만 보기와 Escape는 완료로 기록하지 않는다.", async ({
+		page,
+	}) => {
+		await page.goto(`/${LANGUAGE}${PATHS.login}`);
+		await clearGuideLocalStorage(page);
+		await page.getByTestId("test-login-button").click();
+		await page.waitForURL(new RegExp(`/${LANGUAGE}${PATHS.memos}`));
+		await page.getByRole("button", { name: "View guide" }).click();
+		await page.getByRole("button", { name: "Stop guide" }).click();
+		await expect(page.locator("#driver-popover-content")).toBeHidden();
+		await expect
+			.poll(() => page.evaluate(() => localStorage.getItem("guideDismissed")))
+			.toBe("true");
+		await expect(
+			await page.evaluate(() => localStorage.getItem("guide")),
+		).toBeNull();
+
+		await page.evaluate(() => localStorage.removeItem("guideDismissed"));
+		await page.reload();
+		await expect(
+			page.getByRole("button", { name: "View guide" }),
+		).toBeVisible();
+		await page.getByRole("button", { name: "View guide" }).click();
+		await page.keyboard.press("Escape");
+		await expect(page.locator("#driver-popover-content")).toBeHidden();
+		await expect
+			.poll(() => page.evaluate(() => localStorage.getItem("guideDismissed")))
+			.toBe("true");
+		await expect(
+			await page.evaluate(() => localStorage.getItem("guide")),
+		).toBeNull();
+		await page.reload();
+		await expect(
+			page.getByText("Go to a page you want to remember"),
+		).toBeVisible();
+		await expect(page.getByRole("button", { name: "View guide" })).toHaveCount(
+			0,
+		);
+	});
+
+	test("닫기 버튼도 중단으로 저장하고, 설정에서 다시 선택할 수 있다.", async ({
+		page,
+	}) => {
+		await page.goto(`/${LANGUAGE}${PATHS.login}`);
+		await clearGuideLocalStorage(page);
+		await page.getByTestId("test-login-button").click();
+		await page.waitForURL(new RegExp(`/${LANGUAGE}${PATHS.memos}`));
+		await page.getByRole("button", { name: "View guide" }).click();
+		await page.locator(".driver-popover-close-btn").click();
+		await expect(page.locator("#driver-popover-content")).toBeHidden();
+		await expect
+			.poll(() => page.evaluate(() => localStorage.getItem("guideDismissed")))
+			.toBe("true");
+		await expect(
+			await page.evaluate(() => localStorage.getItem("guide")),
+		).toBeNull();
+		await page.reload();
+		await expect(
+			page.getByText("Go to a page you want to remember"),
+		).toBeVisible();
+		await expect(page.getByRole("button", { name: "View guide" })).toHaveCount(
+			0,
+		);
+
+		await page.goto(`/${LANGUAGE}${PATHS.memosSetting}`);
+		await page.getByRole("button", { name: "Restart guide" }).click();
+		await page.waitForURL(new RegExp(`/${LANGUAGE}${PATHS.memos}$`));
+		await expect(
+			page.getByRole("button", { name: "View guide" }),
+		).toBeVisible();
+		await expect(page.locator("#driver-popover-content")).toHaveCount(0);
+	});
+
+	test("가이드 중 라우트를 떠나면 완료와 거절을 저장하지 않는다.", async ({
+		page,
+	}) => {
+		await page.goto(`/${LANGUAGE}${PATHS.login}`);
+		await clearGuideLocalStorage(page);
+		await page.getByTestId("test-login-button").click();
+		await page.waitForURL(new RegExp(`/${LANGUAGE}${PATHS.memos}`));
+		await page.getByRole("button", { name: "View guide" }).click();
+		await expect(page.locator("#driver-popover-content")).toBeVisible();
+		await page.goto(`/${LANGUAGE}${PATHS.memosSetting}`);
+		await expect(
+			await page.evaluate(() => ({
+				completed: localStorage.getItem("guide"),
+				dismissed: localStorage.getItem("guideDismissed"),
+			})),
+		).toEqual({ completed: null, dismissed: null });
+		await page.goto(`/${LANGUAGE}${PATHS.memos}`);
+		await expect(
+			page.getByRole("button", { name: "View guide" }),
+		).toBeVisible();
 	});
 
 	test("5단계에서 메모 새로고침 버튼을 누르면, 가이드가 종료된다.", async ({
@@ -99,6 +264,7 @@ test.describe("가이드 기능", () => {
 		// Login to get to memos page
 		await page.getByTestId("test-login-button").click();
 		await page.waitForURL(new RegExp(`/${LANGUAGE}${PATHS.memos}`));
+		await page.getByRole("button", { name: "View guide" }).click();
 
 		// Wait for guide to initialize
 		await page
@@ -132,6 +298,14 @@ test.describe("가이드 기능", () => {
 
 		await page.locator("#refresh").click();
 
-		await expect(page.locator("#driver-popover")).toBeHidden();
+		await expect(page.locator("#driver-popover-content")).toBeHidden();
+		await expect
+			.poll(() =>
+				page.evaluate(() => ({
+					completed: localStorage.getItem("guide"),
+					dismissed: localStorage.getItem("guideDismissed"),
+				})),
+			)
+			.toEqual({ completed: "true", dismissed: null });
 	});
 });

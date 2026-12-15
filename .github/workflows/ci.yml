@@ -421,6 +421,9 @@ jobs:
         run: node .github/scripts/deploy/notify-build-ready.mjs
 
   deploy-preview:
+    permissions:
+      contents: read
+      actions: read
     needs: [ci, slack-thread, cd-web, cd-extension]
     if: >-
       !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/master' &&

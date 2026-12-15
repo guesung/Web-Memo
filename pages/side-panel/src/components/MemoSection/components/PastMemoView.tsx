@@ -1,8 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { DEFAULT_CATEGORY_COLOR } from "@web-memo/shared/constants";
 import {
 	memoQueryOptions,
-	useSettingQuery,
+	settingQueryOptions,
 	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import { I18n, Tab } from "@web-memo/shared/utils/extension";
@@ -24,7 +24,9 @@ import {
  */
 const PastMemoView = (props: IFPastMemoViewProps) => {
 	const { data: supabaseClient } = useSupabaseClientQuery();
-	const { showImpression, showActionItem } = useSettingQuery();
+	const {
+		data: { showImpression, showActionItem },
+	} = useSuspenseQuery(settingQueryOptions(supabaseClient));
 	const options = memoQueryOptions({ supabaseClient, id: props.memoId });
 	const { data, isPending, isError } = useQuery({
 		...options,

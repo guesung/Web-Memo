@@ -2,9 +2,11 @@
 
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import {
-	useSettingQuery,
+	settingQueryOptions,
 	useSettingUpsertMutation,
+	useSupabaseClientQuery,
 	useSupabaseUserQuery,
 	useWeeklyReportTestMutation,
 	WeeklyReportTestError,
@@ -26,7 +28,10 @@ export default function SettingWeeklyReport({
 	lng,
 }: IFSettingWeeklyReportProps) {
 	const { t } = useTranslation(lng);
-	const { weeklyReportEnabled, weeklyReportEmail } = useSettingQuery();
+	const { data: supabaseClient } = useSupabaseClientQuery();
+	const {
+		data: { weeklyReportEnabled, weeklyReportEmail },
+	} = useSuspenseQuery(settingQueryOptions(supabaseClient));
 	const { user } = useSupabaseUserQuery();
 	const { mutate: upsertSetting, isPending } = useSettingUpsertMutation();
 

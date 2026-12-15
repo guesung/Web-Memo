@@ -2,9 +2,11 @@
 
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import {
-	useSettingQuery,
+	settingQueryOptions,
 	useSettingUpsertMutation,
+	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import { Switch } from "@web-memo/ui";
 
@@ -15,7 +17,10 @@ interface IFSettingMemoFieldsProps extends LanguageType {}
 /** 메모를 쓸 때 느낀 점·액션 아이템 칸을 보여줄지 정하는 설정 */
 export default function SettingMemoFields({ lng }: IFSettingMemoFieldsProps) {
 	const { t } = useTranslation(lng);
-	const { showImpression, showActionItem } = useSettingQuery();
+	const { data: supabaseClient } = useSupabaseClientQuery();
+	const {
+		data: { showImpression, showActionItem },
+	} = useSuspenseQuery(settingQueryOptions(supabaseClient));
 	const { mutate: upsertSetting } = useSettingUpsertMutation();
 
 	return (

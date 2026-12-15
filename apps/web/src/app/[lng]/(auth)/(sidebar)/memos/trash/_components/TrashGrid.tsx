@@ -3,7 +3,11 @@
 import { MasonryInfiniteGrid } from "@egjs/react-infinitegrid";
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
-import { useSettingQuery } from "@web-memo/shared/hooks";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+	settingQueryOptions,
+	useSupabaseClientQuery,
+} from "@web-memo/shared/hooks";
 import type { GetMemoResponse } from "@web-memo/shared/types";
 import { Badge } from "@web-memo/ui";
 import dayjs from "dayjs";
@@ -31,7 +35,10 @@ export default function TrashGrid({
 	onDeleteClick,
 }: IFTrashGridProps) {
 	const { t } = useTranslation(lng);
-	const { showImpression, showActionItem } = useSettingQuery();
+	const { data: supabaseClient } = useSupabaseClientQuery();
+	const {
+		data: { showImpression, showActionItem },
+	} = useSuspenseQuery(settingQueryOptions(supabaseClient));
 
 	return (
 		<MasonryInfiniteGrid

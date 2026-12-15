@@ -1,4 +1,8 @@
-import { useSettingQuery } from "@web-memo/shared/hooks";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+	settingQueryOptions,
+	useSupabaseClientQuery,
+} from "@web-memo/shared/hooks";
 import { I18n } from "@web-memo/shared/utils/extension";
 import {
 	Card,
@@ -16,7 +20,10 @@ import { useSaveSetting } from "./useSaveSetting";
 
 /** 요약과 AI 채팅의 표시 설정을 제공합니다. */
 const AiFeaturesOption = () => {
-	const setting = useSettingQuery();
+	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: setting } = useSuspenseQuery(
+		settingQueryOptions(supabaseClient),
+	);
 	const saveSetting = useSaveSetting();
 	const summary = useAutoSaveSetting({
 		initialValue: setting.showSummary,
@@ -31,8 +38,8 @@ const AiFeaturesOption = () => {
 			await saveSetting({ show_ai_chat: value });
 		},
 	});
-	if (setting.data.error) {
-		throw setting.data.error;
+	if (setting.error) {
+		throw setting.error;
 	}
 
 	return (

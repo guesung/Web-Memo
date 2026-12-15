@@ -1,6 +1,7 @@
 export { activeUsersStatsQueryOptions } from "./activeUsersStatsQueryOptions";
 export { adminStatsQueryOptions } from "./adminStatsQueryOptions";
 export { adminUsersQueryOptions } from "./adminUsersQueryOptions";
+export { aiFeatureSettingsQueryOptions } from "./aiFeatureSettingsQueryOptions";
 export { categoryQueryOptions } from "./categoryQueryOptions";
 export { deletedMemosQueryOptions } from "./deletedMemosQueryOptions";
 export { favoritesQueryOptions } from "./favoritesQueryOptions";
@@ -11,13 +12,8 @@ export { memoQueryOptions } from "./memoQueryOptions";
 export { noticeQueryOptions } from "./noticeQueryOptions";
 export { plannedMemosQueryOptions } from "./plannedMemosQueryOptions";
 export { samePathMemoQueryOptions } from "./samePathMemoQueryOptions";
-export { default as useAiFeatureSettingsQuery } from "./useAiFeatureSettingsQuery";
+export { settingQueryOptions } from "./settingQueryOptions";
 export { userGrowthQueryOptions } from "./userGrowthQueryOptions";
-export {
-	default as useSettingQuery,
-	optionalClientSettingQueryOptions,
-	settingQueryOptions,
-} from "./useSettingQuery";
 export {
 	default as useSupabaseClientQuery,
 	supabaseClientQueryOptions,

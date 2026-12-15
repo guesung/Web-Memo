@@ -9,11 +9,16 @@ const mocks = vi.hoisted(() => ({
 	setting: {
 		showSummary: false,
 		showAiChat: false,
-		data: { error: null as Error | null },
+		error: null as Error | null,
 	},
 }));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-query")>()),
+	useSuspenseQuery: () => ({ data: mocks.setting }),
+}));
 vi.mock("@web-memo/shared/hooks", () => ({
-	useSettingQuery: () => mocks.setting,
+	settingQueryOptions: () => ({ queryKey: ["setting"] }),
+	useSupabaseClientQuery: () => ({ data: {} }),
 }));
 vi.mock("./useSaveSetting", () => ({ useSaveSetting: () => mocks.save }));
 vi.mock("@web-memo/shared/utils/extension", () => ({
@@ -61,7 +66,7 @@ beforeEach(() => {
 	mocks.setting = {
 		showSummary: false,
 		showAiChat: false,
-		data: { error: null },
+		error: null,
 	};
 	mocks.save.mockResolvedValue(undefined);
 	document.body.innerHTML = '<div id="root"></div>';

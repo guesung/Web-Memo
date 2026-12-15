@@ -75,6 +75,14 @@ test.describe("메모 페이지 브라우저 제목 (Mocked)", () => {
 			await expect(page).toHaveTitle(`${BRAND[lng]} | ${ROUTES[0][lng]}`);
 		});
 
+		test(`${lng} 없앤 블로그 정주행 주소는 쿼리를 버리고 메모 목록으로 보낸다`, async ({
+			page,
+		}) => {
+			await page.goto(`/${lng}/memos/blogs?x=1`);
+			await expect(page).toHaveURL(new RegExp(`/${lng}${PATHS.memos}$`));
+			await expect(page).toHaveTitle(`${BRAND[lng]} | ${ROUTES[0][lng]}`);
+		});
+
 		test(`${lng} 보기 query를 바꿔도 메모 페이지 제목을 유지한다`, async ({
 			page,
 		}) => {

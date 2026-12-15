@@ -48,4 +48,4 @@ const main = () => {
 	console.log(summarize(JSON.parse(readFileSync(path, "utf8"))));
 };
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

@@ -64,9 +64,23 @@ test.describe("메모 상태 필터 칩 (Mocked)", () => {
 		await page.goto(
 			`/${LANGUAGE}${PATHS.memos}?category=Work&view=list&sort=created_at&domain=velog.io&id=1`,
 		);
-		await expect(getStatusFilter(page)).toBeVisible();
+		const wishChip = getStatusFilter(page).getByRole("link", {
+			name: "Wishlist",
+		});
+		await expect(wishChip).toBeVisible();
 
-		await getStatusFilter(page).getByRole("link", { name: "Wishlist" }).click();
+		// id가 있으면 메모 상세 다이얼로그가 열려 칩을 가리므로, 링크 주소로 먼저 확인한다
+		const href = await wishChip.getAttribute("href");
+		const hrefUrl = new URL(href ?? "", page.url());
+		expect(hrefUrl.pathname).toMatch(new RegExp(`${PATHS.memosWish}$`));
+		expect(Object.fromEntries(hrefUrl.searchParams)).toEqual({
+			category: "Work",
+			view: "list",
+			sort: "created_at",
+		});
+
+		await page.keyboard.press("Escape");
+		await wishChip.click();
 
 		await expect(page).toHaveURL(new RegExp(`${PATHS.memosWish}\\?`));
 		const url = new URL(page.url());

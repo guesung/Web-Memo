@@ -1,5 +1,6 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { EXTERNAL_LINK } from "@web-memo/shared/constants";
-import { useSupabaseClientQuery } from "@web-memo/shared/hooks";
+import { supabaseClientQueryOptions } from "@web-memo/shared/hooks";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import {
 	ChromeSyncStorage,
@@ -47,7 +48,9 @@ export default function useReviewPrompt({
 	userId,
 	isAiTabOpen,
 }: IFUseReviewPromptParams) {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const [isVisible, setIsVisible] = useState(false);
 	const isVisibleRef = useRef(false);
 	const isCheckingRef = useRef(false);

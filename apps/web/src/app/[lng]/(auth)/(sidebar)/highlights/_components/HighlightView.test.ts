@@ -23,10 +23,8 @@ vi.mock("@web-memo/shared/hooks", () => ({
 		isError: false,
 		refetch: vi.fn(),
 	}),
-	useSupabaseClientQuery: () => ({ data: {} }),
-	useSupabaseUserQuery: () => ({
-		user: { data: { user: { id: "test-user" } } },
-	}),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
+	userQueryOptions: () => ({ queryKey: ["user"] }),
 	useDebounce: () => ({
 		debounce: (callback: () => void) => callback(),
 		abortDebounce: vi.fn(),
@@ -34,6 +32,10 @@ vi.mock("@web-memo/shared/hooks", () => ({
 }));
 vi.mock("@tanstack/react-query", () => ({
 	useQuery: () => ({ data: QUERY.targetRow, isError: false }),
+	useSuspenseQuery: ({ queryKey }: { queryKey: string[] }) =>
+		queryKey[0] === "user"
+			? { data: { data: { user: { id: "test-user" } } } }
+			: { data: {} },
 }));
 vi.mock("next/navigation", () => ({
 	useSearchParams: () =>

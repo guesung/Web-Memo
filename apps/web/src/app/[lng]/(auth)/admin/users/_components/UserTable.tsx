@@ -8,7 +8,7 @@ import useTranslation from "@src/modules/i18n/util.client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
 	adminUsersQueryOptions,
-	useSupabaseClientQuery,
+	supabaseClientQueryOptions,
 } from "@web-memo/shared/hooks";
 import type { AdminUser } from "@web-memo/shared/utils";
 import {
@@ -48,7 +48,9 @@ export default function UserTable({ lng }: UserTableProps) {
 	const searchParams = useSearchParams();
 
 	const searchQuery = searchParams.get("q") ?? "";
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const {
 		data: { users, totalCount },
 	} = useSuspenseQuery(

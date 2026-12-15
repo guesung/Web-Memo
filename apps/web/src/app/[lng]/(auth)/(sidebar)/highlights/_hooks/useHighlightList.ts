@@ -1,7 +1,7 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
 import type { HighlightColor } from "@web-memo/shared/constants";
 import { QUERY_KEY } from "@web-memo/shared/constants";
-import { useSupabaseClientQuery } from "@web-memo/shared/hooks";
+import { supabaseClientQueryOptions } from "@web-memo/shared/hooks";
 import type { HighlightRow } from "@web-memo/shared/types";
 import { HighlightService } from "@web-memo/shared/utils";
 import { useMemo } from "react";
@@ -16,7 +16,9 @@ export function useHighlightList({
 	searchQuery?: string;
 	color?: HighlightColor;
 }) {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const highlightService = useMemo(
 		() => new HighlightService(supabaseClient),
 		[supabaseClient],

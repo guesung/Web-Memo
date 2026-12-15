@@ -3,8 +3,8 @@ import type { MemoInput } from "@src/types/Input";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
 	categoryQueryOptions,
+	supabaseClientQueryOptions,
 	tabQueryOptions,
-	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import {
 	analytics,
@@ -37,7 +37,9 @@ export const useCategorySuggestion = ({
 	const [isAccepting, setIsAccepting] = useState(false);
 	const isAcceptingRef = useRef(false);
 	const { getValues } = useFormContext<MemoInput>();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const { data: categories } = useSuspenseQuery(
 		categoryQueryOptions(supabaseClient),
 	);

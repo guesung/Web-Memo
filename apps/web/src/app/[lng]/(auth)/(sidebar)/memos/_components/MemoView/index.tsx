@@ -7,8 +7,11 @@ import {
 	type TMemoLoadOutcome,
 	type TMemoRoute,
 } from "@src/modules/observability/client";
-import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import { useSupabaseClientQuery } from "@web-memo/shared/hooks";
+import {
+	useSuspenseInfiniteQuery,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
+import { supabaseClientQueryOptions } from "@web-memo/shared/hooks";
 import { memosInfiniteQueryOptions } from "@web-memo/shared/utils";
 import { Skeleton } from "@web-memo/ui";
 import dynamic from "next/dynamic";
@@ -70,7 +73,9 @@ const PagedMemoView = ({ lng, filter }: IFPagedMemoViewProps) => {
 	const { domain, isWish, isStar, isReading } = queryParams;
 	const sort = getMemoListSort(view, sortParam);
 
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const {
 		data: { memos, totalCount, error },
 		hasNextPage,

@@ -2,8 +2,8 @@ import type { MemoInput } from "@src/types/Input";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
 	categoryQueryOptions,
+	supabaseClientQueryOptions,
 	useCategoryPostMutation,
-	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import type { TCategoryChangeSource } from "@web-memo/shared/modules/analytics";
 import type { CategoryRow } from "@web-memo/shared/types";
@@ -33,7 +33,9 @@ export default function useMemoCategory({
 	isMemoLocked = false,
 }: UseMemoCategoryProps) {
 	const { watch, setValue, getValues } = useFormContext<MemoInput>();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const {
 		data: categories,
 		isStale: isCategoriesStale,

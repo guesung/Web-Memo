@@ -6,7 +6,7 @@ import useTranslation from "@src/modules/i18n/util.client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
 	settingQueryOptions,
-	useSupabaseClientQuery,
+	supabaseClientQueryOptions,
 } from "@web-memo/shared/hooks";
 import type { GetMemoResponse } from "@web-memo/shared/types";
 import { Badge } from "@web-memo/ui";
@@ -35,7 +35,9 @@ export default function TrashGrid({
 	onDeleteClick,
 }: IFTrashGridProps) {
 	const { t } = useTranslation(lng);
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const {
 		data: { showImpression, showActionItem },
 	} = useSuspenseQuery(settingQueryOptions(supabaseClient));

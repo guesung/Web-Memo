@@ -9,8 +9,12 @@ const mocks = vi.hoisted(() => ({
 	flush: vi.fn(),
 	trackEvent: vi.fn(async (_event: unknown) => {}),
 }));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-query")>()),
+	useSuspenseQuery: () => ({ data: {} }),
+}));
 vi.mock("@web-memo/shared/hooks", () => ({
-	useSupabaseClientQuery: () => ({ data: {} }),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
 }));
 vi.mock("@web-memo/shared/modules/analytics", () => ({
 	analytics: { trackEvent: (event: unknown) => mocks.trackEvent(event) },

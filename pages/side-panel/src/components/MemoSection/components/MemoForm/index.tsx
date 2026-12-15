@@ -14,9 +14,9 @@ import {
 import { QUERY_KEY, type TMemoStatusKey } from "@web-memo/shared/constants";
 import {
 	settingQueryOptions,
+	supabaseClientQueryOptions,
 	tabQueryOptions,
-	useSupabaseClientQuery,
-	useSupabaseUserQuery,
+	userQueryOptions,
 } from "@web-memo/shared/hooks";
 import {
 	analytics,
@@ -121,8 +121,10 @@ const MemoFormContent = ({
 		"isReading",
 		"plannedDate",
 	]);
-	const { user } = useSupabaseUserQuery();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const { data: user } = useSuspenseQuery(userQueryOptions(supabaseClient));
 	const settingQuery = useSuspenseQuery(settingQueryOptions(supabaseClient));
 	const { showImpression, showActionItem } = settingQuery.data;
 	const userId = user.data.user?.id;

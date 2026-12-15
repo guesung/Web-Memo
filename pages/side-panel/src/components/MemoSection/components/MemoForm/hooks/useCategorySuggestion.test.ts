@@ -27,12 +27,14 @@ vi.mock("./requestCategorySuggestion", () => ({
 }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@tanstack/react-query")>()),
-	useSuspenseQuery: () => ({ data: mocks.categories }),
+	useSuspenseQuery: ({ queryKey }: { queryKey: string[] }) => ({
+		data: queryKey[0] === "category" ? mocks.categories : {},
+	}),
 	useQuery: () => ({ data: mocks.tab }),
 }));
 vi.mock("@web-memo/shared/hooks", () => ({
 	categoryQueryOptions: () => ({ queryKey: ["category"] }),
-	useSupabaseClientQuery: () => ({ data: {} }),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
 	tabQueryOptions: () => ({ queryKey: ["tab"] }),
 }));
 vi.mock("@web-memo/shared/modules/analytics", () => ({

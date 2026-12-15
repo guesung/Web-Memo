@@ -7,7 +7,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { PATHS } from "@web-memo/shared/constants";
 import {
 	categoryQueryOptions,
-	useSupabaseClientQuery,
+	supabaseClientQueryOptions,
 } from "@web-memo/shared/hooks";
 import { useSearchParams } from "@web-memo/shared/modules/search-params";
 import {
@@ -24,7 +24,9 @@ import useCategoryEditing from "./useCategoryEditing";
 /** 카테고리 목록과 메뉴를 조합하는 섹션. */
 export default function SidebarCategorySection({ lng }: LanguageType) {
 	const { t } = useTranslation(lng);
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const { data: categories } = useSuspenseQuery(
 		categoryQueryOptions(supabaseClient),
 	);

@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
 	settingQueryOptions,
-	useSupabaseClientQuery,
+	supabaseClientQueryOptions,
 } from "@web-memo/shared/hooks";
 import { I18n } from "@web-memo/shared/utils/extension";
 import {
@@ -20,7 +20,9 @@ import { useSaveSetting } from "./useSaveSetting";
 
 /** 요약과 AI 채팅의 표시 설정을 제공합니다. */
 const AiFeaturesOption = () => {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const { data: setting } = useSuspenseQuery(
 		settingQueryOptions(supabaseClient),
 	);

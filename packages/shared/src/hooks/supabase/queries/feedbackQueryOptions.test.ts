@@ -4,7 +4,7 @@ import { QUERY_KEY } from "../../../constants";
 import type { MemoSupabaseClient } from "../../../types";
 import { feedbackQueryOptions } from "./feedbackQueryOptions";
 import { feedbacksQueryOptions } from "./feedbacksQueryOptions";
-import { supabaseFeedbackClientQueryOptions } from "./useSupabaseFeedbackClientQuery";
+import { supabaseFeedbackClientQueryOptions } from "./supabaseFeedbackClientQueryOptions";
 
 vi.mock("../../../utils", () => ({ AdminService: class {} }));
 vi.mock("../../../utils/extension", () => ({

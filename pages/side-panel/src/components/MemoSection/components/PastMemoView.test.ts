@@ -24,10 +24,12 @@ vi.mock("../../../utils/getHostname", () => ({
 }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@tanstack/react-query")>()),
-	useSuspenseQuery: () => ({ data: mocks.settings }),
+	useSuspenseQuery: ({ queryKey }: { queryKey: string[] }) => ({
+		data: queryKey[0] === "setting" ? mocks.settings : {},
+	}),
 }));
 vi.mock("@web-memo/shared/hooks", () => ({
-	useSupabaseClientQuery: () => ({ data: {} }),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
 	settingQueryOptions: () => ({ queryKey: ["setting"] }),
 	memoQueryOptions: () => ({ queryKey: ["memo", 101], queryFn: mocks.query }),
 }));

@@ -2,10 +2,10 @@
 
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
 	memoDomainsQueryOptions,
-	useSupabaseClientQuery,
+	supabaseClientQueryOptions,
 } from "@web-memo/shared/hooks";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import {
@@ -40,7 +40,9 @@ const MemoDomainFilter = ({
 	isReading,
 }: IFMemoDomainFilterProps) => {
 	const { t } = useTranslation(lng);
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const {
 		data: domains = [],
 		isError: isDomainsError,

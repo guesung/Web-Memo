@@ -2,12 +2,12 @@
 
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
 	deletedMemosQueryOptions,
+	supabaseClientQueryOptions,
 	useDeleteMemosPermanentlyMutation,
 	useRestoreMemosMutation,
-	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import {
 	AlertDialog,
@@ -33,7 +33,9 @@ interface IFTrashProps extends LanguageType {}
 /** 삭제한 메모 목록. 되살리거나 완전히 지운다 */
 export default function Trash({ lng }: IFTrashProps) {
 	const { t } = useTranslation(lng);
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const { data: deletedMemos, isLoading } = useQuery(
 		deletedMemosQueryOptions(supabaseClient),
 	);

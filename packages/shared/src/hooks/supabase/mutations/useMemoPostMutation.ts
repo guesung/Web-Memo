@@ -1,10 +1,13 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+	useMutation,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
 import { NoMemosError, QUERY_KEY } from "../../../constants";
 import { analytics } from "../../../modules/analytics";
 import type { MemoSupabaseResponse, MemoTable } from "../../../types";
 import { MemoService } from "../../../utils";
-
-import { useSupabaseClientQuery } from "../queries";
+import { supabaseClientQueryOptions } from "../queries";
 
 /** 메모 생성 요청의 오류 타입이다. */
 type TMutationError = Error;
@@ -12,7 +15,9 @@ type TMutationError = Error;
 /** 메모를 생성하고 모든 메모 목록 캐시를 갱신한다. */
 const useMemoPostMutation = () => {
 	const queryClient = useQueryClient();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const memoService = new MemoService(supabaseClient);
 
 	return useMutation<MemoSupabaseResponse, TMutationError, MemoTable["Insert"]>(

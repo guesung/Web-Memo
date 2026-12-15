@@ -4,10 +4,10 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { DEFAULT_CATEGORY_COLOR } from "@web-memo/shared/constants";
 import {
 	categoryQueryOptions,
+	supabaseClientQueryOptions,
 	useCategoryDeleteMutation,
 	useCategoryPostMutation,
 	useCategoryUpdateMutation,
-	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import { generateRandomPastelColor } from "@web-memo/shared/utils";
 import {
@@ -32,7 +32,9 @@ export default function SettingCategoryForm({
 }: IFSettingCategoryFormProps) {
 	const { t } = useTranslation(lng);
 
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const { data: categories } = useSuspenseQuery(
 		categoryQueryOptions(supabaseClient),
 	);

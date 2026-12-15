@@ -13,16 +13,7 @@ export { noticeQueryOptions } from "./noticeQueryOptions";
 export { plannedMemosQueryOptions } from "./plannedMemosQueryOptions";
 export { samePathMemoQueryOptions } from "./samePathMemoQueryOptions";
 export { settingQueryOptions } from "./settingQueryOptions";
+export { supabaseClientQueryOptions } from "./supabaseClientQueryOptions";
+export { supabaseFeedbackClientQueryOptions } from "./supabaseFeedbackClientQueryOptions";
 export { userGrowthQueryOptions } from "./userGrowthQueryOptions";
-export {
-	default as useSupabaseClientQuery,
-	supabaseClientQueryOptions,
-} from "./useSupabaseClientQuery";
-export {
-	default as useSupabaseFeedbackClientQuery,
-	supabaseFeedbackClientQueryOptions,
-} from "./useSupabaseFeedbackClientQuery";
-export {
-	default as useSupabaseUserQuery,
-	userQueryOptions,
-} from "./useSupabaseUserQuery";
+export { userQueryOptions } from "./userQueryOptions";

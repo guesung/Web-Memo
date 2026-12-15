@@ -2,11 +2,11 @@
 
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
 	feedbackQueryOptions,
 	feedbacksQueryOptions,
-	useSupabaseClientQuery,
+	supabaseClientQueryOptions,
 } from "@web-memo/shared/hooks";
 import { FEEDBACK_PAGE_SIZE, type IFFeedback } from "@web-memo/shared/utils";
 import {
@@ -58,7 +58,9 @@ export default function FeedbackTable({ lng }: FeedbackTableProps) {
 		highlightedId === null ? [] : [highlightedId],
 	);
 
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const { data: feedbacksData, isLoading } = useQuery(
 		feedbacksQueryOptions(supabaseClient, {
 			searchQuery: searchQuery || undefined,

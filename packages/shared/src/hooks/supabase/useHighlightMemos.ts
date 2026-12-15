@@ -1,8 +1,13 @@
-import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
+import {
+	useMutation,
+	useQueries,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
 import { QUERY_KEY } from "../../constants/QueryKey";
 import { analytics } from "../../modules/analytics";
 import { HighlightMemoService } from "../../utils/supabase/highlightMemoService";
-import { useSupabaseClientQuery, useSupabaseUserQuery } from "./queries";
+import { supabaseClientQueryOptions, userQueryOptions } from "./queries";
 import { useStableBatches } from "./stableBatches";
 
 /** 메모 변경 무효화와 함께 갱신되는 계정별 명시적 연결 조회. */
@@ -10,8 +15,8 @@ export function useHighlightMemoLinks(
 	ids: number[],
 	by: "highlight" | "memo" = "highlight",
 ) {
-	const { data: client } = useSupabaseClientQuery();
-	const { user } = useSupabaseUserQuery();
+	const { data: client } = useSuspenseQuery(supabaseClientQueryOptions());
+	const { data: user } = useSuspenseQuery(userQueryOptions(client));
 	const userId = user.data.user?.id;
 	const sortedIds = [...new Set(ids)].sort((a, b) => a - b);
 	const batches = useStableBatches(sortedIds, `${userId}:${by}`);
@@ -50,7 +55,7 @@ export function useHighlightMemoLinks(
 
 /** 실제 메모와 인용문을 하나의 트랜잭션으로 저장한다. */
 export function useCreateHighlightMemo() {
-	const { data: client } = useSupabaseClientQuery();
+	const { data: client } = useSuspenseQuery(supabaseClientQueryOptions());
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: ({

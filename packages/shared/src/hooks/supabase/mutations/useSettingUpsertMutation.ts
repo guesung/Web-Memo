@@ -1,14 +1,19 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+	useMutation,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
 import { analytics } from "../../../modules/analytics";
 import { SettingService } from "../../../utils";
-
-import { useSupabaseClientQuery } from "../queries";
+import { supabaseClientQueryOptions } from "../queries";
 
 /** 변경된 설정 필드만 저장하고 설정 캐시를 무효화한다. */
 export default function useSettingUpsertMutation() {
 	const queryClient = useQueryClient();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 
 	return useMutation({
 		meta: {

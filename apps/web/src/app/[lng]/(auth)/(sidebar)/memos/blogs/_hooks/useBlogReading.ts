@@ -4,16 +4,17 @@ import {
 	useInfiniteQuery,
 	useQuery,
 	useQueryClient,
+	useSuspenseQuery,
 } from "@tanstack/react-query";
 import { BLOG_READING_PAGE_SIZE, isFeedBlog } from "@web-memo/shared/constants";
 import {
 	blogReadingPageQueryOptions,
 	blogReadingSummaryQueryOptions,
+	supabaseClientQueryOptions,
 	useBlogSubscriptionMutation,
 	useBlogSyncRequestMutation,
 	useMemoPostMutation,
-	useSupabaseClientQuery,
-	useSupabaseUserQuery,
+	userQueryOptions,
 } from "@web-memo/shared/hooks";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import { useSearchParams } from "@web-memo/shared/modules/search-params";
@@ -36,8 +37,10 @@ import { formatBlogDateTime, getBlogScopeTotals } from "../_utils";
 export const useBlogReading = (lng: Language) => {
 	const { t } = useTranslation(lng);
 	const queryClient = useQueryClient();
-	const { data: supabaseClient } = useSupabaseClientQuery();
-	const { user } = useSupabaseUserQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const { data: user } = useSuspenseQuery(userQueryOptions(supabaseClient));
 	const userId = user.data.user?.id ?? null;
 
 	const [blogFilter, setBlogFilter] = useState<TBlogId | null>(null);

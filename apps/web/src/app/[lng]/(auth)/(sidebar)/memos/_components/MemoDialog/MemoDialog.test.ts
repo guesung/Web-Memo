@@ -48,7 +48,7 @@ vi.mock("@web-memo/shared/hooks", () => ({
 		refetch: MOCKS.refetch,
 	}),
 	memoQueryOptions: () => ({}),
-	useSupabaseClientQuery: () => ({ data: {} }),
+	supabaseClientQueryOptions: () => ({}),
 	settingQueryOptions: () => ({}),
 	useMemoPatchMutation: () => ({
 		mutateAsync: (variables: object) => {

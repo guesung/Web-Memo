@@ -1,9 +1,13 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	useQuery,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
 import {
 	HIGHLIGHT_COLOR_STYLE,
 	type HighlightColor,
 } from "@web-memo/shared/constants";
-import { useSupabaseClientQuery } from "@web-memo/shared/hooks";
+import { supabaseClientQueryOptions } from "@web-memo/shared/hooks";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import { bridge } from "@web-memo/shared/modules/extension-bridge";
 import type { HighlightRow } from "@web-memo/shared/types";
@@ -20,7 +24,9 @@ const PREVIEW_COUNT = 2;
 
 /** 현재 페이지의 인용을 선택된 메모와 독립적으로 보여준다. */
 export default function PageHighlights({ userId, tabId, url }: Props) {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const queryClient = useQueryClient();
 	const pageKey = url ? getPageKey(url) : "";
 	const queryKey = ["pageHighlights", userId, pageKey] as const;

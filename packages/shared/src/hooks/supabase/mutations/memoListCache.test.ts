@@ -17,13 +17,14 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
 		...actual,
 		useQueryClient: getQueryClient,
 		useMutation: (options: unknown) => options,
+		useSuspenseQuery: () => ({ data: {} }),
 	};
 });
 vi.mock("../../../modules/analytics", () => ({
 	analytics: { trackMemoCreate: vi.fn() },
 }));
 vi.mock("../queries", () => ({
-	useSupabaseClientQuery: () => ({ data: {} }),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
 }));
 vi.mock("../../../utils", () => ({
 	MemoService: class {

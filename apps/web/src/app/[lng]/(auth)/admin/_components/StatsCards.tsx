@@ -5,7 +5,7 @@ import useTranslation from "@src/modules/i18n/util.client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
 	adminStatsQueryOptions,
-	useSupabaseClientQuery,
+	supabaseClientQueryOptions,
 } from "@web-memo/shared/hooks";
 import { Card, CardContent, CardHeader, CardTitle } from "@web-memo/ui";
 import { Calendar, FileText, TrendingUp, Users } from "lucide-react";
@@ -17,7 +17,9 @@ interface IFStatsCardsProps extends LanguageType {
 
 export default function StatsCards({ lng, includeAdmin }: IFStatsCardsProps) {
 	const { t } = useTranslation(lng);
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const { data: stats } = useSuspenseQuery(
 		adminStatsQueryOptions(supabaseClient, { includeAdmin }),
 	);

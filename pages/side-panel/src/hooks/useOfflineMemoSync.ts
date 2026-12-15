@@ -1,6 +1,6 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { QUERY_KEY } from "@web-memo/shared/constants";
-import { useSupabaseClientQuery } from "@web-memo/shared/hooks";
+import { supabaseClientQueryOptions } from "@web-memo/shared/hooks";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import { MemoService } from "@web-memo/shared/utils";
 import { useEffect, useRef, useState } from "react";
@@ -34,7 +34,9 @@ export default function useOfflineMemoSync({
 }: UseOfflineMemoSyncProps) {
 	const isOnline = useOnlineStatus();
 	const queryClient = useQueryClient();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const [syncStatus, setSyncStatus] = useState<TOfflineMemoSyncStatus>("idle");
 	// 마지막 flush 시도가 네트워크 오류로 중단됐는지. navigator.onLine이 아직 true인데도
 	// 요청이 네트워크 오류로 실패하는 경우(예: 캡티브 포털)를 오프라인과 구분해 표시줄에 쓴다.

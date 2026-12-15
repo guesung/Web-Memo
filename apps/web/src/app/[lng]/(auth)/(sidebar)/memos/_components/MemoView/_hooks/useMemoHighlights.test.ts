@@ -8,6 +8,10 @@ const mocks = vi.hoisted(() => ({ query: vi.fn(), getHighlights: vi.fn() }));
 vi.mock("@tanstack/react-query", () => ({
 	useQueries: mocks.query,
 	useQuery: (option: unknown) => mocks.query({ queries: [option] })[0],
+	useSuspenseQuery: ({ queryKey }: { queryKey: string[] }) =>
+		queryKey[0] === "user"
+			? { data: { data: { user: { id: "user-1" } } } }
+			: { data: {} },
 }));
 vi.mock("@web-memo/shared/hooks", async () => {
 	const { useStableBatches } = await vi.importActual<
@@ -16,10 +20,8 @@ vi.mock("@web-memo/shared/hooks", async () => {
 		"../../../../../../../../../../../packages/shared/src/hooks/supabase/stableBatches",
 	);
 	return {
-		useSupabaseClientQuery: () => ({ data: {} }),
-		useSupabaseUserQuery: () => ({
-			user: { data: { user: { id: "user-1" } } },
-		}),
+		supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
+		userQueryOptions: () => ({ queryKey: ["user"] }),
 		useStableBatches,
 	};
 });

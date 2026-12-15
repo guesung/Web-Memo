@@ -18,8 +18,12 @@ const mocks = vi.hoisted(() => ({
 	memoQueryImpl: vi.fn(),
 	samePathQueryImpl: vi.fn(),
 }));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/react-query")>()),
+	useSuspenseQuery: () => ({ data: {} }),
+}));
 vi.mock("@web-memo/shared/hooks", () => ({
-	useSupabaseClientQuery: () => ({ data: {} }),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
 	memoQueryOptions: ({ url }: { url?: string }) => ({
 		queryKey: ["test-memo", url],
 		queryFn: mocks.memoQueryImpl,

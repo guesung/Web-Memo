@@ -10,7 +10,7 @@ import {
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
 	plannedMemosQueryOptions,
-	useSupabaseClientQuery,
+	supabaseClientQueryOptions,
 } from "@web-memo/shared/hooks";
 import { useEffect } from "react";
 import { useMemoSearchConditions } from "./_hooks";
@@ -24,7 +24,9 @@ const PLAN_ROUTE: TMemoRoute = "/memos/plan";
 /** 읽을 계획 탭. 계획 날짜가 있는 메모를 한 번에 불러와 구역별로 보여준다. */
 const PlanMemoView = ({ lng }: LanguageType) => {
 	const { category, searchQuery } = useMemoSearchConditions();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const {
 		data: { memos, error },
 	} = useSuspenseQuery(

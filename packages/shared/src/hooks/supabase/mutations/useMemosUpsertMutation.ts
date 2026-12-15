@@ -1,9 +1,12 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+	useMutation,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
 import type { GetMemoResponse } from "../../../types";
 import { MemoService } from "../../../utils";
-
-import { useSupabaseClientQuery } from "../queries";
+import { supabaseClientQueryOptions } from "../queries";
 
 /** 일괄 메모 저장의 MutationVariables 계약이다. */
 type TMutationVariables = GetMemoResponse[];
@@ -15,7 +18,9 @@ type TMutationError = Error;
 /** 메모를 일괄 저장한 뒤 카테고리와 메모 목록 캐시를 갱신한다. */
 const useMemosUpsertMutation = () => {
 	const queryClient = useQueryClient();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 
 	return useMutation<TMutationData, TMutationError, TMutationVariables>({
 		meta: {

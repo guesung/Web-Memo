@@ -4,8 +4,8 @@ import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
+	supabaseClientQueryOptions,
 	userGrowthQueryOptions,
-	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import {
 	Area,
@@ -41,7 +41,9 @@ export default function UserGrowthChart({
 }: IFUserGrowthChartProps) {
 	const { t } = useTranslation(lng);
 	const [period, setPeriod] = useState("30");
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const { data: growthData } = useSuspenseQuery(
 		userGrowthQueryOptions(supabaseClient, {
 			days: Number(period),

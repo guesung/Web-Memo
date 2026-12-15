@@ -49,16 +49,20 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
 
 			return isTabQuery ? { ...query, data: mocks.tab } : query;
 		},
+		useSuspenseQuery: ({ queryKey }: { queryKey: string[] }) => ({
+			data:
+				queryKey[0] === "user"
+					? { data: { user: mocks.userId ? { id: mocks.userId } : null } }
+					: {},
+		}),
 	};
 });
 vi.mock("@web-memo/shared/hooks", () => ({
 	useDebounce: () => useDebounce(),
 	useDidMount: vi.fn(),
 	tabQueryOptions: () => ({ queryKey: ["tab"] }),
-	useSupabaseClientQuery: () => ({ data: {} }),
-	useSupabaseUserQuery: () => ({
-		user: { data: { user: mocks.userId ? { id: mocks.userId } : null } },
-	}),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
+	userQueryOptions: () => ({ queryKey: ["user"] }),
 	memoQueryOptions: ({ url }: { url?: string }) => ({
 		queryKey: ["memo", url],
 		queryFn: mocks.memoQueryImpl,

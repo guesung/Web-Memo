@@ -1,9 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { CONFIG } from "@web-memo/env";
 import { QUERY_KEY } from "@web-memo/shared/constants";
 import {
+	supabaseClientQueryOptions,
 	tabQueryOptions,
-	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import { STORAGE_KEYS } from "@web-memo/shared/modules/chrome-storage";
 import { bridge } from "@web-memo/shared/modules/extension-bridge";
@@ -34,7 +34,9 @@ export const usePastMemoMatch = (
 	props: IFUsePastMemoMatchProps,
 ): IFPastMemoMatchResult => {
 	const { data: tab } = useQuery(tabQueryOptions());
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const [dismissedUrls, setDismissedUrls] = useState<string[] | null>(null);
 	const [relatedAcceptedUrl, setRelatedAcceptedUrl] = useState<string | null>(
 		null,

@@ -2,13 +2,13 @@ import {
 	type InfiniteData,
 	useMutation,
 	useQueryClient,
+	useSuspenseQuery,
 } from "@tanstack/react-query";
 import { QUERY_KEY } from "../../../constants";
 import { analytics } from "../../../modules/analytics";
 import type { GetMemoResponse, MemoSupabaseResponse } from "../../../types";
 import { MemoService } from "../../../utils";
-
-import { useSupabaseClientQuery } from "../queries";
+import { supabaseClientQueryOptions } from "../queries";
 
 interface MemosPageData {
 	data: GetMemoResponse[];
@@ -17,7 +17,9 @@ interface MemosPageData {
 
 export default function useDeleteMemosMutation() {
 	const queryClient = useQueryClient();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 
 	return useMutation<MemoSupabaseResponse, Error, number[]>({
 		meta: {

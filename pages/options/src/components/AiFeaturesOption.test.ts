@@ -14,11 +14,13 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@tanstack/react-query")>()),
-	useSuspenseQuery: () => ({ data: mocks.setting }),
+	useSuspenseQuery: ({ queryKey }: { queryKey: string[] }) => ({
+		data: queryKey[0] === "setting" ? mocks.setting : {},
+	}),
 }));
 vi.mock("@web-memo/shared/hooks", () => ({
 	settingQueryOptions: () => ({ queryKey: ["setting"] }),
-	useSupabaseClientQuery: () => ({ data: {} }),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
 }));
 vi.mock("./useSaveSetting", () => ({ useSaveSetting: () => mocks.save }));
 vi.mock("@web-memo/shared/utils/extension", () => ({

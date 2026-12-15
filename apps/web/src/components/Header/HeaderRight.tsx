@@ -10,10 +10,12 @@ import {
 } from "@src/components/ui";
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { PATHS } from "@web-memo/shared/constants";
 import {
+	supabaseClientQueryOptions,
+	userQueryOptions,
 	useSignoutMutation,
-	useSupabaseUserQuery,
 } from "@web-memo/shared/hooks";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import { bridge } from "@web-memo/shared/modules/extension-bridge";
@@ -25,7 +27,10 @@ import ToggleTheme from "./ToggleTheme";
 
 export default function HeaderRight({ lng }: LanguageType) {
 	const { t } = useTranslation(lng);
-	const { data: user } = useSupabaseUserQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const { data: user } = useSuspenseQuery(userQueryOptions(supabaseClient));
 	const { mutate: mutateSignout } = useSignoutMutation();
 	const router = useRouter();
 	const pathname = usePathname();

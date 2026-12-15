@@ -5,7 +5,7 @@ import useTranslation from "@src/modules/i18n/util.client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
 	activeUsersStatsQueryOptions,
-	useSupabaseClientQuery,
+	supabaseClientQueryOptions,
 } from "@web-memo/shared/hooks";
 import { Card, CardContent, CardHeader, CardTitle } from "@web-memo/ui";
 import { Activity, CalendarDays, CalendarRange } from "lucide-react";
@@ -20,7 +20,9 @@ export default function ActiveUsersCard({
 	includeAdmin,
 }: IFActiveUsersCardProps) {
 	const { t } = useTranslation(lng);
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const { data: stats } = useSuspenseQuery(
 		activeUsersStatsQueryOptions(supabaseClient, { includeAdmin }),
 	);

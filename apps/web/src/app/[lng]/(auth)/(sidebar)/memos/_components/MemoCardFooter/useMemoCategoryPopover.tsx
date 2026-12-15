@@ -3,9 +3,9 @@ import useTranslation from "@src/modules/i18n/util.client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
 	categoryQueryOptions,
+	supabaseClientQueryOptions,
 	useCategoryPostMutation,
 	useMemoPatchMutation,
-	useSupabaseClientQuery,
 } from "@web-memo/shared/hooks";
 import { useSearchParams } from "@web-memo/shared/modules/search-params";
 import type { CategoryRow, GetMemoResponse } from "@web-memo/shared/types";
@@ -44,7 +44,9 @@ export default function useMemoCategoryPopover({
 	const { t } = useTranslation(lng);
 	const searchParams = useSearchParams();
 	const router = useRouter();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const { data: categories } = useSuspenseQuery(
 		categoryQueryOptions(supabaseClient),
 	);

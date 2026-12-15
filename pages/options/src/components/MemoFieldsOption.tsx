@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
 	settingQueryOptions,
-	useSupabaseClientQuery,
+	supabaseClientQueryOptions,
 } from "@web-memo/shared/hooks";
 import { I18n } from "@web-memo/shared/utils/extension";
 import {
@@ -19,7 +19,9 @@ import { useSaveSetting } from "./useSaveSetting";
 
 /** 메모 작성 화면에서 표시할 입력 항목을 자동 저장합니다. */
 const MemoFieldsOption = () => {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const { data: setting } = useSuspenseQuery(
 		settingQueryOptions(supabaseClient),
 	);

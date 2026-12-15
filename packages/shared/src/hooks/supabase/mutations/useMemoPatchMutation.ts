@@ -3,6 +3,7 @@ import {
 	type QueryClient,
 	useMutation,
 	useQueryClient,
+	useSuspenseQuery,
 } from "@tanstack/react-query";
 import {
 	MEMO_STATUS_KEYS,
@@ -13,8 +14,7 @@ import { analytics } from "../../../modules/analytics";
 import type { TCategoryChangeSource } from "../../../modules/analytics/type";
 import type { GetMemoResponse, MemoRow, MemoTable } from "../../../types";
 import { MemoService } from "../../../utils";
-
-import { useSupabaseClientQuery } from "../queries";
+import { supabaseClientQueryOptions } from "../queries";
 
 type MutationVariables = {
 	id: MemoRow["id"];
@@ -51,7 +51,9 @@ interface IFMutationContext {
 
 export default function useMemoPatchMutation() {
 	const queryClient = useQueryClient();
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 
 	return useMutation<
 		MutationData,

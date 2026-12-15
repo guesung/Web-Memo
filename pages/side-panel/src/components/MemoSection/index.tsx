@@ -6,7 +6,11 @@ import {
 import type { MemoInput } from "@src/types/Input";
 import { getOfflineControlDisabledReason } from "@src/utils";
 import type { IFOfflineMemoConflict } from "@src/utils/offlineMemoQueue";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	useQuery,
+	useQueryClient,
+	useSuspenseQuery,
+} from "@tanstack/react-query";
 import { QUERY_KEY } from "@web-memo/shared/constants";
 import {
 	memoQueryOptions,
@@ -15,7 +19,7 @@ import {
 	tabQueryOptions,
 	useDeleteMemosMutation,
 	useRestoreMemosMutation,
-	useSupabaseUserQuery,
+	userQueryOptions,
 } from "@web-memo/shared/hooks";
 import type { Database, IFPastMemoDuplicate } from "@web-memo/shared/types";
 import { getPageKey } from "@web-memo/shared/utils";
@@ -150,7 +154,10 @@ const MemoSectionContent = ({
 	tracking: PastMemoTracking;
 	isAiTabOpen: boolean;
 }) => {
-	const { user } = useSupabaseUserQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const { data: user } = useSuspenseQuery(userQueryOptions(supabaseClient));
 	const { data: tab } = useQuery(tabQueryOptions());
 	const scope = `${tab?.id}:${tab?.url ? getPageKey(tab.url) : ""}`;
 	tracking.updateContext(user?.data.user?.id, scope);
@@ -188,7 +195,10 @@ const AuthenticatedMemoSectionContent = ({
 }) => {
 	const fieldResizeState = useMemoFieldRatios();
 	const { data: tab } = useQuery(tabQueryOptions());
-	const { user } = useSupabaseUserQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
+	const { data: user } = useSuspenseQuery(userQueryOptions(supabaseClient));
 	const userId = user.data.user?.id;
 	const reviewPrompt = useReviewPrompt({ userId, isAiTabOpen });
 	// 후보 조회를 기다리는 동안 폼 전체를 스켈레톤으로 바꾸지 않도록 Suspense 없이 읽는다.

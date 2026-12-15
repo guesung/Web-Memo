@@ -2,13 +2,13 @@
 
 import type { Language } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import type { HighlightColor } from "@web-memo/shared/constants";
 import {
+	supabaseClientQueryOptions,
 	useDebounce,
 	useHighlightMemoLinks,
-	useSupabaseClientQuery,
-	useSupabaseUserQuery,
+	userQueryOptions,
 } from "@web-memo/shared/hooks";
 import { groupHighlightsByUrl } from "@web-memo/shared/modules/highlight";
 import { HighlightService } from "@web-memo/shared/utils";
@@ -104,8 +104,8 @@ function HighlightList({
 		Number.isSafeInteger(requestedId) && requestedId > 0
 			? requestedId
 			: undefined;
-	const { data: client } = useSupabaseClientQuery();
-	const { user } = useSupabaseUserQuery();
+	const { data: client } = useSuspenseQuery(supabaseClientQueryOptions());
+	const { data: user } = useSuspenseQuery(userQueryOptions(client));
 	const userId = user.data.user?.id;
 	const target = useQuery({
 		queryKey: ["highlights", "target", userId, targetHighlightId],

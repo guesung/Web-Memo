@@ -3,7 +3,7 @@ import { DEFAULT_CATEGORY_COLOR } from "@web-memo/shared/constants";
 import {
 	memoQueryOptions,
 	settingQueryOptions,
-	useSupabaseClientQuery,
+	supabaseClientQueryOptions,
 } from "@web-memo/shared/hooks";
 import { I18n, Tab } from "@web-memo/shared/utils/extension";
 import { Badge, Button, Skeleton } from "@web-memo/ui";
@@ -23,7 +23,9 @@ import {
  * 현재 사용처: MemoSection/index.tsx
  */
 const PastMemoView = (props: IFPastMemoViewProps) => {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const {
 		data: { showImpression, showActionItem },
 	} = useSuspenseQuery(settingQueryOptions(supabaseClient));

@@ -1,8 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
 	memoQueryOptions,
 	samePathMemoQueryOptions,
-	useSupabaseClientQuery,
+	supabaseClientQueryOptions,
 } from "@web-memo/shared/hooks";
 import useOnlineStatus from "../../../hooks/useOnlineStatus";
 
@@ -23,7 +23,9 @@ interface IFUseMemoCandidatesQueryProps {
 export default function useMemoCandidatesQuery({
 	url,
 }: IFUseMemoCandidatesQueryProps) {
-	const { data: supabaseClient } = useSupabaseClientQuery();
+	const { data: supabaseClient } = useSuspenseQuery(
+		supabaseClientQueryOptions(),
+	);
 	const isOnline = useOnlineStatus();
 	const memoQuery = useQuery({
 		...memoQueryOptions({ supabaseClient, url }),

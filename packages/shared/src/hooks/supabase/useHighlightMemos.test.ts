@@ -15,12 +15,14 @@ vi.mock("@tanstack/react-query", () => ({
 	useQuery: (option: unknown) => mocks.queries({ queries: [option] })[0],
 	useMutation: vi.fn(),
 	useQueryClient: vi.fn(),
+	useSuspenseQuery: ({ queryKey }: { queryKey: string[] }) => ({
+		data:
+			queryKey[0] === "user" ? { data: { user: { id: mocks.userId } } } : {},
+	}),
 }));
 vi.mock("./queries", () => ({
-	useSupabaseClientQuery: () => ({ data: {} }),
-	useSupabaseUserQuery: () => ({
-		user: { data: { user: { id: mocks.userId } } },
-	}),
+	supabaseClientQueryOptions: () => ({ queryKey: ["supabaseClient"] }),
+	userQueryOptions: () => ({ queryKey: ["user"] }),
 }));
 vi.mock("../../modules/analytics", () => ({ analytics: {} }));
 vi.mock("../../utils/supabase/highlightMemoService", () => ({

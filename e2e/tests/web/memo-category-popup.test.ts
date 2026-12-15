@@ -100,7 +100,9 @@ test.describe("웹 메모 카드의 카테고리 팝업 (Mocked)", () => {
 		await expect(popover.getByTestId("category-remove-item")).toHaveCount(0);
 
 		const firstOption = popover.getByRole("option").first();
-		const categoryName = (await firstOption.innerText()).trim();
+		const categoryName =
+			(await firstOption.getAttribute("data-category-name"))?.trim() ?? "";
+		expect(categoryName).not.toBe("");
 		await popover.getByPlaceholder("Search categories").fill(categoryName);
 		await expect(
 			popover.getByRole("option", { name: categoryName, exact: true }),
@@ -122,6 +124,103 @@ test.describe("웹 메모 카드의 카테고리 팝업 (Mocked)", () => {
 				.getByRole("option", { name: categoryName, exact: true })
 				.locator("svg"),
 		).toBeVisible();
+	});
+
+	test("앞쪽 항목에 번호 힌트가 보이고, 힌트는 접근 가능한 이름에 섞이지 않는다.", async ({
+		page,
+	}) => {
+		await openPopupFromOption(page, UNCATEGORIZED_TITLE);
+
+		const popover = page.getByTestId("category-popover");
+		const options = popover.getByRole("option");
+		const hints = popover.getByTestId("category-shortcut-hint");
+		const hintCount = Math.min(await options.count(), 9);
+		await expect(hints).toHaveCount(hintCount);
+		await expect(hints.first()).toHaveText(/^(⌥|Alt\+)1$/);
+
+		const firstName = await options.first().getAttribute("data-category-name");
+		await expect(
+			popover.getByRole("option", { name: firstName ?? "", exact: true }),
+		).toBeVisible();
+	});
+
+	test("Alt+숫자를 누르면 화면의 N번째 카테고리로 저장하고 팝업을 닫는다.", async ({
+		page,
+	}) => {
+		await openPopupFromOption(page, UNCATEGORIZED_TITLE);
+
+		const popover = page.getByTestId("category-popover");
+		const options = popover.getByRole("option");
+		const targetIndex = Math.min(await options.count(), 2) - 1;
+		const target = options.nth(targetIndex);
+		const targetName = await target.getAttribute("data-category-name");
+		const targetId = (await target.getAttribute("data-value"))?.replace(
+			"category-",
+			"",
+		);
+
+		const patchBody = await waitForMemoPatchBody(page, () =>
+			page.keyboard.press(`Alt+Digit${targetIndex + 1}`),
+		);
+
+		expect(typeof patchBody.category_id).toBe("number");
+		if (targetId) expect(patchBody.category_id).toBe(Number(targetId));
+		expect(targetName).toBeTruthy();
+		await expect(popover).toBeHidden();
+		await expect(
+			page.getByText("Category changed", { exact: true }),
+		).toBeVisible();
+	});
+
+	test("검색으로 좁히면 번호가 다시 매겨져 Alt+1이 첫 결과를 지정한다.", async ({
+		page,
+	}) => {
+		await openPopupFromOption(page, UNCATEGORIZED_TITLE);
+
+		const popover = page.getByTestId("category-popover");
+		const options = popover.getByRole("option");
+		const lastName = await options.last().getAttribute("data-category-name");
+		await popover.getByPlaceholder("Search categories").fill(lastName ?? "");
+		await expect(options.first()).toHaveAttribute(
+			"data-category-name",
+			lastName ?? "",
+		);
+		await expect(
+			popover.getByTestId("category-shortcut-hint").first(),
+		).toHaveText(/^(⌥|Alt\+)1$/);
+		const firstId = (await options.first().getAttribute("data-value"))?.replace(
+			"category-",
+			"",
+		);
+
+		const patchBody = await waitForMemoPatchBody(page, () =>
+			page.keyboard.press("Alt+Digit1"),
+		);
+
+		if (firstId) expect(patchBody.category_id).toBe(Number(firstId));
+		await expect(popover).toBeHidden();
+	});
+
+	test("검색 결과가 없으면 Alt+1을 눌러도 저장하지 않고 팝업이 유지된다.", async ({
+		page,
+	}) => {
+		await openPopupFromOption(page, UNCATEGORIZED_TITLE);
+
+		const popover = page.getByTestId("category-popover");
+		await popover
+			.getByPlaceholder("Search categories")
+			.fill("zzzz-no-such-category");
+		await expect(popover.getByRole("option")).toHaveCount(1); // 만들기 항목만 남는다
+
+		let patched = false;
+		page.on("request", (request) => {
+			if (request.method() === "PATCH") patched = true;
+		});
+		await page.keyboard.press("Alt+Digit1");
+		await page.waitForTimeout(300);
+
+		expect(patched).toBe(false);
+		await expect(popover).toBeVisible();
 	});
 
 	test("없는 이름을 입력해 만들면 카테고리를 만든 뒤 그 id로 지정한다.", async ({

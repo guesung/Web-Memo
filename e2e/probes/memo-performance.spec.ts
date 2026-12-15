@@ -641,7 +641,7 @@ for (const scenario of selected) {
 						expected = Math.ceil(scenario.size / 2);
 						break;
 					case "view":
-						await page.getByRole("button", { name: "By created date" }).click();
+						await page.getByRole("button", { name: "By date" }).click();
 						break;
 					case "load_more":
 					case "next_error": {

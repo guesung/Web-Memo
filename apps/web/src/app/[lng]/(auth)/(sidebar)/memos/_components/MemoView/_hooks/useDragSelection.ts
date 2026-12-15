@@ -78,7 +78,9 @@ export default function useDragSelection({
 		width: number,
 		height: number,
 	): void => {
-		dragBox.style.transform = `translate(${left}px, ${top}px) scale(${width}, ${height})`;
+		dragBox.style.transform = `translate(${left}px, ${top}px)`;
+		dragBox.style.width = `${width}px`;
+		dragBox.style.height = `${height}px`;
 	};
 
 	const findSelectedMemoIds = (
@@ -174,6 +176,8 @@ export default function useDragSelection({
 
 				if (dragBoxRef.current) {
 					dragBoxRef.current.style.transform = "";
+					dragBoxRef.current.style.width = "0px";
+					dragBoxRef.current.style.height = "0px";
 				}
 
 				clearScrollIntervals();

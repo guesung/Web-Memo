@@ -51,6 +51,7 @@ export default function CategoryPopover({
 								interpolation: { escapeValue: false },
 							}),
 						remove: t("memos.categoryPopup.remove"),
+						shortcut: (key) => t("memos.categoryPopup.shortcut", { key }),
 					}}
 					onCategorySelect={popover.handleCategorySelect}
 					onCategoryCreate={popover.handleCategoryCreate}

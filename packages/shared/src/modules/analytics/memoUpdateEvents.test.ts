@@ -45,6 +45,17 @@ describe("메모 변경 이벤트 해석", () => {
 		]);
 	});
 
+	it("팝업 번호 단축키로 고르면 source를 shortcut으로 싣는다", () => {
+		expect(
+			buildMemoUpdateEvents({ category_id: 3 }, { categorySource: "shortcut" }),
+		).toEqual([
+			{
+				name: "memo_category_change",
+				params: { action: "set", source: "shortcut" },
+			},
+		]);
+	});
+
 	it("category_id가 null이면 action을 clear로 싣는다", () => {
 		expect(
 			buildMemoUpdateEvents(

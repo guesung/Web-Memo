@@ -19,6 +19,7 @@ import type {
 } from "react";
 import { memo, useState } from "react";
 import { useFormContext } from "react-hook-form";
+import type { TMemoListSort } from "../../_utils";
 import MemoCardFooter from "../MemoCardFooter";
 import MemoCardHeader from "../MemoCardHeader";
 import type { SearchFormValues } from "../MemoSearchFormProvider";
@@ -53,6 +54,8 @@ interface IFMemoItemProps extends HTMLAttributes<HTMLElement>, LanguageType {
 	isReadOnly?: boolean;
 	/** 카드 맨 위에 덧붙일 표시. 휴지통의 삭제 시점 배지가 여기로 들어온다 */
 	badge?: ReactNode;
+	/** 카드 푸터에 보일 시각의 필드. 기본은 수정 시각 */
+	dateField?: TMemoListSort;
 	/** 기본 푸터 대신 그릴 내용 */
 	footer?: ReactNode;
 }
@@ -72,6 +75,7 @@ function MemoItem({
 	index,
 	isReadOnly = false,
 	badge,
+	dateField,
 	footer,
 	...props
 }: IFMemoItemProps) {
@@ -291,6 +295,7 @@ function MemoItem({
 							className="px-4 py-2"
 							memo={memo}
 							lng={lng}
+							dateField={dateField}
 							isShowingOption={isMemoHovering && !isSelectingMode}
 							hidesInactiveActions
 						/>

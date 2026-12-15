@@ -8,7 +8,7 @@ import type { LanguageParams } from "@src/modules/i18n";
  */
 export type TMemoFilter = "all" | "wish" | "star" | "reading" | "plan";
 
-/** 메모 목록 라우트가 받는 쿼리. 카테고리·보기·도메인이 실린다. */
+/** 메모 목록 라우트가 받는 쿼리. 카테고리·보기·도메인·정렬이 실린다. */
 export type TMemoSearchParams = Promise<
 	Record<string, string | string[] | undefined>
 >;

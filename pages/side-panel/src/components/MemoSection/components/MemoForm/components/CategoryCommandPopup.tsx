@@ -3,7 +3,11 @@ import { PATHS } from "@web-memo/shared/constants";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import type { CategoryRow } from "@web-memo/shared/types";
 import { I18n, Tab } from "@web-memo/shared/utils/extension";
-import { CategoryCommand, CommandItem } from "@web-memo/ui";
+import {
+	CategoryCommand,
+	CommandItem,
+	type TCategorySelectTrigger,
+} from "@web-memo/ui";
 import { ExternalLinkIcon } from "lucide-react";
 import type { TCategoryPopupPosition } from "../hooks";
 
@@ -20,7 +24,10 @@ interface IFCategoryCommandPopupProps {
 	/** 메모에 지정된 카테고리 id. 해당 항목에 체크 표시를 한다 */
 	currentCategoryId: number | null;
 	/** 카테고리 항목 선택 */
-	onCategorySelect: (category: CategoryRow) => void;
+	onCategorySelect: (
+		category: CategoryRow,
+		trigger?: TCategorySelectTrigger,
+	) => void;
 	/** 검색창에서 Esc */
 	onEscapeKeyDown: () => void;
 	/** 웹 설정 링크 선택. 웹에서 만든 카테고리를 다시 열 때 refetch로 받도록 팝업을 닫는다 */
@@ -62,6 +69,7 @@ const CategoryCommandPopup = (props: IFCategoryCommandPopupProps) => {
 					empty: I18n.get("category_empty"),
 					createNamed: (categoryName) =>
 						I18n.get("category_create_named", categoryName),
+					shortcut: (keyName) => I18n.get("category_shortcut_hint", keyName),
 				}}
 				onCategorySelect={props.onCategorySelect}
 				onCategoryCreate={props.onCategoryCreate}

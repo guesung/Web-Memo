@@ -83,6 +83,24 @@ function getLegacyMemoFilterRedirect(request: NextRequest) {
 	return NextResponse.redirect(url, 307);
 }
 
+// 없앤 메모 화면의 옛 주소. 북마크와 외부 링크가 404로 끊기지 않게 메모 목록으로 보낸다.
+const REMOVED_MEMO_PATHS = ["/memos/plan"];
+
+// 307을 쓴다. 확장은 당일 롤백이 안 돼 308이 캐시되면 되돌릴 수 없다. 쿼리는 새 화면에 의미가 없어 버린다.
+function getRemovedMemoPathRedirect(request: NextRequest) {
+	const { pathname } = request.nextUrl;
+	const pathWithoutLanguage = removeLanguagePrefix(pathname);
+	if (!REMOVED_MEMO_PATHS.includes(pathWithoutLanguage)) {
+		return null;
+	}
+
+	const url = request.nextUrl.clone();
+	url.pathname = `${pathname.slice(0, pathname.length - pathWithoutLanguage.length)}${PATHS.memos}`;
+	url.search = "";
+
+	return NextResponse.redirect(url, 307);
+}
+
 export async function middleware(request: NextRequest) {
 	const pathname = request.nextUrl.pathname;
 
@@ -130,6 +148,11 @@ export async function middleware(request: NextRequest) {
 	const legacyMemoFilterRedirect = getLegacyMemoFilterRedirect(request);
 	if (legacyMemoFilterRedirect) {
 		return legacyMemoFilterRedirect;
+	}
+
+	const removedMemoPathRedirect = getRemovedMemoPathRedirect(request);
+	if (removedMemoPathRedirect) {
+		return removedMemoPathRedirect;
 	}
 
 	const pathWithoutLanguage = removeLanguagePrefix(pathname);

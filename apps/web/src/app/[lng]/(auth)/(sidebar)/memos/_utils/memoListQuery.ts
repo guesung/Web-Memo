@@ -45,7 +45,7 @@ export function getMemoListQueryParams({
 	sortParam,
 	searchQuery,
 }: {
-	filter: Exclude<TMemoFilter, "plan">;
+	filter: TMemoFilter;
 	category: string;
 	view: TMemoListView;
 	domainParam: string | null | undefined;

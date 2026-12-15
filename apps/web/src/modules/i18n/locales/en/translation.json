@@ -31,7 +31,6 @@
 		"favorite": "Favorites",
 		"importantMemo": "Important",
 		"readingMemo": "Reading",
-		"readingPlan": "Reading plan",
 		"allCategory": "All categories",
 		"tags": "Tags",
 		"settings": "Settings",
@@ -354,8 +353,6 @@
 		"memoStarDeleted": "Removed from important",
 		"memoReadingAdded": "Marked as reading",
 		"memoReadingDeleted": "Unmarked as reading",
-		"memoPlanAdded": "Added to your {{date}} reading list",
-		"memoPlanRemoved": "Removed from your reading plan",
 		"saveSuccess": "Saved",
 		"deleteSuccess": "Deleted",
 		"addSuccess": "Added",
@@ -617,28 +614,6 @@
 			"message": "We couldn't find any memo matching '{{query}}'.",
 			"hint": "Try a different keyword."
 		},
-		"plan": {
-			"sectionPast": "Past plans ({{count}})",
-			"sectionToday": "Today",
-			"sectionUpcoming": "Upcoming",
-			"todayEmpty": "Nothing to read today",
-			"emptyTitle": "No dates picked yet",
-			"emptyHint": "Use the calendar button on a card to pick a day to read it",
-			"emptyAction": "View all memos",
-			"chip": "Read {{label}}",
-			"label": {
-				"today": "today",
-				"tomorrow": "tomorrow"
-			},
-			"picker": {
-				"title": "When will you read it?",
-				"today": "Today",
-				"tomorrow": "Tomorrow",
-				"weekend": "This weekend",
-				"nextMonday": "Next Monday",
-				"clear": "Clear date"
-			}
-		},
 		"totalMemos": "{{total}} memos",
 		"domainFilter": {
 			"label": "Domain",
@@ -685,8 +660,7 @@
 		"toggle": {
 			"wish": "Wishlist",
 			"reading": "Reading",
-			"star": "Important",
-			"plan": "Pick a day to read"
+			"star": "Important"
 		}
 	},
 	"favorite": {

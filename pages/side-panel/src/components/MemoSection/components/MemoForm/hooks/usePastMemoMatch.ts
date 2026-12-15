@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { CONFIG } from "@web-memo/env";
 import { QUERY_KEY } from "@web-memo/shared/constants";
-import { useSupabaseClientQuery, useTabQuery } from "@web-memo/shared/hooks";
+import {
+	tabQueryOptions,
+	useSupabaseClientQuery,
+} from "@web-memo/shared/hooks";
 import { STORAGE_KEYS } from "@web-memo/shared/modules/chrome-storage";
 import { bridge } from "@web-memo/shared/modules/extension-bridge";
 import type {
@@ -30,7 +33,7 @@ const PAGE_EXCERPT_MAX_LENGTH = 1000;
 export const usePastMemoMatch = (
 	props: IFUsePastMemoMatchProps,
 ): IFPastMemoMatchResult => {
-	const { data: tab } = useTabQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
 	const { data: supabaseClient } = useSupabaseClientQuery();
 	const [dismissedUrls, setDismissedUrls] = useState<string[] | null>(null);
 	const [relatedAcceptedUrl, setRelatedAcceptedUrl] = useState<string | null>(

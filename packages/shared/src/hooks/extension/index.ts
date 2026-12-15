@@ -1,1 +1,1 @@
-export { default as useTabQuery, tabQueryOptions } from "./useTabQuery";
+export { tabQueryOptions } from "./tabQueryOptions";

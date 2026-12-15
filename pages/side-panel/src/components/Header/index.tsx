@@ -1,4 +1,5 @@
-import { useTabQuery } from "@web-memo/shared/hooks";
+import { useQuery } from "@tanstack/react-query";
+import { tabQueryOptions } from "@web-memo/shared/hooks";
 import { I18n } from "@web-memo/shared/utils/extension";
 import { Button, IconTooltip } from "@web-memo/ui";
 import { GlobeIcon, SettingsIcon } from "lucide-react";
@@ -26,7 +27,7 @@ export default function Header() {
 }
 
 function HeaderTabInfo() {
-	const { data: tab } = useTabQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
 
 	return (
 		<div className="flex items-center gap-2 min-w-0 flex-1">

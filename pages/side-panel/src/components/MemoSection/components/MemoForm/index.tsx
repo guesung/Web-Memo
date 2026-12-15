@@ -6,12 +6,12 @@ import {
 	getOfflineControlDisabledReason,
 	type IFMemoUrlParams,
 } from "@src/utils";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEY, type TMemoStatusKey } from "@web-memo/shared/constants";
 import {
+	tabQueryOptions,
 	useSettingQuery,
 	useSupabaseUserQuery,
-	useTabQuery,
 } from "@web-memo/shared/hooks";
 import {
 	analytics,
@@ -120,7 +120,7 @@ const MemoFormContent = ({
 	const setting = useSettingQuery();
 	const { showImpression, showActionItem } = setting;
 	const userId = user.data.user?.id;
-	const { data: tab } = useTabQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
 	useMemoEditorReady({
 		userId,
 		tab,

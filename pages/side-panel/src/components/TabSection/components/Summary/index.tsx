@@ -1,6 +1,7 @@
 import LoginSection from "@src/components/LoginSection";
 import { usePageContentContext } from "@src/components/PageContentProvider";
-import { useSupabaseUserQuery, useTabQuery } from "@web-memo/shared/hooks";
+import { useQuery } from "@tanstack/react-query";
+import { tabQueryOptions, useSupabaseUserQuery } from "@web-memo/shared/hooks";
 import { I18n } from "@web-memo/shared/utils/extension";
 import { Button, ErrorBoundary, TextShimmer } from "@web-memo/ui";
 import { Sparkles } from "lucide-react";
@@ -14,7 +15,7 @@ export default function Summary({
 	isAwaitingSummary: boolean;
 }) {
 	const { content, isLoading, error } = usePageContentContext();
-	const { data: tab } = useTabQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
 	const { isAuthPending } = useSummaryContext();
 
 	if (isLoading) {

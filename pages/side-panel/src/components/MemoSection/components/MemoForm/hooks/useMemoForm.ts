@@ -7,13 +7,13 @@ import {
 import type { TMemoStatusKey } from "@web-memo/shared/constants";
 import {
 	memoQueryOptions,
+	tabQueryOptions,
 	useDebounce,
 	useDidMount,
 	useMemoPatchMutation,
 	useMemoUpsertMutation,
 	useSupabaseClientQuery,
 	useSupabaseUserQuery,
-	useTabQuery,
 } from "@web-memo/shared/hooks";
 import {
 	analytics,
@@ -90,7 +90,7 @@ export default function useMemoForm({
 	const { debounce: debounceTitle, abortDebounce: abortTitleDebounce } =
 		useDebounce();
 	const queryClient = useQueryClient();
-	const { data: tab } = useTabQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
 	const { data: supabaseClient } = useSupabaseClientQuery();
 	const isOnline = useOnlineStatus();
 	const { user } = useSupabaseUserQuery();

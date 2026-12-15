@@ -1,10 +1,10 @@
 import * as Sentry from "@sentry/react";
 import type { MemoInput } from "@src/types/Input";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
 	categoryQueryOptions,
+	tabQueryOptions,
 	useSupabaseClientQuery,
-	useTabQuery,
 } from "@web-memo/shared/hooks";
 import {
 	analytics,
@@ -41,7 +41,7 @@ export const useCategorySuggestion = ({
 	const { data: categories } = useSuspenseQuery(
 		categoryQueryOptions(supabaseClient),
 	);
-	const { data: tab } = useTabQuery();
+	const { data: tab } = useQuery(tabQueryOptions());
 	const abortControllerRef = useRef<AbortController | null>(null);
 	const requestSequenceRef = useRef(0);
 	const dismissedUrlsRef = useRef(new Set<string>());

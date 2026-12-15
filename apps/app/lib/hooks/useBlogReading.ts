@@ -1,10 +1,15 @@
 import {
+	useInfiniteQuery,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
+import {
 	BLOG_CATALOG,
 	isFeedBlog,
 } from "@web-memo/shared/constants/blog-catalog";
 import {
-	useBlogReadingPageQuery,
-	useBlogReadingSummaryQuery,
+	blogReadingPageQueryOptions,
+	blogReadingSummaryQueryOptions,
 	useBlogSubscriptionMutation,
 	useBlogSyncRequestMutation,
 } from "@web-memo/shared/hooks/blog-reading";
@@ -27,7 +32,7 @@ const isErrorCode = (error: Error | null, code: BlogReadingError["code"]) =>
 
 /**
  * 블로그 정주행 화면의 상태·데이터·동작을 한 곳에 모은 훅.
- * @description 목록은 30개 단위 쪽 이동이다. 서버 상태는 shared 훅(TanStack Query)이 갖고,
+ * @description 목록은 30개 단위 쪽 이동이다. 서버 상태는 shared queryOptions(TanStack Query)가 갖고,
  * 여기서는 출처 필터·정렬·현재 쪽·안내 문구와 화면 상태 판정만 관리한다.
  * 긱뉴스 필터로 바뀔 때는 최신순으로 시작한다.
  * 컴포넌트에서 Supabase를 직접 호출하지 않는다. 사용처: app/blog-reading.tsx
@@ -48,16 +53,18 @@ export function useBlogReading({
 	const [pageIndex, setPageIndex] = useState(1);
 	const [notice, setNotice] = useState<string | null>(null);
 
-	const summaryQuery = useBlogReadingSummaryQuery({
-		supabaseClient: supabase,
-		userId,
-	});
-	const pageQuery = useBlogReadingPageQuery({
+	const queryClient = useQueryClient();
+	const summaryQuery = useQuery(
+		blogReadingSummaryQueryOptions({ supabaseClient: supabase, userId }),
+	);
+	const pageQueryOptions = blogReadingPageQueryOptions({
+		queryClient,
 		supabaseClient: supabase,
 		userId,
 		blogId: sourceFilter,
 		sort,
 	});
+	const pageQuery = useInfiniteQuery(pageQueryOptions);
 	const subscriptionMutation = useBlogSubscriptionMutation({
 		supabaseClient: supabase,
 		userId,
@@ -185,8 +192,12 @@ export function useBlogReading({
 		}
 	};
 
+	/** 지금 스냅샷을 버리고 새 카탈로그 시점으로 첫 페이지부터 다시 읽는다('목록 갱신'). */
 	const handleCatalogRefresh = async () => {
-		await pageQuery.refreshCatalog();
+		await queryClient.resetQueries({
+			queryKey: pageQueryOptions.queryKey,
+			exact: true,
+		});
 		setPageIndex(1);
 	};
 
@@ -245,7 +256,7 @@ export function useBlogReading({
 		scopeTotals,
 		articles: currentPage?.items ?? [],
 		isPageLoading: !currentPage && pageQuery.isFetchingNextPage,
-		newArticleCount: pageQuery.newArticleCount,
+		newArticleCount: pageQuery.data?.newArticleCount ?? 0,
 		hasNextPage,
 		isFetchingNextPage: pageQuery.isFetchingNextPage,
 		isSubscriptionChanging: subscriptionMutation.isPending,

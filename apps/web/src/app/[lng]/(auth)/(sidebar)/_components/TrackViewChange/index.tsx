@@ -7,18 +7,21 @@ import { useEffect } from "react";
 
 /**
  * 지금 보고 있는 뷰의 이름을 정합니다.
- * @description 사이드바 탭은 searchParams만 바꾸는 같은 라우트 전환이라 경로만으로는
- * 구분되지 않습니다. 어느 뷰를 실제로 쓰는지가 기능 존폐 판단의 근거라 따로 가릅니다.
+ * @description 위시·중요·읽는 중은 경로(`/memos/wish` 등)가 정하므로 경로로만 가릅니다.
+ * 쿼리는 「내 메모」(`/memos`)에서 카테고리를 가를 때만 봅니다.
  */
 function resolveViewName(pathname: string, searchParams: URLSearchParams) {
 	if (pathname.endsWith(PATHS.highlights)) return "highlights";
+	if (pathname.endsWith(PATHS.favorites)) return "favorites";
 	if (pathname.endsWith(PATHS.memosTrash)) return "trash";
 	if (pathname.endsWith(PATHS.memosSetting)) return "setting";
+	if (pathname.endsWith(PATHS.memosWish)) return "wish";
+	if (pathname.endsWith(PATHS.memosStar)) return "star";
+	if (pathname.endsWith(PATHS.memosReading)) return "reading";
 
-	if (searchParams.get("isWish") === "true") return "wish";
-	if (searchParams.get("isStar") === "true") return "star";
-	if (searchParams.get("isReading") === "true") return "reading";
-	if (searchParams.get("category")) return "category";
+	if (pathname.endsWith(PATHS.memos) && searchParams.get("category")) {
+		return "category";
+	}
 
 	return "all";
 }

@@ -8,12 +8,19 @@
 	},
 	"mutate": [
 		"pages/side-panel/src/utils/offlineMemoQueue.ts",
-		"packages/shared/src/utils/Url.ts"
+		"packages/shared/src/utils/Url.ts",
+		"pages/side-panel/src/utils/offlineMemoQueueStorage.ts",
+		"packages/shared/src/modules/highlight/matchQuote.ts",
+		"apps/web/src/modules/pastMemo/looseUrlPattern.ts",
+		"apps/web/src/modules/pastMemo/matchByLooseUrl.ts"
 	],
 	"ignorePatterns": [".claude", ".codex", ".agents", "apps/app", "apps/api", "e2e", "infra"],
 	"coverageAnalysis": "perTest",
-	"reporters": ["progress", "clear-text", "html"],
+	"reporters": ["progress", "clear-text", "html", "json"],
 	"htmlReporter": {
 		"fileName": "reports/mutation/index.html"
+	},
+	"jsonReporter": {
+		"fileName": "reports/mutation/mutation.json"
 	}
 }

@@ -22,25 +22,50 @@ describe("view_change 메모 보기 방식", () => {
 		}
 	});
 
-	it("목록의 기존 view 분류와 경로별 layout을 함께 기록한다", () => {
+	it("위시·중요·읽는 중은 경로로 정하고 쿼리는 보지 않는다", () => {
 		expect(
 			resolveViewChangeParams(
 				"/en/memos/wish",
-				new URLSearchParams("isWish=true&view=domain"),
+				new URLSearchParams("category=Work&view=domain"),
 			),
 		).toEqual({ view: "wish", layout: "domain" });
 		expect(
 			resolveViewChangeParams(
 				"/en/memos/star",
-				new URLSearchParams("category=Work&view=list"),
+				new URLSearchParams("isWish=true&view=list"),
 			),
-		).toEqual({ view: "category", layout: "list" });
+		).toEqual({ view: "star", layout: "list" });
 		expect(
 			resolveViewChangeParams(
 				"/en/memos/reading",
 				new URLSearchParams("view=domain"),
 			),
-		).toEqual({ view: "all", layout: "domain" });
+		).toEqual({ view: "reading", layout: "domain" });
+	});
+
+	it("내 메모에서는 category 쿼리가 있을 때만 category다", () => {
+		expect(
+			resolveViewChangeParams(
+				"/ko/memos",
+				new URLSearchParams("category=Work&view=list"),
+			),
+		).toEqual({ view: "category", layout: "list" });
+		expect(
+			resolveViewChangeParams("/ko/memos", new URLSearchParams("isWish=true")),
+		).toEqual({ view: "all", layout: "grid" });
+	});
+
+	it("즐겨찾기·하이라이트·휴지통·설정은 경로 이름 그대로다", () => {
+		for (const [path, view] of [
+			["/en/favorites", "favorites"],
+			["/en/highlights", "highlights"],
+			["/en/memos/trash", "trash"],
+			["/en/memos/setting", "setting"],
+		]) {
+			expect(
+				resolveViewChangeParams(path, new URLSearchParams("category=Work")),
+			).toEqual({ view });
+		}
 	});
 
 	it("목록 외 경로에는 layout을 붙이지 않는다", () => {
@@ -48,7 +73,7 @@ describe("view_change 메모 보기 방식", () => {
 			"/en/memos/setting",
 			"/en/memos/trash",
 			"/en/highlights",
-			"/en/blog-reading",
+			"/en/favorites",
 		]) {
 			expect(
 				resolveViewChangeParams(path, new URLSearchParams("view=domain")),

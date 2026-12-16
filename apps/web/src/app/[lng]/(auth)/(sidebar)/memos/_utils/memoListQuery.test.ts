@@ -56,7 +56,7 @@ describe("getMemoListQueryParams", () => {
 		).toStrictEqual({
 			category: "개발",
 			sortBy: "created_at",
-			isWish: false,
+			isWish: undefined,
 			isStar: true,
 			isReading: undefined,
 			searchQuery: "react",
@@ -64,7 +64,7 @@ describe("getMemoListQueryParams", () => {
 		});
 	});
 
-	it("위시 탭만 위시 메모를 본다", () => {
+	it("위시 탭은 위시만, 메모 탭은 위시 제외, 중요·읽는 중 탭은 위시 조건이 없다", () => {
 		const base = {
 			category: "",
 			view: "grid" as const,
@@ -75,9 +75,16 @@ describe("getMemoListQueryParams", () => {
 		expect(getMemoListQueryParams({ ...base, filter: "wish" }).isWish).toBe(
 			true,
 		);
+		expect(getMemoListQueryParams({ ...base, filter: "all" }).isWish).toBe(
+			false,
+		);
 		expect(
 			getMemoListQueryParams({ ...base, filter: "reading" }),
-		).toMatchObject({ isWish: false, isReading: true });
+		).toMatchObject({ isWish: undefined, isReading: true });
+		expect(getMemoListQueryParams({ ...base, filter: "star" })).toMatchObject({
+			isWish: undefined,
+			isStar: true,
+		});
 	});
 });
 

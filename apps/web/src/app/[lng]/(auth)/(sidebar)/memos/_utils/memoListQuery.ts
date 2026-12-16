@@ -35,7 +35,8 @@ export function getMemoListSort(
  *
  * @description 서버 prefetch와 클라이언트 목록이 이 함수 하나로 조건을 만든다. 둘이 조금이라도
  * 다르면 queryKey가 갈라져 서버에서 시작한 조회를 버리고 브라우저가 다시 요청한다.
- * 위시 탭만 위시 메모를 보여주고, 그 외 탭(별표·읽는 중 포함)은 위시 메모를 제외한다.
+ * 위시 탭은 위시 메모만, 메모 탭(all)은 위시 메모를 뺀 나머지를 보여주고, 중요·읽는 중 탭은
+ * 위시 여부를 거르지 않아 위시 메모도 함께 보여준다(`undefined`는 조건을 걸지 않는다).
  */
 export function getMemoListQueryParams({
 	filter,
@@ -45,7 +46,7 @@ export function getMemoListQueryParams({
 	sortParam,
 	searchQuery,
 }: {
-	filter: Exclude<TMemoFilter, "plan">;
+	filter: TMemoFilter;
 	category: string;
 	view: TMemoListView;
 	domainParam: string | null | undefined;
@@ -56,10 +57,17 @@ export function getMemoListQueryParams({
 	return {
 		category,
 		sortBy: getMemoListSort(view, sortParam),
-		isWish: filter === "wish",
+		isWish: getIsWishCondition(filter),
 		isStar: filter === "star" ? true : undefined,
 		isReading: filter === "reading" ? true : undefined,
 		searchQuery: searchQuery || undefined,
 		domain: parseDomainFilter(domainParam),
 	};
+}
+
+/** 라우트 필터가 위시 여부에 거는 조건. 위시는 true, 메모는 false, 중요·읽는 중은 조건 없음. */
+function getIsWishCondition(filter: TMemoFilter) {
+	if (filter === "wish") return true;
+	if (filter === "all") return false;
+	return undefined;
 }

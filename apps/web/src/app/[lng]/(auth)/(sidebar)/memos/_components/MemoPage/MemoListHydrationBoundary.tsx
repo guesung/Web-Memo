@@ -26,9 +26,8 @@ export default async function MemoListHydrationBoundary({
 	searchParams,
 	children,
 }: MemoListHydrationBoundaryProps) {
-	// 읽을 계획은 페이지 단위가 아니라 한 번에 전부 읽는 다른 쿼리를 쓴다.
 	// E2E 목은 브라우저 요청만 가로채므로, 목을 건 테스트에서는 서버 조회를 넘기지 않는다.
-	if (filter === "plan" || (await cookies()).has(E2E_MOCK_SUPABASE_COOKIE)) {
+	if ((await cookies()).has(E2E_MOCK_SUPABASE_COOKIE)) {
 		return children;
 	}
 

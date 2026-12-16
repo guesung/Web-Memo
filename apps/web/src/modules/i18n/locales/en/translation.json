@@ -31,7 +31,6 @@
 		"favorite": "Favorites",
 		"importantMemo": "Important",
 		"readingMemo": "Reading",
-		"readingPlan": "Reading plan",
 		"allCategory": "All categories",
 		"tags": "Tags",
 		"settings": "Settings",
@@ -41,8 +40,7 @@
 		"deleteConfirmTitle": "Delete category?",
 		"deleteConfirmDescription": "Memos in this category will become uncategorized.",
 		"cancel": "Cancel",
-		"trash": "Trash",
-		"blogReading": "Blog Reading"
+		"trash": "Trash"
 	},
 	"header": {
 		"login": "Sign in",
@@ -361,8 +359,6 @@
 		"memoStarDeleted": "Removed from important",
 		"memoReadingAdded": "Marked as reading",
 		"memoReadingDeleted": "Unmarked as reading",
-		"memoPlanAdded": "Added to your {{date}} reading list",
-		"memoPlanRemoved": "Removed from your reading plan",
 		"saveSuccess": "Saved",
 		"deleteSuccess": "Deleted",
 		"addSuccess": "Added",
@@ -585,6 +581,28 @@
 			"starAdd": "Mark as important",
 			"starRemove": "Remove from important"
 		},
+		"statusFilter": {
+			"ariaLabel": "Memo type",
+			"memo": "Memos",
+			"wish": "Wishlist",
+			"reading": "Reading",
+			"star": "Starred"
+		},
+		"statusEmptyState": {
+			"wish": {
+				"title": "No memos in your wishlist yet",
+				"message": "Tap the heart on a memo card and it will show up here"
+			},
+			"reading": {
+				"title": "No memos marked as reading",
+				"message": "Tap the book icon on a memo card and it will show up here"
+			},
+			"star": {
+				"title": "No starred memos yet",
+				"message": "Tap the star on a memo card and it will show up here"
+			},
+			"action": "View memos"
+		},
 		"view": {
 			"truncateContent": "Shorten memo content",
 			"unknownDate": "No date",
@@ -623,28 +641,6 @@
 			"title": "No results",
 			"message": "We couldn't find any memo matching '{{query}}'.",
 			"hint": "Try a different keyword."
-		},
-		"plan": {
-			"sectionPast": "Past plans ({{count}})",
-			"sectionToday": "Today",
-			"sectionUpcoming": "Upcoming",
-			"todayEmpty": "Nothing to read today",
-			"emptyTitle": "No dates picked yet",
-			"emptyHint": "Use the calendar button on a card to pick a day to read it",
-			"emptyAction": "View all memos",
-			"chip": "Read {{label}}",
-			"label": {
-				"today": "today",
-				"tomorrow": "tomorrow"
-			},
-			"picker": {
-				"title": "When will you read it?",
-				"today": "Today",
-				"tomorrow": "Tomorrow",
-				"weekend": "This weekend",
-				"nextMonday": "Next Monday",
-				"clear": "Clear date"
-			}
 		},
 		"totalMemos": "{{total}} memos",
 		"domainFilter": {
@@ -692,8 +688,7 @@
 		"toggle": {
 			"wish": "Wishlist",
 			"reading": "Reading",
-			"star": "Important",
-			"plan": "Pick a day to read"
+			"star": "Important"
 		}
 	},
 	"favorite": {
@@ -2062,123 +2057,6 @@
 			"description": "Thank you for using Web Memo"
 		},
 		"error": "We couldn't send it just now. Please try again in a moment"
-	},
-	"blogs": {
-		"title": "Blog Reading",
-		"description": "Read public posts from the beginning and leave memos.",
-		"selectBlogs": "Choose blogs",
-		"filterLabel": "Choose blog",
-		"filterAll": "All",
-		"sortLabel": "Sort",
-		"sortAriaLabel": "Sort posts",
-		"sortOldest": "Oldest first",
-		"sortNewest": "Newest first",
-		"summaryComplete": "{{total}} posts · {{todo}} to memo · {{done}} memoed",
-		"summaryCollecting": "{{total}} posts collected so far · {{done}} memoed",
-		"allMemoed": "You have left memos on every post collected so far",
-		"feedAllMemoed": "You have left memos on every collected post.",
-		"summaryFeedUnread": "Unread {{count}}",
-		"summaryWithFeed": "{{summary}} · {{name}} {{unread}}",
-		"lastUpdated": "Last updated: {{time}}",
-		"refresh": "Refresh",
-		"status": {
-			"label": "Collection status by blog",
-			"completeTitle": "{{name}} · All posts collected",
-			"completeCopy": "Collected {{total}} public posts in total.",
-			"waitingTitle": "{{name}} · Getting ready to collect",
-			"collectingTitle": "{{name}} · Collecting earlier posts",
-			"partialTitle": "{{name}} · Some posts could not be fetched",
-			"queuedTitle": "{{name}} · Resume requested",
-			"refreshingTitle": "{{name}} · Checking for new posts",
-			"refreshFailedTitle": "{{name}} · Could not check for new posts",
-			"foundCopy": "Found {{count}} so far. The total is still being confirmed.",
-			"readNow": "You can read and memo the posts collected first.",
-			"queuedCopy": "Collection continues in the next scheduled run. Requests are checked every 15 minutes, and it may take longer depending on the run.",
-			"refreshFailedCopy": "You can keep reading the posts collected earlier.",
-			"resume": "Resume collecting",
-			"retry": "Retry",
-			"feed": {
-				"normalTitle": "{{name}} · Collecting new posts",
-				"normalCopy": "Recent posts are checked several times a day. Earlier posts are not fetched.",
-				"waitingTitle": "{{name}} · Waiting to collect",
-				"waitingCopy": "Your subscription is saved. Collecting starts soon with the latest posts.",
-				"failedTitle": "{{name}} · Could not check for new posts",
-				"failedCopy": "You can keep reading the posts collected earlier."
-			}
-		},
-		"sync": {
-			"queued": "Requested to resume collecting",
-			"running": "Already collecting",
-			"throttled": "You can request again shortly",
-			"throttledAt": "You can request again after {{time}}",
-			"failed": "Could not request collecting"
-		},
-		"list": {
-			"label": "Blog posts",
-			"completed": "Memoed",
-			"notYet": "No memo yet",
-			"openArticle": "Original",
-			"openArticleLabel": "Open original: {{title}}",
-			"writeMemo": "Write memo",
-			"writeMemoLabel": "Write memo for {{title}}",
-			"viewMemo": "View memo",
-			"viewMemoLabel": "View memo for {{title}}",
-			"memoCreateFailed": "Could not open the memo. Please try again shortly.",
-			"hint": "Saving a memo, impression, or action item checks the post."
-		},
-		"pagination": {
-			"label": "Post list pages",
-			"range": "Posts {{from}}–{{to}}",
-			"rangeWithTotal": "{{from}}–{{to}} of {{total}}",
-			"prev": "Previous",
-			"next": "Next",
-			"page": "Page {{page}}",
-			"pageWithTotal": "Page {{page}} of {{pages}}",
-			"partialEnd": "More earlier posts are being collected. This is the last page so far.",
-			"feedEnd": "GeekNews only shows posts collected since you subscribed."
-		},
-		"newArticles": {
-			"message": "{{count}} new posts fetched",
-			"refresh": "Update list"
-		},
-		"empty": {
-			"title": "You have not subscribed to any blog yet",
-			"description": "Pick a blog you want to read."
-		},
-		"login": {
-			"title": "Log in to keep reading",
-			"description": "See the same checklist in the app and on the web.",
-			"action": "Log in"
-		},
-		"loading": {
-			"title": "Loading posts"
-		},
-		"noArticles": {
-			"title": "No posts collected yet",
-			"description": "Posts will appear here once collecting starts. Your subscription stays.",
-			"feedDescription": "No posts collected yet. The latest posts will show up after the next collection."
-		},
-		"firstError": {
-			"title": "Could not load the post list",
-			"description": "Your subscription is saved. Please try again shortly.",
-			"retry": "Try again"
-		},
-		"refreshError": {
-			"message": "Could not check for new posts.",
-			"description": "You can keep reading the posts collected earlier.",
-			"retry": "Retry"
-		},
-		"offline": "You are offline. Showing posts loaded earlier.",
-		"dialog": {
-			"title": "Choose blogs",
-			"description": "Collect public posts to read through.",
-			"feedHint": "Only collects new posts published after you subscribe.",
-			"subscribe": "Subscribe",
-			"unsubscribe": "Unsubscribe",
-			"keepMemos": "Your memos stay even if you unsubscribe.",
-			"close": "Close",
-			"failed": "Could not change your subscription"
-		}
 	},
 	"seoTitles": {
 		"learning": "Online Learning Notes | Web Memo",

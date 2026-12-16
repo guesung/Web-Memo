@@ -23,9 +23,6 @@ const MEMO_DOMAIN_BATCH_SIZE = 1000;
 /** 도메인 목록을 만들 때 읽는 최대 횟수. 이를 넘는 오래된 메모의 도메인은 목록에서 빠진다. */
 const MEMO_DOMAIN_MAX_BATCHES = 5;
 
-/** 읽을 계획 탭이 한 번에 불러오는 최대 메모 수. */
-const PLANNED_MEMOS_LIMIT = 500;
-
 /**
  * 문자열 값에서 NUL(U+0000)을 지운다.
  * @description Postgres 문자열 컬럼은 NUL을 담지 못해 PostgREST가 22P05 "unsupported Unicode escape sequence"로
@@ -412,39 +409,6 @@ export class MemoService implements IFMemoStore {
 		);
 
 		return { data: sortedDomains, error: null };
-	};
-
-	/** 읽을 계획이 잡힌 메모를 계획 날짜 오름차순으로 한 번에 조회한다. 페이징 없이 최대 500건이며, 위시 메모도 포함한다. */
-	getPlannedMemos = async ({
-		category,
-		searchQuery,
-	}: {
-		category?: string;
-		searchQuery?: string;
-	} = {}) => {
-		const selectQuery = category
-			? "*, category!inner(id, name, color)"
-			: "*, category(id, name, color)";
-
-		let query = this.supabaseClient
-			.schema(SUPABASE.table.memo)
-			.from(SUPABASE.table.memo)
-			.select(selectQuery, { count: "exact" })
-			.not("plannedDate", "is", null)
-			.is("deleted_at", null)
-			.order("plannedDate", { ascending: true })
-			.order("updated_at", { ascending: false, nullsFirst: false })
-			.limit(PLANNED_MEMOS_LIMIT);
-
-		if (category) {
-			query = query.eq("category.name", category);
-		}
-
-		if (searchQuery) {
-			query = query.or(getMemoSearchFilter(searchQuery));
-		}
-
-		return query;
 	};
 
 	updateMemo = async ({

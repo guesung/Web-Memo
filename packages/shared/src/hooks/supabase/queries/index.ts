@@ -31,7 +31,6 @@ export {
 } from "./useMemoStoreQuery";
 export { default as useMemosInfiniteQuery } from "./useMemosInfiniteQuery";
 export { default as useNoticeQuery } from "./useNoticeQuery";
-export { default as usePlannedMemosQuery } from "./usePlannedMemosQuery";
 export {
 	default as useSamePathMemoQuery,
 	samePathMemoQueryOptions,

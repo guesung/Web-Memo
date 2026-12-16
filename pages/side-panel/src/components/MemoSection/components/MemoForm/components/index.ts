@@ -6,5 +6,4 @@ export { CategorySuggestion } from "./CategorySuggestion";
 export { getSaveStatus } from "./getSaveStatus";
 export { default as MemoFormSkeleton } from "./MemoFormSkeleton";
 export { default as PastMemoNotice } from "./PastMemoNotice";
-export { default as PlanDateButton } from "./PlanDateButton";
 export { default as SaveStatus } from "./SaveStatus";

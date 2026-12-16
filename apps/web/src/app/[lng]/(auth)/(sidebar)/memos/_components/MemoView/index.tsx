@@ -23,7 +23,6 @@ import { MemoListSkeleton } from "./MemoListSkeleton";
 import MemoSortSelect from "./MemoSortSelect";
 import MemoViewFrame from "./MemoViewFrame";
 import { cancelMemoReflow, captureMemoReflow } from "./memoReflow";
-import PlanMemoView from "./PlanMemoView";
 
 /** 현지 날짜는 브라우저에서 계산하여 서버 시간대의 영향을 받지 않는다. */
 const MemoList = dynamic(() => import("./MemoList"), {
@@ -40,10 +39,6 @@ const MemoDomainFilter = dynamic(() => import("./MemoDomainFilter"), {
 /** 라우트 필터에 해당하는 메모 목록과 검색 결과를 표시한다. */
 const MemoView = ({ lng, filter }: IFMemoViewProps) => {
 	useMemoListKeyboardNavigation();
-
-	if (filter === "plan") {
-		return <PlanMemoView lng={lng} />;
-	}
 
 	return <PagedMemoView lng={lng} filter={filter} />;
 };
@@ -195,7 +190,7 @@ interface IFMemoViewProps extends LanguageType {
 	filter: TMemoFilter;
 }
 
-/** 페이지 단위 목록의 언어와 라우트 필터. 읽을 계획은 PlanMemoView가 맡는다. */
+/** 페이지 단위 목록의 언어와 라우트 필터. */
 interface IFPagedMemoViewProps extends LanguageType {
-	filter: Exclude<TMemoFilter, "plan">;
+	filter: TMemoFilter;
 }

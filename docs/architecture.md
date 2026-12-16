@@ -38,7 +38,7 @@ SEO 탭 5개의 컬럼명은 한글로 표시합니다. 기존 영문 헤더가 
 ### 블로그 정주행 수집·조회 경계
 
 토스·당근·긱뉴스 공개 글 카탈로그는 모든 사용자가 공유하고, 구독과 메모 완료만 사용자별로
-계산합니다. 쓰기(수집)와 읽기(앱·웹 조회)는 경로와 인증이 완전히 분리됩니다.
+계산합니다. 화면은 모바일 앱에만 있습니다(웹 화면은 DB-1378에서 제거). 쓰기(수집)와 읽기(앱 조회)는 경로와 인증이 완전히 분리됩니다.
 
 - **수집(쓰기)**: `chore-blog-catalog.yml`(매일 03:17 KST 전체 재순회 + 15분마다 재개
   요청 확인)이 Node 수집기 `.github/scripts/blog-reading/collect.mjs`를 돌립니다. 수집기는
@@ -51,7 +51,7 @@ SEO 탭 5개의 컬럼명은 한글로 표시합니다. 기존 영문 헤더가 
   Supabase Edge Function secret에 같은 값). 조회 전용 `SUPABASE_ACCESS_TOKEN`·가입 트리거용
   `CRON_SECRET`을 재사용하지 않고, 번들·Vercel에 넣지 않습니다. **Vercel에는 service role이
   없습니다** — 웹 서버도 카탈로그를 쓰지 못합니다.
-- **조회(읽기)**: 앱·웹은 로그인 사용자 JWT로 사용자 RPC(`get_blog_reading_page`·
+- **조회(읽기)**: 앱은 로그인 사용자 JWT로 사용자 RPC(`get_blog_reading_page`·
   `get_blog_reading_summary`·`set_blog_subscription`·`request_blog_sync`)만 부릅니다. 범위는
   `auth.uid()`로 고정되고, 수집 상태 테이블(cursor·lease)은 직접 읽을 수 없습니다. 화면의
   '수집 재개'는 요청 큐에 한 줄을 남길 뿐 수집기를 직접 실행하지 않습니다.

@@ -22,6 +22,9 @@ import MemoEmptyState from "./MemoEmptyState";
 import MemoGroup from "./MemoGroup";
 import { MemoListSkeleton } from "./MemoListSkeleton";
 import MemoSearchEmptyState from "./MemoSearchEmptyState";
+import MemoStatusEmptyState, {
+	getStatusFilterOfRoute,
+} from "./MemoStatusEmptyState";
 import { settleMemoReflow } from "./memoReflow";
 
 /** 메모를 브라우저 현지 날짜(정렬 필드 기준)별 카드 그리드로 묶어 상세 화면으로 연결한다. */
@@ -102,6 +105,7 @@ const MemoList = (props: IFMemoListProps) => {
 					lng={props.lng}
 					domain={props.domain}
 					searchQuery={props.searchQuery}
+					route={props.route}
 				/>
 			)}
 			{groups.map((group) => (
@@ -139,18 +143,24 @@ const MemoList = (props: IFMemoListProps) => {
 
 export default MemoList;
 
-/** 목록이 비었을 때 도메인 → 검색어 → 전체 빈 상태 순으로 원인을 가려 보여준다. */
+/** 목록이 비었을 때 도메인 → 검색어 → 상태 필터 → 전체 빈 상태 순으로 원인을 가려 보여준다. */
 const MemoListEmptyState = ({
 	lng,
 	domain,
 	searchQuery,
-}: Pick<IFMemoListProps, "lng" | "domain" | "searchQuery">) => {
+	route,
+}: Pick<IFMemoListProps, "lng" | "domain" | "searchQuery" | "route">) => {
 	if (domain) {
 		return <MemoDomainEmptyState lng={lng} domain={domain} />;
 	}
 
 	if (searchQuery) {
 		return <MemoSearchEmptyState lng={lng} searchQuery={searchQuery} />;
+	}
+
+	const statusFilter = getStatusFilterOfRoute(route);
+	if (statusFilter) {
+		return <MemoStatusEmptyState lng={lng} filter={statusFilter} />;
 	}
 
 	return <MemoEmptyState lng={lng} />;

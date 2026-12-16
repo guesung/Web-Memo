@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { QUERY_KEY } from "@web-memo/shared/constants";
 import { supabaseClientQueryOptions } from "@web-memo/shared/hooks";
+import { analytics } from "@web-memo/shared/modules/analytics";
 import {
 	HighlightService,
 	LocalHighlightService,
@@ -53,6 +54,19 @@ export default function useGuestMigration({ userId }: { userId?: string }) {
 				]);
 			}
 			setStatus(toMigrationStatus(result));
+			if (!result.isSkipped) {
+				const failedCount =
+					result.failedMemoCount + result.failedHighlightCount;
+				analytics.trackEvent({
+					name: "migration_complete",
+					params: {
+						is_success: failedCount === 0,
+						migrated_count:
+							result.migratedMemoCount + result.migratedHighlightCount,
+						failed_count: failedCount,
+					},
+				});
+			}
 		} catch (error) {
 			reportSidePanelError({
 				error,
@@ -61,6 +75,10 @@ export default function useGuestMigration({ userId }: { userId?: string }) {
 				stage: "run",
 			});
 			setStatus({ phase: "partial", migratedMemoCount: 0, failedMemoCount: 0 });
+			analytics.trackEvent({
+				name: "migration_complete",
+				params: { is_success: false, migrated_count: 0, failed_count: 0 },
+			});
 		} finally {
 			isRunningRef.current = false;
 		}

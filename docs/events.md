@@ -6,7 +6,7 @@
 
 - **코드 계약:** [type.ts](../packages/shared/src/modules/analytics/type.ts)의 `TAnalyticsEvent`와 `EVENT_CATEGORY`.
 - **발생 동작:** 아래 호출부 코드가 원천입니다. 타입에 이름이 있어도 실행 경로가 없을 수 있습니다.
-- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301), 메모 정렬 변경 1종(DB-1348)을 더해 97개였고, 읽을 계획 2종·블로그 정주행 7종(DB-1378)을 빼 현재 88개입니다.
+- **문서 검토 기준:** 2026-10-28, master `445ea702`의 81종 명세에 PR #788의 신규 3종을 통합해 총 84개 이름을 기술했습니다. 소개 데모 수동 조작 1종과 웹스토어 리뷰 요청 4종(DB-1264), 주간 메일 복귀 1종(DB-1301), 메모 정렬 변경 1종(DB-1348)을 더해 97개였고, 읽을 계획 2종·블로그 정주행 7종(DB-1378)을 빼 현재 90개입니다.
   기존 81종 문서화는 제품 동작을 바꾸지 않았으며, 신규 3종은 PR #788의 구현을 기준으로 기술했습니다.
   아래 한계는 AS-IS 기록이며, 오류 판정·개인정보 공백을 바람직한 동작으로 승인하는 것은 아닙니다.
 - **운영 확인과 구분:** 코드·테스트를 읽은 사실은 테스트 실행·배포·운영 수신의 증거가 아닙니다.
@@ -340,6 +340,15 @@
 - **단위·중복:** 클릭당 1회. 사용자·메모별 중복 제거 없음.
 - **근거·테스트:** [MemoCandidateList.tsx](../pages/side-panel/src/components/MemoSection/components/MemoCandidateList.tsx); 이벤트 전용 단위 검증 미확인.
 - **한계·이력:** 선택 후 실제 편집·저장 여부는 알 수 없다. candidate_count는 렌더 시점의 길이이며 select 시 최신 값임은 보장하지 않는다. DB-1269. 도입 버전·일자 미확인.
+
+### `migration_complete`
+
+- **질문:** 기기 메모·하이라이트 마이그레이션이 성공하는가? 실패는 얼마나 자주 발생하는가?
+- **발생·제외:** useGuestMigration에서 migrateGuestData가 완료된 뒤 result.isSkipped가 아닐 때 발생. 옮길 항목이 없어 조기 반환하거나 다른 탭이 이미 이전 중(isSkipped)이면 발생하지 않는다. 예외로 catch된 경우에도 partial 상태로 귀결되므로 발생한다.
+- **속성:** 필수 `is_success: boolean`(failed_count=0이면 true), `migrated_count: number`(이전 성공한 메모·하이라이트 합계), `failed_count: number`(이전 실패한 메모·하이라이트 합계).
+- **단위·중복:** run 함수 호출 결과당 1회. 패널 재열기나 로그인 재시도로 run이 다시 실행되면 다시 발생할 수 있다.
+- **근거·테스트:** [useGuestMigration.ts](../pages/side-panel/src/components/MigrationStatus/useGuestMigration.ts); 이벤트 전용 단위 검증 미확인.
+- **한계·이력:** migrated_count·failed_count는 메모와 하이라이트 합계이며 종류별 세부 분해는 없다. 예외 경로(catch)에서는 실제 이전 성공·실패 수를 알 수 없어 각각 0으로 기록한다. 추가된 작업: —. 도입 버전·일자 미확인.
 
 ## 하이라이트·AI·카테고리·설정
 
@@ -794,6 +803,15 @@
 - **단위·중복:** 정상 완료당 1회.
 - **근거·테스트:** [호출 코드](../apps/web/src/modules/guide/useGuide.ts); [가이드 테스트](../apps/web/src/modules/guide/useGuide.test.ts).
 - **한계·이력:** 마지막 단계 학습/이해 증거 아님. DOM 표적이 없는 단계는 생략될 수 있다. DB-1351부터 중도 종료를 제외한다.
+
+### `guide_restart`
+
+- **질문:** 설정에서 첫 사용 가이드를 다시 시작하는 사용자가 얼마나 되는가?
+- **발생·제외:** 설정의 '가이드 다시 보기' 버튼을 누르고 확장이 설치된 상태(manifest !== "NOT_INSTALLED")일 때, 로컬 가이드 상태를 초기화한 직후 발생. 확장이 감지되지 않으면 안내 메시지를 보여주고 발생하지 않는다.
+- **속성:** 이벤트 전용 속성 없음.
+- **단위·중복:** 버튼 클릭당 1회. 사용자별 중복 제거 없음.
+- **근거·테스트:** [SettingGuide.tsx](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/memos/setting/_components/Setting/SettingGuide.tsx); 이벤트 전용 단위 검증 미확인.
+- **한계·이력:** 가이드 실제 완료 여부는 별도 guide_finish 이벤트로 측정한다. 추가된 작업: —. 도입 버전·일자 미확인.
 
 ### `install_guide_view`
 

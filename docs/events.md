@@ -637,10 +637,10 @@
 
 - **질문:** 도착한 메모 뷰와 보기 방식은 무엇인가?
 - **발생·제외:** TrackViewChange의 pathname/searchParams effect. 직접 진입·검색 매개변수 변경도 포함하며 단순 사이드바 클릭에 한정하지 않는다.
-- **속성:** 필수 `view: string`; 현재 all/highlights/trash/setting/wish/star/reading/category. 선택 `layout: "grid" | "list" | "domain"`는 4개 메모 목록 경로에서만.
+- **속성:** 필수 `view: string`; 현재 all/highlights/favorites/trash/setting/wish/star/reading/category. 선택 `layout: "grid" | "list" | "domain"`는 4개 메모 목록 경로에서만.
 - **단위·중복:** effect 실행당 1회; 동일 뷰/레이아웃 값의 전역 중복 제거 없음.
 - **근거·테스트:** [호출 코드](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/_components/TrackViewChange/index.tsx); [관련 테스트](../apps/web/src/app/%5Blng%5D/%28auth%29/%28sidebar%29/_components/TrackViewChange/index.test.ts).
-- **한계·이력:** 뷰별 실제 콘텐츠 표시 성공이나 읽음을 보장하지 않음. 현재 경로/쿼리 해석 결과를 기록하므로 경로 이름만으로 뷰를 역추정하지 않는다. DB-1186. 도입 버전·일자 미확인.
+- **한계·이력:** 뷰별 실제 콘텐츠 표시 성공이나 읽음을 보장하지 않음. 현재 경로/쿼리 해석 결과를 기록한다. 위시·중요·읽는 중은 경로(`/memos/wish`·`/memos/star`·`/memos/reading`)로, category는 `/memos`의 `category` 쿼리로만 판정하도록 바뀌었다(예전 `isWish`·`isStar`·`isReading` 쿼리는 더 읽지 않고, 즐겨찾기 경로는 favorites로 분리). 이 변경 전후의 wish/star/reading/category/favorites 값은 같은 기준이 아니다. DB-1186, DB-1378. 도입 버전·일자 미확인.
 
 ### `login_start`
 

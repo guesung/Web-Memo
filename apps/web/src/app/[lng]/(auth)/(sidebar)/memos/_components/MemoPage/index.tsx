@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import type { TMemoFilter, TMemoSearchParams } from "../../_types";
 import MemoSearchForm from "../MemoSearchForm";
 import MemoSearchFormProvider from "../MemoSearchFormProvider";
+import MemoStatusFilter from "../MemoStatusFilter";
 import ClientMemoView from "../MemoView/ClientMemoView";
 import { MemoViewSkeleton } from "../MemoView/MemoListSkeleton";
 import MemoListHydrationBoundary from "./MemoListHydrationBoundary";
@@ -44,9 +45,10 @@ export default async function MemoPage({
 
 			<div className="flex flex-col px-4 md:px-6 py-4">
 				<MemoSearchFormProvider>
-					<div className="mb-6">
+					<div className="mb-4">
 						<MemoSearchForm lng={lng} />
 					</div>
+					<MemoStatusFilter lng={lng} />
 					{/*
 					 * 비동기 경계는 Suspense 바깥에 둔다. 안에 두면 서버가 이 Suspense를 폴백 먼저·내용 나중으로
 					 * 나눠 스트리밍해, 브라우저가 목록 자리를 늦은(Idle) 레인에서 하이드레이션하고 목록 공개도 그만큼

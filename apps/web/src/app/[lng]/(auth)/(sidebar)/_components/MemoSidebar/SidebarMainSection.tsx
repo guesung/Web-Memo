@@ -2,18 +2,12 @@ import type { LanguageType } from "@src/modules/i18n";
 import getTranslation from "@src/modules/i18n/util.server";
 import { PATHS } from "@web-memo/shared/constants";
 import { SidebarGroup, SidebarMenu } from "@web-memo/ui";
-import {
-	Bookmark,
-	BookOpen,
-	Heart,
-	Highlighter,
-	Home,
-	Star,
-} from "lucide-react";
+import { Bookmark, Highlighter, Home } from "lucide-react";
 
+import { MEMO_STATUS_PATHS } from "../../_utils/memoStatusPaths";
 import SidebarNavItem from "./SidebarNavItem";
 
-/** 메모 종류별 탐색 항목을 표시하는 섹션. */
+/** 메모 종류별 탐색 항목을 표시하는 섹션. 위시·읽는 중·중요는 「내 메모」 안의 상태 필터다. */
 const SidebarMainSection = async ({ lng }: LanguageType) => {
 	const { t } = await getTranslation(lng);
 
@@ -23,39 +17,10 @@ const SidebarMainSection = async ({ lng }: LanguageType) => {
 				<SidebarNavItem
 					lng={lng}
 					href={PATHS.memos}
+					activePaths={MEMO_STATUS_PATHS}
 					label={t("sideBar.memo")}
 					icon={<Home size={16} className="text-primary" />}
 					iconChipClassName="bg-primary/10 group-hover:bg-primary/20"
-				/>
-				<SidebarNavItem
-					lng={lng}
-					href={PATHS.memosWish}
-					label={t("sideBar.wishList")}
-					icon={
-						<Heart size={16} className="text-pink-600 dark:text-pink-400" />
-					}
-					iconChipClassName="bg-pink-100 dark:bg-pink-900/30 group-hover:bg-pink-200 dark:group-hover:bg-pink-800/40"
-				/>
-				<SidebarNavItem
-					lng={lng}
-					href={PATHS.memosStar}
-					label={t("sideBar.importantMemo")}
-					icon={
-						<Star size={16} className="text-amber-600 dark:text-amber-400" />
-					}
-					iconChipClassName="bg-amber-100 dark:bg-amber-900/30 group-hover:bg-amber-200 dark:group-hover:bg-amber-800/40"
-				/>
-				<SidebarNavItem
-					lng={lng}
-					href={PATHS.memosReading}
-					label={t("sideBar.readingMemo")}
-					icon={
-						<BookOpen
-							size={16}
-							className="text-emerald-600 dark:text-emerald-400"
-						/>
-					}
-					iconChipClassName="bg-emerald-100 dark:bg-emerald-900/30 group-hover:bg-emerald-200 dark:group-hover:bg-emerald-800/40"
 				/>
 				<SidebarNavItem
 					lng={lng}

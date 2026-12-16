@@ -6,6 +6,9 @@ import { DEFAULT_CATEGORY_COLOR, PATHS } from "@web-memo/shared/constants";
 import type { CategoryRow } from "@web-memo/shared/types";
 import { cn } from "@web-memo/shared/utils";
 import { SidebarMenuButton, SidebarMenuItem } from "@web-memo/ui";
+import { usePathname } from "next/navigation";
+
+import { findMemoStatusPath } from "../../../_utils/memoStatusPaths";
 
 import SidebarCategoryContextMenu from "./categoryContextMenu";
 import SidebarCategoryNameInput from "./categoryNameInput";
@@ -21,6 +24,9 @@ export default function SidebarCategoryItem({
 	onCancel,
 }: SidebarCategoryItemProps) {
 	const categoryColor = category.color || DEFAULT_CATEGORY_COLOR;
+	// 위시·읽는 중·중요 필터에서 카테고리를 바꿔도 필터를 유지한다
+	const pathname = usePathname();
+	const categoryPath = findMemoStatusPath(lng, pathname) ?? PATHS.memos;
 
 	return (
 		<SidebarMenuItem>
@@ -61,7 +67,7 @@ export default function SidebarCategoryItem({
 						<LocalizedLink
 							lng={lng}
 							href={{
-								pathname: PATHS.memos,
+								pathname: categoryPath,
 								query: { category: category.name },
 							}}
 							className="w-full"

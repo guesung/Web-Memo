@@ -130,7 +130,10 @@ test("다크 데스크톱 category 슬롯의 치수와 내부 이동 중 pending
 		});
 	}).toPass({ timeout: 2_000, intervals: [50, 100, 200] });
 	expect(await category.isVisible()).toBe(true);
-	await sidebar.locator(`a[href$="${PATHS.memosWish}"]`).click();
+	await page
+		.getByRole("navigation", { name: "메모 종류" })
+		.locator(`a[href$="${PATHS.memosWish}"]`)
+		.click();
 	await expect(page).toHaveURL(new RegExp(`${PATHS.memosWish}$`));
 	expect(browserCategoryGets).toBe(0);
 	await navigation;

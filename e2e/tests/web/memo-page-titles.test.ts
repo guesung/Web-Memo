@@ -45,13 +45,7 @@ test.describe("메모 페이지 브라우저 제목 (Mocked)", () => {
 					true;
 			});
 			const sidebar = page.locator('[data-sidebar="sidebar"]');
-			for (const route of [
-				ROUTES[1],
-				ROUTES[2],
-				ROUTES[3],
-				ROUTES[4],
-				ROUTES[0],
-			]) {
+			for (const route of [ROUTES[4], ROUTES[5], ROUTES[0]]) {
 				await sidebar
 					.getByRole("link", { name: route[lng], exact: true })
 					.click();

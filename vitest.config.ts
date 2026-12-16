@@ -27,6 +27,8 @@ export default defineConfig({
 			"e2e/node_modules/**",
 			"**/node_modules/**",
 			"**/dist/**",
+			// pnpm test:mutation(Stryker)이 실패하면 샌드박스 복사본이 남는다. 그 안의 테스트까지 돌지 않게 뺀다.
+			".stryker-tmp/**",
 		],
 		globals: true,
 	},

@@ -361,7 +361,16 @@ export type TAnalyticsEvent =
 			params: { position: "above" | "below" };
 	  }
 	| { name: "category_filter_apply" }
-	| { name: "install_guide_step_reach"; params: { step: number } };
+	| { name: "install_guide_step_reach"; params: { step: number } }
+	| {
+			name: "migration_complete";
+			params: {
+				is_success: boolean;
+				migrated_count: number;
+				failed_count: number;
+			};
+	  }
+	| { name: "guide_restart" };
 
 /** 이벤트 이름만 추린 유니온. */
 export type TAnalyticsEventName = TAnalyticsEvent["name"];
@@ -466,4 +475,6 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	highlight_bubble_position_change: "engagement",
 	category_filter_apply: "engagement",
 	install_guide_step_reach: "engagement",
+	migration_complete: "core_action",
+	guide_restart: "engagement",
 };

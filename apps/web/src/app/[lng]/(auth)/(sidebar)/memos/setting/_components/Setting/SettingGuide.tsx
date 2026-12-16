@@ -4,6 +4,7 @@ import { useGetExtensionManifest } from "@src/hooks";
 import type { LanguageType } from "@src/modules/i18n";
 import useTranslation from "@src/modules/i18n/util.client";
 import { EXTERNAL_LINK, PATHS } from "@web-memo/shared/constants";
+import { analytics } from "@web-memo/shared/modules/analytics";
 import { LocalStorage } from "@web-memo/shared/modules/local-storage";
 import { Button } from "@web-memo/ui";
 import { useRouter } from "next/navigation";
@@ -31,6 +32,7 @@ export default function SettingGuide({ lng }: IFSettingGuideProps) {
 		LocalStorage.remove("guide");
 		LocalStorage.remove("guideDismissed");
 		localStorage.removeItem("installGuideVisited");
+		analytics.trackEvent({ name: "guide_restart" });
 		router.push(`/${lng}${PATHS.memos}`);
 	};
 

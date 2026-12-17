@@ -42,10 +42,10 @@ export const initSentry = async () => {
 
 		tracesSampleRate: 1.0,
 		release: isExtension() ? chrome.runtime.getManifest().version : undefined,
-		// supabase-js가 자동 등록한 onAuthStateChange가 auth-js 락 획득 타임아웃 때 catch 없이 흘리는 AbortError라 사용자 영향 없는 노이즈다.
 		beforeSend: (event) => {
 			const exception = event.exception?.values?.[0];
 
+			// supabase-js가 자동 등록한 onAuthStateChange가 auth-js 락 획득 타임아웃 때 catch 없이 흘리는 AbortError라 사용자 영향 없는 노이즈다.
 			const isUnhandledAbortError =
 				exception?.type === "AbortError" &&
 				exception.value === "signal is aborted without reason" &&
@@ -53,6 +53,18 @@ export const initSentry = async () => {
 					"auto.browser.global_handlers.onunhandledrejection";
 
 			if (isUnhandledAbortError) {
+				return null;
+			}
+
+			// 토큰 자동 갱신 중 세션을 저장할 때 Chrome 내부 스토리지(LevelDB)가 디스크 공간 부족으로 쓰기에
+			// 실패한 것이다. 사용자 기기 디스크 문제라 코드로 고칠 수 없고, supabase-js도 이미 재시도 가능한
+			// transient 오류로 보고 넘긴다.
+			const isStorageOutOfSpaceError =
+				exception?.type === "Error" &&
+				typeof exception.value === "string" &&
+				exception.value.includes("FILE_ERROR_NO_SPACE");
+
+			if (isStorageOutOfSpaceError) {
 				return null;
 			}
 

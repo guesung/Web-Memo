@@ -9,6 +9,8 @@ import type {
 	GetHighlightsByUrlResponse,
 	IFCreateHighlightPayload,
 	IFEditHighlightPayload,
+	IFGuestPageMemosPayload,
+	IFGuestPageMemosResponse,
 	IFPendingGuestCountResponse,
 	IFSettingUpdatedPayload,
 	IFSyncLoginStatusPayload,
@@ -52,6 +54,11 @@ export const bridge = createBridge({
 	GET_PENDING_GUEST_COUNT: defineMessage<void, IFPendingGuestCountResponse>(
 		"toExtension",
 	),
+	/** 설치 가이드가 로그인 전에 이 기기에 저장된 현재 페이지의 메모를 묻는다. */
+	GET_GUEST_PAGE_MEMOS: defineMessage<
+		IFGuestPageMemosPayload,
+		IFGuestPageMemosResponse
+	>("toExtension"),
 	CREATE_HIGHLIGHT: defineMessage<
 		IFCreateHighlightPayload,
 		TCreateHighlightResponse

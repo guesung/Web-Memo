@@ -1,4 +1,4 @@
-import type { HighlightRow } from "../../types";
+import type { HighlightRow, MemoRow } from "../../types";
 import type { HighlightMemoLink } from "../../types/highlightMemo";
 import type { HighlightAnchor } from "../highlight/types";
 import type { Category } from "./constant";
@@ -105,6 +105,22 @@ export interface IFSyncLoginStatusPayload {
 /** 웹 로그아웃 전에 확장이 알려 주는, 계정으로 아직 옮기지 못한 메모 개수. */
 export interface IFPendingGuestCountResponse {
 	count: number;
+}
+
+/** 로그인 전 기기 메모를 조회할 페이지 주소. */
+export interface IFGuestPageMemosPayload {
+	url: string;
+}
+
+/** 설치 가이드가 첫 메모 저장을 판정하는 데 쓰는 기기 메모 필드. */
+export type IFGuestPageMemo = Pick<
+	MemoRow,
+	"id" | "memo" | "created_at" | "updated_at"
+>;
+
+/** 이 기기의 비로그인 메모. 알 수 없으면 빈 배열이다. */
+export interface IFGuestPageMemosResponse {
+	memos: IFGuestPageMemo[];
 }
 
 /** 실제 변경된 행 또는 검증·인증·저장 오류. */

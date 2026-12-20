@@ -9,13 +9,16 @@ import { getPageKey, MemoService } from "@web-memo/shared/utils";
 import { getSupabaseClient } from "@web-memo/shared/utils/web";
 import { CheckIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { hasNewSavedMemo } from "./installGuideMemoStatus";
 import { useInstallGuideProgress } from "./installGuideProgress";
-import { getActiveStepIndex } from "./installGuideStepIndex";
+import {
+	getActiveStepIndex,
+	getCompletedStepCount,
+} from "./installGuideStepIndex";
 
 /**
- * 설치 가이드의 세 단계. 패널이 열리면 2단계(로그인)로, 로그인까지 하면 3단계(메모)로 강조를 옮긴다.
+ * 설치 가이드의 두 단계. 패널이 열리면 2단계(메모 쓰기)로 강조를 옮기고, 첫 메모가 저장되면 두 단계 모두 완료로 바꾼다.
  */
 export function InstallGuideSteps({
 	lng,
@@ -25,8 +28,12 @@ export function InstallGuideSteps({
 	memoPendingLabel,
 	memoSavedLabel,
 }: InstallGuideStepsProps) {
-	const { isPanelOpen, isLoggedIn } = useInstallGuideProgress();
-	const activeIndex = getActiveStepIndex({ isPanelOpen, isLoggedIn });
+	const { isPanelOpen, isLoggedIn, hasSavedMemo } = useInstallGuideProgress();
+	const activeIndex = getActiveStepIndex({ isPanelOpen });
+	const completedStepCount = getCompletedStepCount({
+		isPanelOpen,
+		hasSavedMemo,
+	});
 	const [startedAt] = useState(() => Date.now());
 	const isMountedRef = useRef(false);
 
@@ -53,13 +60,15 @@ export function InstallGuideSteps({
 		<div className="md:col-span-2">
 			<ol className="flex flex-col gap-3">
 				{steps.map((step, index) => {
-					const isCompleted = index < activeIndex;
+					const isCompleted = index < completedStepCount;
 
 					return (
 						<li
 							key={step.title}
-							aria-current={index === activeIndex ? "step" : undefined}
-							className={`flex gap-4 rounded-lg border bg-card p-5 transition-opacity ${index === activeIndex ? "border-primary" : "border-border"} ${isCompleted ? "opacity-60" : ""}`}
+							aria-current={
+								index === activeIndex && !isCompleted ? "step" : undefined
+							}
+							className={`flex gap-4 rounded-lg border bg-card p-5 transition-opacity ${index === activeIndex && !isCompleted ? "border-primary" : "border-border"} ${isCompleted ? "opacity-60" : ""}`}
 						>
 							<span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary">
 								{isCompleted ? (
@@ -80,7 +89,7 @@ export function InstallGuideSteps({
 			</ol>
 			<MemoLink
 				lng={lng}
-				isActive={activeIndex === 2}
+				isActive={isPanelOpen && isLoggedIn}
 				startedAt={startedAt}
 				label={memoLinkLabel}
 				pendingLabel={memoPendingLabel}
@@ -100,8 +109,7 @@ function MemoLink({
 }: MemoLinkProps) {
 	const router = useRouter();
 	const [url, setUrl] = useState("");
-	const [isSaved, setIsSaved] = useState(false);
-	const markSaved = useCallback(() => setIsSaved(true), []);
+	const { hasSavedMemo: isSaved, markMemoSaved } = useInstallGuideProgress();
 	const handleMemoClick = () => {
 		void analytics
 			.trackEvent({ name: "install_guide_memos_click" })
@@ -122,7 +130,7 @@ function MemoLink({
 				<MemoStatusWatcher
 					url={url}
 					startedAt={startedAt}
-					onSaved={markSaved}
+					onSaved={markMemoSaved}
 				/>
 			)}
 			<output className="mb-2 block text-xs text-muted-foreground">

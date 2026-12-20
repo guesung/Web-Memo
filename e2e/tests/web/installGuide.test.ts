@@ -52,7 +52,7 @@ test.describe("비로그인 설치 가이드", () => {
 		await setupSupabaseMocks(page, store);
 	});
 
-	test("로그인 없이 설치 가이드의 패널 열기 버튼과 세 단계를 볼 수 있다.", async ({
+	test("로그인 없이 설치 가이드의 패널 열기 버튼과 두 단계를 볼 수 있다.", async ({
 		page,
 	}) => {
 		const response = await page.goto("/ko/install?ext_cid=install-guide-test");
@@ -63,7 +63,7 @@ test.describe("비로그인 설치 가이드", () => {
 			"install-guide-test",
 		);
 		await expect(page.locator("main h1")).toBeVisible();
-		await expect(page.locator("main ol > li")).toHaveCount(3);
+		await expect(page.locator("main ol > li")).toHaveCount(2);
 		await expect(
 			page.getByRole("button", { name: "사이드 패널 열기" }),
 		).toBeVisible();
@@ -124,7 +124,7 @@ test.describe("비로그인 설치 가이드", () => {
 		await expect(steps.nth(1)).toHaveAttribute("aria-current", "step");
 	});
 
-	test("패널을 연 뒤 다른 창에서 로그인하면 3단계가 활성화되고 앞 단계가 완료된다.", async ({
+	test("패널을 연 뒤 다른 창에서 로그인해도 2단계를 유지하고 하단 로그인 안내가 사라진다.", async ({
 		page,
 	}) => {
 		await stubExtensionBridge(page, { panelOpenOnClick: false });
@@ -135,28 +135,29 @@ test.describe("비로그인 설치 가이드", () => {
 
 		const steps = page.locator("main ol > li");
 		await expect(steps.nth(1)).toHaveAttribute("aria-current", "step");
+		await expect(page.locator('main a[href*="/login"]')).toHaveCount(1);
 		await restoreWebAuthCookies(page.context());
 
-		await expect(steps.nth(2)).toHaveAttribute("aria-current", "step");
+		await expect(page.locator('main a[href*="/login"]')).toHaveCount(0);
+		await expect(steps.nth(1)).toHaveAttribute("aria-current", "step");
 		await expect(steps.nth(0).getByLabel("완료")).toBeVisible();
-		await expect(steps.nth(1).getByLabel("완료")).toBeVisible();
 	});
 
 	for (const copy of [
 		{
 			lng: "ko",
 			openPanel: "사이드 패널 열기",
-			stepTitle: "웹페이지를 보면서 메모를 작성해요",
+			stepTitle: "바로 메모를 써요",
 			memoButton: "내 메모 보기",
-			pending: "첫 메모를 작성하면 확인할 수 있어요.",
+			pending: "첫 메모를 작성하면 여기에 표시돼요.",
 			saved: "메모가 저장됐어요.",
 		},
 		{
 			lng: "en",
 			openPanel: "Open side panel",
-			stepTitle: "Write a memo while browsing",
+			stepTitle: "Start writing right away",
 			memoButton: "View my memos",
-			pending: "Write your first memo to view it here.",
+			pending: "Your first memo will show up here once you write it.",
 			saved: "Your memo has been saved.",
 		},
 	] as const) {
@@ -180,7 +181,7 @@ test.describe("비로그인 설치 가이드", () => {
 			await page.getByRole("button", { name: copy.openPanel }).click();
 			await restoreWebAuthCookies(page.context());
 
-			const step = page.locator("main ol > li").nth(2);
+			const step = page.locator("main ol > li").nth(1);
 			const memoButton = page.getByRole("button", { name: copy.memoButton });
 			await expect(step).toHaveAttribute("aria-current", "step");
 			await expect(step).toContainText(copy.stepTitle);
@@ -241,7 +242,7 @@ test.describe("비로그인 설치 가이드", () => {
 		await expect(page.getByTestId("google-login-button")).toBeVisible();
 	});
 
-	test("모바일에서는 미리보기 다음에 세 단계가 세로로 배치된다.", async ({
+	test("모바일에서는 미리보기 다음에 두 단계가 세로로 배치된다.", async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 390, height: 844 });
@@ -260,7 +261,7 @@ test.describe("비로그인 설치 가이드", () => {
 		expect(stepsBox.y).toBeGreaterThanOrEqual(previewBox.y + previewBox.height);
 	});
 
-	test("데스크톱에서는 미리보기 왼쪽과 세 단계 오른쪽이 나란히 보인다.", async ({
+	test("데스크톱에서는 미리보기 왼쪽과 두 단계 오른쪽이 나란히 보인다.", async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 900 });

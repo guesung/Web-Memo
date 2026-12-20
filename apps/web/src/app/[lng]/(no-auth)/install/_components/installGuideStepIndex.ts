@@ -1,14 +1,24 @@
 /**
  * 설치 가이드에서 지금 강조할 단계의 위치(0부터)를 정한다.
- * @description 패널을 연 적이 없으면 웹에 이미 로그인돼 있어도 1단계에 둔다. 다음 할 일이 패널 열기이기 때문이다.
+ * @description 패널을 열기 전에는 1단계, 연 뒤에는 로그인 여부와 상관없이 2단계(메모 쓰기)다.
  */
 export const getActiveStepIndex = ({
 	isPanelOpen,
-	isLoggedIn,
 }: {
 	isPanelOpen: boolean;
-	isLoggedIn: boolean;
+}) => (isPanelOpen ? 1 : 0);
+
+/**
+ * 완료 표시할 단계의 수를 정한다.
+ * @description 첫 메모가 저장되면 2단계까지 완료다. 패널만 열었다면 1단계까지다.
+ */
+export const getCompletedStepCount = ({
+	isPanelOpen,
+	hasSavedMemo,
+}: {
+	isPanelOpen: boolean;
+	hasSavedMemo: boolean;
 }) => {
-	if (!isPanelOpen) return 0;
-	return isLoggedIn ? 2 : 1;
+	if (hasSavedMemo) return 2;
+	return isPanelOpen ? 1 : 0;
 };

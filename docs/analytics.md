@@ -85,7 +85,7 @@ https://www.webmemo.xyz/ko/introduce?utm_source=threads&utm_medium=social&utm_ca
 `core_action`은 분류이지 저장 성공·실제 읽음의 증명이 아닙니다. 자동 수집 `page_view`,
 서버 Measurement Protocol, 확장 전송은 경로가 다르므로 명세의 공통 계약과 개별 예외를 함께 봅니다.
 
-**신규 이벤트 (8종 — 이 중 `plan_past_section_expand`·`blog_reading_sort_change`·`blog_source_filter_change` 3종은 DB-1378에서 제거)**
+**신규 이벤트 (9종 — 이 중 `plan_past_section_expand`·`blog_reading_sort_change`·`blog_source_filter_change` 3종은 DB-1378에서 제거)**
 
 | 이름 | 분류 | 속성 |
 | --- | --- | --- |
@@ -96,7 +96,8 @@ https://www.webmemo.xyz/ko/introduce?utm_source=threads&utm_medium=social&utm_ca
 | `blog_reading_sort_change` | `engagement` | `sort: TBlogReadingSort` |
 | `blog_source_filter_change` | `engagement` | `is_all: boolean` |
 | `category_filter_apply` | `engagement` | 없음 |
-| `install_guide_step_reach` | `engagement` | `step: number` |
+| `install_guide_step_reach` | `engagement` | `step_name: "panel_open"` (DB-1383 배포 이후. 이전에는 `step: number`) |
+| `install_guide_memo_saved` | `engagement` | `source: "guest" \| "server"` |
 
 ## 앱(apps/app)
 
@@ -142,6 +143,11 @@ develop push로 Play 내부 테스트에 올라간 빌드도 섞입니다.
 `hero`·`recommendation`·`final`·`install_check_dialog` 값을 구분합니다.
 같은 날 `step_name`(`가이드 단계`), `event_category`(`이벤트 분류`),
 `source`(`메모 카테고리 변경 경로`)도 이벤트 범위로 등록했습니다.
+
+설치 가이드 이벤트(DB-1383)는 등록된 `source`·`position`·`step_name`을 재사용하며, GA 표시 이름과 이 이벤트에서의 의미가 다릅니다.
+`install_guide_memo_saved`의 `source`(표시 이름 `메모 카테고리 변경 경로`)는 `guest`(로그인 전 기기 메모에서 감지)·`server`(로그인 상태의 서버 조회에서 감지),
+`install_guide_login_click`의 `position`(표시 이름 `설치 버튼 위치`)은 `notice`(하단 로그인 안내)·`after_save`(첫 메모 저장 뒤 버튼),
+`install_guide_step_reach`의 `step_name`(표시 이름 `가이드 단계`)은 `panel_open`입니다. 표시 이름만 보고 다른 이벤트의 값과 합치지 않습니다.
 
 `extension_version`은 2026-09-26에 `확장 버전`으로 등록했습니다. 확장이 보내는 모든 커스텀
 이벤트에 매니페스트 버전(`chrome.runtime.getManifest().version`)을 공통 파라미터로 싣고, 웹

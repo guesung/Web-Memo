@@ -392,7 +392,7 @@
 		},
 		"lead": "Open the side panel to start right on this page.",
 		"previewLabel": "Preview of a browser page and the Web Memo side panel",
-		"previewCaption": "Preview only · Sign in to open the real editor",
+		"previewCaption": "Usage preview · You can write right away without signing in",
 		"preview": {
 			"page": "The page you're reading",
 			"url": "Page title and address",
@@ -405,18 +405,19 @@
 				"description": "Use the button above, the Web Memo icon in the toolbar, or Alt+S."
 			},
 			"write": {
-				"title": "Sign in to save",
-				"description": "Press Sign in in the panel to start with your Google or Kakao account."
-			},
-			"save": {
-				"title": "Write a memo while browsing",
-				"description": "Write your thoughts beside the page you're reading. Your memo saves automatically."
+				"title": "Start writing right away",
+				"description": "No sign-in needed. Write beside the page you're reading, and your memo saves automatically."
 			}
 		},
 		"memoLink": {
 			"cta": "View my memos",
-			"pending": "Write your first memo to view it here.",
-			"saved": "Your memo has been saved."
+			"pending": "Your first memo will show up here once you write it.",
+			"saved": "Your memo has been saved.",
+			"guestSaved": "Your memo is saved on this device.",
+			"guestLogin": {
+				"cta": "Sign in to see it on other devices",
+				"note": "When you sign in, memos written on this device move to your account."
+			}
 		},
 		"openPanel": {
 			"cta": "Open side panel",
@@ -424,8 +425,9 @@
 			"failure": "Didn't open? Pin Web Memo from the puzzle icon next to the address bar, then click its icon."
 		},
 		"webLogin": {
-			"prefix": "Already have an account?",
-			"cta": "Sign in on the web"
+			"prefix": "To see your memos on other devices,",
+			"cta": "sign in",
+			"suffix": " · Memos written on this device move to your account"
 		},
 		"stepCompleted": "Done"
 	},

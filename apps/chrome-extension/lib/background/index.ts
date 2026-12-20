@@ -5,6 +5,7 @@ import {
 	handleCreateHighlightMemo,
 	handleGetHighlightMemoLinks,
 } from "./highlightMemo";
+import { handleGetGuestPageMemos } from "./getGuestPageMemos";
 import { handleGetPendingGuestCount } from "./getPendingGuestCount";
 import { handleFocusHighlight, notifyHighlightChange } from "./highlightPanel";
 import { notifyQuietly } from "./notifyQuietly";
@@ -174,6 +175,11 @@ bridge.handle.OPEN_SIDE_PANEL_FROM_WEB(handleOpenSidePanelFromWeb);
 // 웹이 로그아웃 전에 계정으로 옮기지 못한 메모 개수를 묻는다.
 bridge.handle.GET_PENDING_GUEST_COUNT(async (_, sender, sendResponse) => {
 	sendResponse(await handleGetPendingGuestCount(sender));
+});
+
+// 설치 가이드가 로그인 전에 이 기기에 저장된 현재 페이지의 메모를 묻는다.
+bridge.handle.GET_GUEST_PAGE_MEMOS(async (payload, sender, sendResponse) => {
+	sendResponse(await handleGetGuestPageMemos(payload, sender));
 });
 
 bridge.handle.FOCUS_HIGHLIGHT(async (payload, sender, sendResponse) => {

@@ -248,16 +248,13 @@ test.describe("비로그인 설치 가이드", () => {
 		page,
 	}) => {
 		await stubExtensionBridge(page, { panelOpenOnClick: true });
-		await page.addInitScript(() => {
-			const events: Array<{ name: string; params: unknown }> = [];
-			Object.defineProperty(window, "__installGuideEvents", { value: events });
-			Object.defineProperty(window, "gtag", {
-				configurable: true,
-				get: () => (command: string, name: string, params: unknown) => {
-					if (command === "event") events.push({ name, params });
-				},
-				set: () => undefined,
-			});
+		// E2E가 쓰는 개발 빌드는 이벤트를 gtag로 보내지 않고 콘솔에만 남긴다.
+		const savedEvents: Promise<{ source: string }>[] = [];
+		page.on("console", (message) => {
+			if (!message.text().startsWith("[analytics] install_guide_memo_saved")) {
+				return;
+			}
+			savedEvents.push(message.args()[1].jsonValue());
 		});
 		await page.goto("/ko/install?ext_cid=install-guide-test");
 		await page.getByRole("button", { name: "사이드 패널 열기" }).click();
@@ -289,17 +286,8 @@ test.describe("비로그인 설치 가이드", () => {
 		).toBeVisible();
 		await expect(bottomLoginLink).toHaveCount(0);
 		await page.waitForTimeout(1_500);
-		const savedEvents = await page.evaluate(() =>
-			(
-				window as unknown as {
-					__installGuideEvents: Array<{ name: string; params: unknown }>;
-				}
-			).__installGuideEvents.filter(
-				(event) => event.name === "install_guide_memo_saved",
-			),
-		);
 		expect(savedEvents).toHaveLength(1);
-		expect(savedEvents[0].params).toMatchObject({ source: "guest" });
+		expect(await savedEvents[0]).toMatchObject({ source: "guest" });
 
 		const loginButton = page.getByRole("link", {
 			name: "로그인하고 다른 기기에서도 보기",

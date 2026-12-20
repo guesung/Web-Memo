@@ -412,7 +412,12 @@
 		"memoLink": {
 			"cta": "View my memos",
 			"pending": "Your first memo will show up here once you write it.",
-			"saved": "Your memo has been saved."
+			"saved": "Your memo has been saved.",
+			"guestSaved": "Your memo is saved on this device.",
+			"guestLogin": {
+				"cta": "Sign in to see it on other devices",
+				"note": "When you sign in, memos written on this device move to your account."
+			}
 		},
 		"openPanel": {
 			"cta": "Open side panel",

@@ -55,11 +55,17 @@ export default async function InstallGuide({ lng, extCid }: InstallGuideProps) {
 						</div>
 						<InstallGuideSteps
 							lng={lng}
+							extCid={extCid}
 							steps={steps}
 							completedLabel={t("installGuide.stepCompleted")}
-							memoLinkLabel={t("installGuide.memoLink.cta")}
-							memoPendingLabel={t("installGuide.memoLink.pending")}
-							memoSavedLabel={t("installGuide.memoLink.saved")}
+							memoStatusLabels={{
+								pending: t("installGuide.memoLink.pending"),
+								saved: t("installGuide.memoLink.saved"),
+								memosCta: t("installGuide.memoLink.cta"),
+								guestSaved: t("installGuide.memoLink.guestSaved"),
+								guestLoginCta: t("installGuide.memoLink.guestLogin.cta"),
+								guestLoginNote: t("installGuide.memoLink.guestLogin.note"),
+							}}
 						/>
 					</div>
 

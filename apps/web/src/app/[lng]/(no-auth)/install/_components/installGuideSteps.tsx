@@ -2,33 +2,33 @@
 
 import { getLocalizedHref } from "@src/components/LocalizedLink/getLocalizedHref";
 import type { Language } from "@src/modules/i18n";
-import { useQuery } from "@tanstack/react-query";
-import { PATHS, QUERY_KEY } from "@web-memo/shared/constants";
+import { PATHS } from "@web-memo/shared/constants";
 import { analytics } from "@web-memo/shared/modules/analytics";
-import { getPageKey, MemoService } from "@web-memo/shared/utils";
-import { getSupabaseClient } from "@web-memo/shared/utils/web";
 import { CheckIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { hasNewSavedMemo } from "./installGuideMemoStatus";
+import {
+	InstallGuideMemoWatcher,
+	type MemoSource,
+} from "./installGuideMemoWatcher";
 import { useInstallGuideProgress } from "./installGuideProgress";
 import {
 	getActiveStepIndex,
 	getCompletedStepCount,
 } from "./installGuideStepIndex";
+import { LoginCTA } from "./loginCTA";
 
 /**
  * 설치 가이드의 두 단계. 패널이 열리면 2단계(메모 쓰기)로 강조를 옮기고, 첫 메모가 저장되면 두 단계 모두 완료로 바꾼다.
  */
 export function InstallGuideSteps({
 	lng,
+	extCid,
 	steps,
 	completedLabel,
-	memoLinkLabel,
-	memoPendingLabel,
-	memoSavedLabel,
+	memoStatusLabels,
 }: InstallGuideStepsProps) {
-	const { isPanelOpen, isLoggedIn, hasSavedMemo } = useInstallGuideProgress();
+	const { isPanelOpen, hasSavedMemo } = useInstallGuideProgress();
 	const activeIndex = getActiveStepIndex({ isPanelOpen });
 	const completedStepCount = getCompletedStepCount({
 		isPanelOpen,
@@ -87,29 +87,33 @@ export function InstallGuideSteps({
 					);
 				})}
 			</ol>
-			<MemoLink
+			<MemoStatus
 				lng={lng}
-				isActive={isPanelOpen && isLoggedIn}
+				extCid={extCid}
 				startedAt={startedAt}
-				label={memoLinkLabel}
-				pendingLabel={memoPendingLabel}
-				savedLabel={memoSavedLabel}
+				labels={memoStatusLabels}
 			/>
 		</div>
 	);
 }
 
-function MemoLink({
-	lng,
-	isActive,
-	startedAt,
-	label,
-	pendingLabel,
-	savedLabel,
-}: MemoLinkProps) {
+function MemoStatus({ lng, extCid, startedAt, labels }: MemoStatusProps) {
 	const router = useRouter();
 	const [url, setUrl] = useState("");
-	const { hasSavedMemo: isSaved, markMemoSaved } = useInstallGuideProgress();
+	const [firstSource, setFirstSource] = useState<MemoSource | null>(null);
+	const {
+		isPanelOpen,
+		isLoggedIn,
+		isLoginChecked,
+		hasSavedMemo,
+		markMemoSaved,
+	} = useInstallGuideProgress();
+	const source = getMemoSource({
+		isPanelOpen,
+		isLoginChecked,
+		isLoggedIn,
+		hasSavedMemo,
+	});
 	const handleMemoClick = () => {
 		void analytics
 			.trackEvent({ name: "install_guide_memos_click" })
@@ -123,80 +127,108 @@ function MemoLink({
 	};
 
 	useEffect(() => setUrl(window.location.href), []);
+	useEffect(() => {
+		if (source) setFirstSource((current) => current ?? source);
+	}, [source]);
 
 	return (
 		<div className="mt-4">
-			{isActive && url && !isSaved && (
-				<MemoStatusWatcher
+			{source && url && (
+				<InstallGuideMemoWatcher
+					key={source}
+					source={source}
 					url={url}
 					startedAt={startedAt}
+					isFirstSource={(firstSource ?? source) === source}
 					onSaved={markMemoSaved}
 				/>
 			)}
-			<output className="mb-2 block text-xs text-muted-foreground">
-				{isSaved ? savedLabel : pendingLabel}
+			<output className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+				{hasSavedMemo && (
+					<CheckIcon className="size-4 shrink-0 text-primary" aria-hidden />
+				)}
+				<span className={hasSavedMemo ? "text-foreground" : undefined}>
+					{getStatusText({ hasSavedMemo, isLoggedIn, labels })}
+				</span>
 			</output>
-			<button
-				type="button"
-				disabled={!isSaved}
-				onClick={handleMemoClick}
-				className="w-full rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground enabled:hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-			>
-				{label}
-			</button>
+			{hasSavedMemo && !isLoggedIn && (
+				<>
+					<LoginCTA
+						lng={lng}
+						extCid={extCid}
+						label={labels.guestLoginCta}
+						variant="button"
+					/>
+					<p className="mt-2 text-xs text-muted-foreground">
+						{labels.guestLoginNote}
+					</p>
+				</>
+			)}
+			{hasSavedMemo && isLoggedIn && (
+				<button
+					type="button"
+					onClick={handleMemoClick}
+					className="w-full rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+				>
+					{labels.memosCta}
+				</button>
+			)}
 		</div>
 	);
 }
 
-function MemoStatusWatcher({
-	url,
-	startedAt,
-	onSaved,
-}: MemoStatusWatcherProps) {
-	const [memoService] = useState(() => new MemoService(getSupabaseClient()));
-	const baseline = useRef<Map<number, string> | undefined>(undefined);
-	const { data, isSuccess } = useQuery({
-		queryKey: QUERY_KEY.memo({ url: getPageKey(url) }),
-		queryFn: async () => {
-			const result = await memoService.getMemoByUrl(url);
-			if (result.error) throw result.error;
-			return result;
-		},
-		refetchInterval: 1_000,
-		refetchOnMount: "always",
-		retry: false,
-	});
+/**
+ * 첫 메모를 지켜볼 조회 경로. 지켜볼 때가 아니면 `null`이다.
+ * @description 패널이 열린 뒤부터, 로그인 여부가 정해진 뒤에, 저장을 감지하기 전까지만 지켜본다.
+ */
+function getMemoSource({
+	isPanelOpen,
+	isLoginChecked,
+	isLoggedIn,
+	hasSavedMemo,
+}: {
+	isPanelOpen: boolean;
+	isLoginChecked: boolean;
+	isLoggedIn: boolean;
+	hasSavedMemo: boolean;
+}): MemoSource | null {
+	if (!isPanelOpen || !isLoginChecked || hasSavedMemo) return null;
+	return isLoggedIn ? "server" : "guest";
+}
 
-	useEffect(() => {
-		if (!isSuccess) return;
-		const memos = data?.data ?? [];
-		if (hasNewSavedMemo(memos, startedAt, baseline.current)) onSaved();
-		baseline.current ??= new Map(memos.map((memo) => [memo.id, memo.memo]));
-	}, [data, isSuccess, onSaved, startedAt]);
-
-	return null;
+function getStatusText({
+	hasSavedMemo,
+	isLoggedIn,
+	labels,
+}: {
+	hasSavedMemo: boolean;
+	isLoggedIn: boolean;
+	labels: MemoStatusLabels;
+}) {
+	if (!hasSavedMemo) return labels.pending;
+	return isLoggedIn ? labels.saved : labels.guestSaved;
 }
 
 interface InstallGuideStepsProps {
 	lng: Language;
+	extCid?: string;
 	steps: { title: string; description: string }[];
 	completedLabel: string;
-	memoLinkLabel: string;
-	memoPendingLabel: string;
-	memoSavedLabel: string;
+	memoStatusLabels: MemoStatusLabels;
 }
 
-interface MemoLinkProps {
+interface MemoStatusLabels {
+	pending: string;
+	saved: string;
+	memosCta: string;
+	guestSaved: string;
+	guestLoginCta: string;
+	guestLoginNote: string;
+}
+
+interface MemoStatusProps {
 	lng: Language;
-	isActive: boolean;
+	extCid?: string;
 	startedAt: number;
-	label: string;
-	pendingLabel: string;
-	savedLabel: string;
-}
-
-interface MemoStatusWatcherProps {
-	url: string;
-	startedAt: number;
-	onSaved: () => void;
+	labels: MemoStatusLabels;
 }

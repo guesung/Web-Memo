@@ -6,7 +6,7 @@ import { PATHS } from "@web-memo/shared/constants";
 import { analytics } from "@web-memo/shared/modules/analytics";
 import { CheckIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	InstallGuideMemoWatcher,
 	type MemoSource,
@@ -46,7 +46,7 @@ export function InstallGuideSteps({
 		void analytics
 			.trackEvent({
 				name: "install_guide_step_reach",
-				params: { step: activeIndex + 1 },
+				params: { step_name: "panel_open" },
 			})
 			.catch((error) =>
 				console.warn(
@@ -99,6 +99,7 @@ export function InstallGuideSteps({
 
 function MemoStatus({ lng, extCid, startedAt, labels }: MemoStatusProps) {
 	const router = useRouter();
+	const hasTrackedSavedRef = useRef(false);
 	const [url, setUrl] = useState("");
 	const [firstSource, setFirstSource] = useState<MemoSource | null>(null);
 	const {
@@ -126,6 +127,20 @@ function MemoStatus({ lng, extCid, startedAt, labels }: MemoStatusProps) {
 		router.push(getLocalizedHref(lng, PATHS.memos) as string);
 	};
 
+	const handleSaved = useCallback(() => {
+		markMemoSaved();
+		if (!source || hasTrackedSavedRef.current) return;
+		hasTrackedSavedRef.current = true;
+		void analytics
+			.trackEvent({ name: "install_guide_memo_saved", params: { source } })
+			.catch((error) =>
+				console.warn(
+					"[analytics] install_guide_memo_saved 전송에 실패했습니다.",
+					error,
+				),
+			);
+	}, [markMemoSaved, source]);
+
 	useEffect(() => setUrl(window.location.href), []);
 	useEffect(() => {
 		if (source) setFirstSource((current) => current ?? source);
@@ -140,7 +155,7 @@ function MemoStatus({ lng, extCid, startedAt, labels }: MemoStatusProps) {
 					url={url}
 					startedAt={startedAt}
 					isFirstSource={(firstSource ?? source) === source}
-					onSaved={markMemoSaved}
+					onSaved={handleSaved}
 				/>
 			)}
 			<output className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
@@ -158,6 +173,7 @@ function MemoStatus({ lng, extCid, startedAt, labels }: MemoStatusProps) {
 						extCid={extCid}
 						label={labels.guestLoginCta}
 						variant="button"
+						position="after_save"
 					/>
 					<p className="mt-2 text-xs text-muted-foreground">
 						{labels.guestLoginNote}

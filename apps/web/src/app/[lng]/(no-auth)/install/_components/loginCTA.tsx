@@ -11,6 +11,7 @@ export function LoginCTA({
 	extCid,
 	label,
 	variant = "link",
+	position,
 }: LoginCTAProps) {
 	const router = useRouter();
 	const isNavigating = useRef(false);
@@ -32,7 +33,7 @@ export function LoginCTA({
 
 		if (isModifiedClick) {
 			void analytics
-				.trackEvent({ name: "install_guide_login_click" })
+				.trackEvent({ name: "install_guide_login_click", params: { position } })
 				.catch(reportTrackingError);
 			return;
 		}
@@ -40,7 +41,7 @@ export function LoginCTA({
 		isNavigating.current = true;
 		event.preventDefault();
 		void analytics
-			.trackEvent({ name: "install_guide_login_click" })
+			.trackEvent({ name: "install_guide_login_click", params: { position } })
 			.catch(reportTrackingError)
 			.finally(() => router.push(loginPath));
 	}
@@ -74,4 +75,6 @@ interface LoginCTAProps extends LanguageType {
 	label: string;
 	/** `button`은 전체 폭 primary 버튼 모양이다. */
 	variant?: keyof typeof LINK_CLASS_NAMES;
+	/** 이 로그인 링크가 놓인 자리. 클릭 이벤트의 `position`이 된다. */
+	position: "notice" | "after_save";
 }

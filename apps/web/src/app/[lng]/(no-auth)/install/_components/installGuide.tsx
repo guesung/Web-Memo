@@ -75,6 +75,7 @@ export default async function InstallGuide({ lng, extCid }: InstallGuideProps) {
 							lng={lng}
 							extCid={extCid}
 							label={t("installGuide.webLogin.cta")}
+							position="notice"
 						/>
 						{t("installGuide.webLogin.suffix")}
 					</InstallGuideLoginNotice>

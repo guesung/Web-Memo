@@ -106,6 +106,12 @@ describe("getPageKey", () => {
 	it("rejects invalid URLs", () => {
 		expect(() => getPageKey("not a URL")).toThrow("Invalid URL");
 	});
+
+	it("YouTube 서브도메인도 영상 ID(v)만 남긴다", () => {
+		expect(normalizeUrl("https://m.youtube.com/watch?v=abc&t=10")).toBe(
+			"https://m.youtube.com/watch?v=abc",
+		);
+	});
 });
 
 describe("getPathKey", () => {
@@ -132,6 +138,18 @@ describe("getPathKey", () => {
 		);
 		expect(getPathKey("https://www.youtube.com/watch?v=abc")).not.toBe(
 			getPathKey("https://www.youtube.com/watch?v=def"),
+		);
+	});
+
+	it("YouTube 서브도메인도 영상 ID(v)를 경로 키에 남긴다", () => {
+		expect(getPathKey("https://m.youtube.com/watch?v=abc&t=10")).toBe(
+			"https://m.youtube.com/watch?v=abc",
+		);
+	});
+
+	it("쿼리가 없는 URL은 페이지 키를 자르지 않고 그대로 쓴다", () => {
+		expect(getPathKey("https://example.com/post/1")).toBe(
+			"https://example.com/post/1",
 		);
 	});
 });
@@ -173,6 +191,15 @@ describe("toLooseUrlKey", () => {
 		);
 		expect(toLooseUrlKey("https://www.youtube.com/watch?v=abc123")).toBe(
 			expected,
+		);
+	});
+
+	it("youtube.com의 /watch만 영상 키로 바꾸고 다른 경로·다른 사이트의 /watch는 그대로 둔다", () => {
+		expect(toLooseUrlKey("https://www.youtube.com/shorts/abc")).toBe(
+			"youtube.com/shorts/abc",
+		);
+		expect(toLooseUrlKey("https://example.com/watch?v=1")).toBe(
+			"example.com/watch?v=1",
 		);
 	});
 

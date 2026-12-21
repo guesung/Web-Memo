@@ -119,6 +119,24 @@ describe("initSentry", () => {
 			expect(beforeSend(event)).toBeNull();
 		});
 
+		it("디스크 공간 부족으로 인한 스토리지 쓰기 실패 오류는 버린다", async () => {
+			const beforeSend = await getBeforeSend();
+
+			const event = {
+				exception: {
+					values: [
+						{
+							type: "Error",
+							value:
+								"IO error: .../000003.log: FILE_ERROR_NO_SPACE (ChromeMethodBFE: 3::WritableFileAppend::8)",
+						},
+					],
+				},
+			};
+
+			expect(beforeSend(event)).toBeNull();
+		});
+
 		it("다른 오류는 그대로 보낸다", async () => {
 			const beforeSend = await getBeforeSend();
 

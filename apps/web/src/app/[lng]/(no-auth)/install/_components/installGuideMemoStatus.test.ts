@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasNewSavedMemo } from "./installGuideMemoStatus";
+import { hasNewSavedMemo, judgeFirstMemoSave } from "./installGuideMemoStatus";
 
 const startedAt = Date.parse("2026-12-04T10:00:00.000Z");
 
@@ -83,6 +83,69 @@ describe("hasNewSavedMemo", () => {
 				startedAt,
 				baseline,
 			),
+		).toBe(true);
+	});
+});
+
+describe("judgeFirstMemoSave", () => {
+	const savedMemo = {
+		id: 1,
+		memo: "계정으로 옮겨진 메모",
+		created_at: "2026-12-04T10:00:05Z",
+		updated_at: "2026-12-04T10:00:05Z",
+	};
+
+	it("처음 지켜보는 경로는 첫 응답에서도 가이드를 연 뒤 저장된 메모를 인정한다", () => {
+		const result = judgeFirstMemoSave({
+			memos: [savedMemo],
+			startedAt,
+			isFirstSource: true,
+		});
+
+		expect(result.isSaved).toBe(true);
+	});
+
+	it("로그인으로 경로가 바뀐 뒤 첫 응답은 기준선으로만 쓰고 저장으로 보지 않는다", () => {
+		const result = judgeFirstMemoSave({
+			memos: [savedMemo],
+			startedAt,
+			isFirstSource: false,
+		});
+
+		expect(result.isSaved).toBe(false);
+		expect(result.baseline.get(1)).toBe("계정으로 옮겨진 메모");
+	});
+
+	it("바뀐 경로에서도 기준선을 잡은 뒤 본문이 바뀌거나 새 메모가 생기면 인정한다", () => {
+		const { baseline } = judgeFirstMemoSave({
+			memos: [savedMemo],
+			startedAt,
+			isFirstSource: false,
+		});
+
+		expect(
+			judgeFirstMemoSave({
+				memos: [savedMemo],
+				startedAt,
+				baseline,
+				isFirstSource: false,
+			}).isSaved,
+		).toBe(false);
+		expect(
+			judgeFirstMemoSave({
+				memos: [{ ...savedMemo, memo: "수정한 본문" }],
+				startedAt,
+				baseline,
+				isFirstSource: false,
+			}).isSaved,
+		).toBe(true);
+		expect(
+			judgeFirstMemoSave({
+				memos: [savedMemo, { ...savedMemo, id: 2, memo: "새 메모" }],
+				startedAt,
+				baseline,
+				isFirstSource: false,
+			}).isSaved,
 		).toBe(true);
 	});
 });

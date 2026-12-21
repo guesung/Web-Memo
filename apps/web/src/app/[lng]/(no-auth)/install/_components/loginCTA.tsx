@@ -6,7 +6,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type MouseEvent, useRef } from "react";
 
-export function LoginCTA({ lng, extCid, label }: LoginCTAProps) {
+export function LoginCTA({
+	lng,
+	extCid,
+	label,
+	variant = "link",
+	position,
+}: LoginCTAProps) {
 	const router = useRouter();
 	const isNavigating = useRef(false);
 	const loginPath = `/${lng}/login${extCid ? `?${new URLSearchParams({ ext_cid: extCid })}` : ""}`;
@@ -27,7 +33,7 @@ export function LoginCTA({ lng, extCid, label }: LoginCTAProps) {
 
 		if (isModifiedClick) {
 			void analytics
-				.trackEvent({ name: "install_guide_login_click" })
+				.trackEvent({ name: "install_guide_login_click", params: { position } })
 				.catch(reportTrackingError);
 			return;
 		}
@@ -35,7 +41,7 @@ export function LoginCTA({ lng, extCid, label }: LoginCTAProps) {
 		isNavigating.current = true;
 		event.preventDefault();
 		void analytics
-			.trackEvent({ name: "install_guide_login_click" })
+			.trackEvent({ name: "install_guide_login_click", params: { position } })
 			.catch(reportTrackingError)
 			.finally(() => router.push(loginPath));
 	}
@@ -44,12 +50,18 @@ export function LoginCTA({ lng, extCid, label }: LoginCTAProps) {
 		<Link
 			href={loginPath}
 			onClick={handleClick}
-			className="text-primary underline underline-offset-4 hover:text-primary/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+			className={`${LINK_CLASS_NAMES[variant]} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
 		>
 			{label}
 		</Link>
 	);
 }
+
+const LINK_CLASS_NAMES = {
+	link: "text-primary underline underline-offset-4 hover:text-primary/80",
+	button:
+		"block w-full rounded-md bg-primary px-4 py-2 text-center text-sm font-semibold text-primary-foreground hover:bg-primary/90",
+} as const;
 
 function reportTrackingError(error: unknown) {
 	console.warn(
@@ -61,4 +73,8 @@ function reportTrackingError(error: unknown) {
 interface LoginCTAProps extends LanguageType {
 	extCid?: string;
 	label: string;
+	/** `button`은 전체 폭 primary 버튼 모양이다. */
+	variant?: keyof typeof LINK_CLASS_NAMES;
+	/** 이 로그인 링크가 놓인 자리. 클릭 이벤트의 `position`이 된다. */
+	position: "notice" | "after_save";
 }

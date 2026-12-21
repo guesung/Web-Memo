@@ -2,7 +2,10 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import useWebLoginWatch, { WEB_LOGIN_POLL_MS } from "./useWebLoginWatch";
+import useWebLoginWatch, {
+	useWebLoginStatus,
+	WEB_LOGIN_POLL_MS,
+} from "./useWebLoginWatch";
 
 const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("@web-memo/shared/utils/web", () => ({
@@ -70,6 +73,35 @@ describe("이 탭 밖에서 끝난 로그인 감지", () => {
 
 		await act(async () => vi.advanceTimersByTimeAsync(WEB_LOGIN_POLL_MS));
 		expect(isLoggedIn()).toBe(true);
+		await unmount();
+	});
+});
+
+describe("로그인 여부 확인 상태", () => {
+	const renderStatus = async () => {
+		let status = { isLoggedIn: false, isChecked: false };
+		const Probe = () => {
+			status = useWebLoginStatus();
+			return null;
+		};
+		const root = createRoot(document.createElement("div"));
+		await act(async () => root.render(createElement(Probe)));
+		return { status: () => status, unmount: () => act(() => root.unmount()) };
+	};
+
+	it("세션이 없다고 확인되면 로그인 전으로 확정한다", async () => {
+		mocks.getSession.mockResolvedValue(NO_SESSION);
+		const { status, unmount } = await renderStatus();
+
+		expect(status()).toEqual({ isLoggedIn: false, isChecked: true });
+		await unmount();
+	});
+
+	it("세션을 읽지 못하는 동안은 확인되지 않은 상태다", async () => {
+		mocks.getSession.mockRejectedValue(new Error("lock"));
+		const { status, unmount } = await renderStatus();
+
+		expect(status()).toEqual({ isLoggedIn: false, isChecked: false });
 		await unmount();
 	});
 });

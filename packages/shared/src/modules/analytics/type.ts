@@ -215,9 +215,18 @@ export type TAnalyticsEvent =
 	 * gtag의 `install_guide_view`와 이중으로 집계되지 않도록 이름을 따로 둡니다.
 	 */
 	| { name: "install_guide_load" }
-	| { name: "install_guide_login_click" }
+	| {
+			name: "install_guide_login_click";
+			/** 누른 로그인 안내의 자리. notice는 페이지 하단 안내, after_save는 첫 메모 저장 뒤의 버튼입니다 */
+			params: { position: "notice" | "after_save" };
+	  }
 	| { name: "install_guide_panel_open_click"; params: { is_success: boolean } }
 	| { name: "install_guide_memos_click" }
+	| {
+			name: "install_guide_memo_saved";
+			/** 첫 메모 저장을 감지한 조회 경로. guest는 로그인 전 기기 메모, server는 로그인 상태의 서버 메모입니다 */
+			params: { source: "guest" | "server" };
+	  }
 	| { name: "guide_finish" }
 	| { name: "extension_setting_change"; params: { keys: string } }
 	| { name: "guide_step"; params: { step_name: string } }
@@ -361,7 +370,7 @@ export type TAnalyticsEvent =
 			params: { position: "above" | "below" };
 	  }
 	| { name: "category_filter_apply" }
-	| { name: "install_guide_step_reach"; params: { step: number } };
+	| { name: "install_guide_step_reach"; params: { step_name: "panel_open" } };
 
 /** 이벤트 이름만 추린 유니온. */
 export type TAnalyticsEventName = TAnalyticsEvent["name"];
@@ -430,6 +439,7 @@ export const EVENT_CATEGORY: Record<TAnalyticsEventName, TEventCategory> = {
 	install_guide_login_click: "engagement",
 	install_guide_panel_open_click: "engagement",
 	install_guide_memos_click: "engagement",
+	install_guide_memo_saved: "engagement",
 	guide_finish: "engagement",
 	extension_setting_change: "engagement",
 	guide_step: "engagement",

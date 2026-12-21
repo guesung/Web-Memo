@@ -1,6 +1,7 @@
 import type { LanguageType } from "@src/modules/i18n";
 import getTranslation from "@src/modules/i18n/util.server";
 import { InstallGuideLoadBeacon } from "./installGuideLoadBeacon";
+import { InstallGuideLoginNotice } from "./installGuideLoginNotice";
 import { InstallGuideProgressProvider } from "./installGuideProgress";
 import { InstallGuideSteps } from "./installGuideSteps";
 import { InstallGuideViewTracker } from "./installGuideViewTracker";
@@ -17,10 +18,6 @@ export default async function InstallGuide({ lng, extCid }: InstallGuideProps) {
 		{
 			title: t("installGuide.steps.write.title"),
 			description: t("installGuide.steps.write.description"),
-		},
-		{
-			title: t("installGuide.steps.save.title"),
-			description: t("installGuide.steps.save.description"),
 		},
 	];
 
@@ -58,22 +55,30 @@ export default async function InstallGuide({ lng, extCid }: InstallGuideProps) {
 						</div>
 						<InstallGuideSteps
 							lng={lng}
+							extCid={extCid}
 							steps={steps}
 							completedLabel={t("installGuide.stepCompleted")}
-							memoLinkLabel={t("installGuide.memoLink.cta")}
-							memoPendingLabel={t("installGuide.memoLink.pending")}
-							memoSavedLabel={t("installGuide.memoLink.saved")}
+							memoStatusLabels={{
+								pending: t("installGuide.memoLink.pending"),
+								saved: t("installGuide.memoLink.saved"),
+								memosCta: t("installGuide.memoLink.cta"),
+								guestSaved: t("installGuide.memoLink.guestSaved"),
+								guestLoginCta: t("installGuide.memoLink.guestLogin.cta"),
+								guestLoginNote: t("installGuide.memoLink.guestLogin.note"),
+							}}
 						/>
 					</div>
 
-					<p className="mt-8 text-sm text-muted-foreground">
+					<InstallGuideLoginNotice>
 						{t("installGuide.webLogin.prefix")}{" "}
 						<LoginCTA
 							lng={lng}
 							extCid={extCid}
 							label={t("installGuide.webLogin.cta")}
+							position="notice"
 						/>
-					</p>
+						{t("installGuide.webLogin.suffix")}
+					</InstallGuideLoginNotice>
 				</div>
 			</InstallGuideProgressProvider>
 		</main>

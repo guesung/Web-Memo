@@ -1,26 +1,14 @@
-import { CONFIG } from "@web-memo/env";
 import type { IFPendingGuestCountResponse } from "@web-memo/shared/modules/extension-bridge";
 import {
 	countPendingGuestMemos,
 	LocalHighlightService,
 	LocalMemoService,
 } from "@web-memo/shared/utils";
+import { isFromWeb } from "./isFromWeb";
 import { getAuthenticatedClient } from "./supabaseAuth";
 
 /** 웹 로그아웃 경고가 확장에 묻는 미전송 개수. 알 수 없으면 0이라 웹은 바로 로그아웃한다. */
 const NO_PENDING: IFPendingGuestCountResponse = { count: 0 };
-
-const isFromWeb = (sender: chrome.runtime.MessageSender) => {
-	try {
-		const webOrigin = new URL(CONFIG.webUrl).origin;
-		return (
-			new URL(sender.url ?? "").origin === webOrigin &&
-			(sender.origin === undefined || sender.origin === webOrigin)
-		);
-	} catch {
-		return false;
-	}
-};
 
 /**
  * 웹 로그아웃 전에 계정으로 옮기지 못한 메모 개수를 돌려준다.

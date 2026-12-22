@@ -18,4 +18,16 @@ describe("validateEnv", () => {
 		expect(validateEnv({ ...TEST_ENV, PORT: "4010" }).PORT).toBe(4010);
 		expect(validateEnv(TEST_ENV).PORT).toBe(4000);
 	});
+
+	it("Resend 키와 기능 플래그는 없어도 서버가 뜬다(선택 값)", () => {
+		const env = validateEnv(TEST_ENV);
+
+		expect(env.RESEND_API_KEY).toBeUndefined();
+		expect(env.RESURFACE_ENABLED).toBeUndefined();
+		expect(env.BLOG_DIGEST_ENABLED).toBeUndefined();
+		// GitHub Secret이 비어 env 파일에 빈 값으로 적혀도 시작 검증이 죽지 않는다
+		expect(() =>
+			validateEnv({ ...TEST_ENV, RESEND_API_KEY: "" }),
+		).not.toThrow();
+	});
 });

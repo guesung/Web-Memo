@@ -2,6 +2,7 @@ import { plainToInstance, Type } from "class-transformer";
 import {
 	IsInt,
 	IsOptional,
+	IsString,
 	IsUrl,
 	Matches,
 	Max,
@@ -47,6 +48,24 @@ class EnvironmentVariables {
 	@IsOptional()
 	@IsUrl({ require_tld: false, require_protocol: true })
 	WEB_URL?: string;
+
+	/**
+	 * Resend API 키. 주간 리포트 메일 발송에 쓴다. 없어도 서버는 뜨고, 메일을 보내는 작업(/jobs/weekly-memo-report)만
+	 * 503으로 답한다(운영 GitHub Secrets에 등록되기 전에도 배포가 깨지지 않게 선택으로 둔다)
+	 */
+	@IsOptional()
+	@IsString()
+	RESEND_API_KEY?: string;
+
+	/** 정확히 "true"일 때만 크론이 다시 꺼내기(resurface) 메일을 보낸다. 없거나 다른 값이면 꺼짐 */
+	@IsOptional()
+	@IsString()
+	RESURFACE_ENABLED?: string;
+
+	/** 정확히 "true"일 때만 긱뉴스 새 글 묶음 푸시를 보낸다. 없거나 다른 값이면 꺼짐 */
+	@IsOptional()
+	@IsString()
+	BLOG_DIGEST_ENABLED?: string;
 }
 
 export type Env = EnvironmentVariables;

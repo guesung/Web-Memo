@@ -1,7 +1,14 @@
-import { SUPABASE } from "../../constants";
+import { API_SERVER, SUPABASE } from "../../constants";
 import type { MemoSupabaseClient, SettingTable } from "../../types";
+import { requestApiResult } from "../apiServer";
 
-/** 사용자 메모 설정을 조회하고 저장한다. */
+type TSettingUpsertRequest = Omit<SettingTable["Insert"], "user_id">;
+
+/**
+ * 사용자 메모 설정을 조회하고 저장한다.
+ * @description `API_SERVER.dataApi.setting`이 켜져 있으면 API 서버(`/settings`)로, 꺼져 있으면 Supabase로 처리한다.
+ * 두 경로 모두 실패하면 던지고, 성공하면 `{ data }`를 돌려준다.
+ */
 export class SettingService {
 	supabaseClient: MemoSupabaseClient;
 
@@ -10,11 +17,16 @@ export class SettingService {
 	}
 
 	getSetting = async () => {
-		const result = await this.supabaseClient
-			.schema(SUPABASE.table.memo)
-			.from(SUPABASE.table.setting)
-			.select("*")
-			.maybeSingle();
+		const result = API_SERVER.dataApi.setting
+			? await requestApiResult<SettingTable["Row"] | null>(
+					this.supabaseClient,
+					"/settings",
+				)
+			: await this.supabaseClient
+					.schema(SUPABASE.table.memo)
+					.from(SUPABASE.table.setting)
+					.select("*")
+					.maybeSingle();
 
 		if (result.error) {
 			throw result.error;
@@ -23,7 +35,28 @@ export class SettingService {
 		return result;
 	};
 
-	upsertSetting = async (request: Omit<SettingTable["Insert"], "user_id">) => {
+	upsertSetting = async (request: TSettingUpsertRequest) =>
+		API_SERVER.dataApi.setting
+			? this.upsertSettingFromApi(request)
+			: this.upsertSettingFromSupabase(request);
+
+	private upsertSettingFromApi = async (request: TSettingUpsertRequest) => {
+		const result = await requestApiResult<SettingTable["Row"]>(
+			this.supabaseClient,
+			"/settings",
+			{ method: "PUT", body: request },
+		);
+
+		if (result.error) {
+			throw result.error;
+		}
+
+		return result;
+	};
+
+	private upsertSettingFromSupabase = async (
+		request: TSettingUpsertRequest,
+	) => {
 		const { data, error: authError } = await this.supabaseClient.auth.getUser();
 
 		if (authError) {

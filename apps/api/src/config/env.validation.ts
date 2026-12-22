@@ -80,6 +80,14 @@ class EnvironmentVariables {
 	SUPABASE_SERVICE_ROLE_KEY?: string;
 
 	/**
+	 * Supabase anon(공개) 키. 로그인 사용자 엔드포인트가 액세스 토큰을 GoTrue(`/auth/v1/user`)로 확인할 때 apikey 헤더에 싣는다.
+	 * 없거나 SUPABASE_URL이 없으면 서버는 뜨고, 인증이 필요한 엔드포인트만 503(auth_unavailable)으로 답한다
+	 */
+	@IsOptional()
+	@IsString()
+	SUPABASE_ANON_KEY?: string;
+
+	/**
 	 * 블로그 카탈로그 수집(POST /blog-catalog/ingest) 전용 비밀. 수집기(GitHub Actions)가 x-blog-catalog-ingest-secret
 	 * 헤더에 싣는다. 없거나 32자 미만이면 서버는 뜨고 그 엔드포인트만 503(not_configured)으로 답한다
 	 */

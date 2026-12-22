@@ -39,19 +39,47 @@ model Setting {
   @@schema("memo")
 }
 
-/// 메모. 메일·푸시 작업이 읽기만 한다. 본문 유무 판정(정규식)은 raw 쿼리로 한다.
+/// 메모. 메일·푸시 작업과 내 메모 목록(GET /memos)이 읽기만 한다. 본문 유무 판정(정규식)·검색(ilike)·커서 조건은 raw 쿼리로 한다.
+/// 목록은 행 전체를 to_jsonb로 읽으므로 아래 컬럼이 DB의 memo.memo 컬럼 전부다.
 model Memo {
-  id        BigInt    @id
-  userId    String    @map("user_id") @db.Uuid
-  title     String
-  url       String
-  memo      String
-  createdAt DateTime? @map("created_at") @db.Timestamptz
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  id            BigInt    @id
+  userId        String    @map("user_id") @db.Uuid
+  title         String
+  url           String
+  memo          String
+  createdAt     DateTime? @map("created_at") @db.Timestamptz
+  updatedAt     DateTime? @map("updated_at") @db.Timestamptz
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz
   /// 위시리스트 여부. NULL은 위시가 아닌 것으로 본다
-  isWish    Boolean?  @map("isWish")
+  isWish        Boolean?  @map("isWish")
+  isStar        Boolean?  @map("isStar")
+  isReading     Boolean?  @map("isReading")
+  favIconUrl    String?   @map("favIconUrl")
+  categoryId    BigInt?   @map("category_id")
+  impression    String?
+  actionItem    String?   @map("actionItem")
+  pageKey       String    @map("page_key")
+  plannedDate   DateTime? @map("plannedDate") @db.Date
+  isPublic      Boolean?  @map("is_public")
+  sharedAt      DateTime? @map("shared_at") @db.Timestamptz
+  likeCount     Int?      @map("like_count")
+  bookmarkCount Int?      @map("bookmark_count")
+  commentCount  Int?      @map("comment_count")
 
   @@map("memo")
+  @@schema("memo")
+}
+
+/// 메모 카테고리. 내 메모 목록(GET /memos)이 메모에 붙여 읽기만 한다.
+model Category {
+  id        BigInt   @id
+  name      String
+  userId    String?  @map("user_id") @db.Uuid
+  createdAt DateTime @map("created_at") @db.Timestamptz
+  color     String?
+  memoCount Int?     @map("memo_count")
+
+  @@map("category")
   @@schema("memo")
 }
 

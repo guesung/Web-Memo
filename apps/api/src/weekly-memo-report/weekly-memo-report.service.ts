@@ -26,6 +26,7 @@ import {
 } from "./template.js";
 import {
 	getCompletedWeekRange,
+	getCurrentWeekRange,
 	getWeekRangeFromStartDate,
 } from "./week-range.js";
 import {
@@ -76,6 +77,24 @@ export interface ResurfaceResult {
 /** 이미 같은 종류의 작업이 돌고 있다 */
 export class JobBusyError extends Error {}
 
+/** 테스트 발송을 못 한 이유. 값이 응답의 `{ error }` 코드다(Edge Function 원본과 같다) */
+export type TestSendErrorCode =
+	| "rate_limited"
+	| "invalid_email"
+	| "no_resurface_memos"
+	| "send_failed";
+
+export class TestSendError extends Error {
+	constructor(readonly code: TestSendErrorCode) {
+		super(code);
+	}
+}
+
+export type TestReportKind = "report" | "resurface";
+
+/** 같은 사용자의 테스트 발송 간격. 이보다 짧으면 rate_limited */
+const TEST_RATE_LIMIT_SECONDS = 60;
+
 const isValidEmail = (email: string | null | undefined): email is string =>
 	Boolean(email) && EMAIL_PATTERN.test(email as string);
 
@@ -92,6 +111,8 @@ const errorMessage = (error: unknown) =>
 export class WeeklyMemoReportService {
 	private readonly logger = new Logger(WeeklyMemoReportService.name);
 	private isRunning = false;
+	/** 테스트 발송이 진행 중인 사용자. 더블 클릭 두 요청이 발송 기록이 남기 전에 둘 다 통과하는 것을 막는다 */
+	private readonly testSendingUserIds = new Set<string>();
 
 	constructor(
 		private readonly config: ConfigService<Env, true>,
@@ -119,6 +140,146 @@ export class WeeklyMemoReportService {
 	 */
 	runResurface(options: ResurfaceOptions = {}, now = new Date()) {
 		return this.exclusive(() => this.sendResurface(options, now));
+	}
+
+	/**
+	 * 테스트 발송: 로그인한 사용자 본인에게 `[테스트]` 메일을 한 통 보낸다. Edge Function 원본의 mode:"test"와 같다.
+	 * @description 받는 주소는 설정에 넣은 주소가 우선이고 없으면 로그인 이메일이다. 이번 진행 중인 기간의 메모(report)나
+	 * 예전 메모(resurface)로 만들고, 클릭은 기록하지 않으며 이전 발송 기록으로 제외하지 않는다.
+	 * 호출 제한은 60초에 한 번이다 — 기준은 DB의 테스트 발송 기록이라 서버를 다시 띄워도 이어진다.
+	 */
+	async sendTest(
+		user: { id: string; email: string | null },
+		kind: TestReportKind,
+		now = new Date(),
+	): Promise<{ status: "ok"; email: string }> {
+		if (this.testSendingUserIds.has(user.id)) {
+			throw new TestSendError("rate_limited");
+		}
+
+		this.testSendingUserIds.add(user.id);
+
+		try {
+			return await this.deliverTest(user, kind, now);
+		} finally {
+			this.testSendingUserIds.delete(user.id);
+		}
+	}
+
+	private async deliverTest(
+		user: { id: string; email: string | null },
+		kind: TestReportKind,
+		now: Date,
+	) {
+		const userId = user.id;
+		const { startUtc, weekStart, rangeLabel } = getCurrentWeekRange(now);
+		const since = new Date(now.getTime() - TEST_RATE_LIMIT_SECONDS * 1000);
+
+		if (await this.store.hasTestLogSince(userId, since)) {
+			throw new TestSendError("rate_limited");
+		}
+
+		const settings = await this.store.findSettings([userId]);
+		const email = this.pickEmail(
+			settings.get(userId)?.weeklyReportEmail,
+			user.email,
+		);
+
+		if (!email) {
+			throw new TestSendError("invalid_email");
+		}
+
+		const unsubscribe = this.buildUnsubscribeLinks(userId);
+		let message: { subject: string; html: string };
+		let logExtra: Pick<ReportLogEntry, "kind" | "variant" | "memoIds"> = {};
+
+		if (kind === "resurface") {
+			const cutoff = new Date(now.getTime() - RESURFACE_MIN_AGE_DAYS * DAY_MS);
+			const picked = pickResurfaceMemos({
+				candidates: await this.store.findResurfaceMemoRefs(userId, cutoff),
+				excludeIds: new Set(),
+				now,
+				seed: `${userId}:${weekStart}`,
+			});
+
+			if (picked.length === 0) {
+				throw new TestSendError("no_resurface_memos");
+			}
+
+			const memos = await this.store.findMemosByIds(
+				userId,
+				picked.map((memo) => memo.id),
+			);
+
+			message = {
+				subject: buildResurfaceSubject({ memos, now, isTest: true }),
+				html: buildResurfaceHtml({
+					memos,
+					isTest: true,
+					unsubscribeUrl: unsubscribe.pageUrl,
+				}),
+			};
+			logExtra = {
+				kind: "resurface",
+				variant: "sent",
+				memoIds: memos.map((memo) => memo.id),
+			};
+		} else {
+			const memos =
+				(await this.store.findWeekMemosByUser([userId], startUtc, now)).get(
+					userId,
+				) ?? [];
+
+			message = {
+				subject: buildWeeklyReportSubject({
+					count: memos.length,
+					isTest: true,
+				}),
+				html: buildWeeklyReportHtml({
+					memos,
+					total: memos.length,
+					rangeLabel,
+					isTest: true,
+					unsubscribeUrl: unsubscribe.pageUrl,
+				}),
+			};
+		}
+
+		try {
+			await this.resend.send({
+				from: SENDER,
+				to: email,
+				replyTo: REPLY_TO,
+				...message,
+				headers: this.unsubscribeHeaders(unsubscribe),
+			});
+		} catch (error) {
+			this.logger.error(
+				`테스트 ${kind} 발송 실패 (user ${userId}): ${errorMessage(error)}`,
+			);
+			await this.recordFailure({
+				userId,
+				weekStart,
+				email,
+				isTest: true,
+				status: "failed",
+				kind: kind === "resurface" ? "resurface" : undefined,
+			});
+
+			throw new TestSendError("send_failed");
+		}
+
+		// 기록 실패는 이미 나간 메일을 되돌리지 않는다. record가 에러 로그를 남긴다
+		await this.record({
+			userId,
+			weekStart,
+			email,
+			isTest: true,
+			status: "sent",
+			...logExtra,
+		});
+
+		return { status: "ok" as const, email };
 	}
 
 	private async exclusive<T>(job: () => Promise<T>) {

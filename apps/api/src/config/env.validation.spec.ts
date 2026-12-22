@@ -46,4 +46,11 @@ describe("validateEnv", () => {
 			}),
 		).not.toThrow();
 	});
+
+	it("인증용 anon 키는 없거나 비어 있어도 서버가 뜬다(선택 값)", () => {
+		expect(validateEnv(TEST_ENV).SUPABASE_ANON_KEY).toBeUndefined();
+		expect(() =>
+			validateEnv({ ...TEST_ENV, SUPABASE_ANON_KEY: "" }),
+		).not.toThrow();
+	});
 });

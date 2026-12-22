@@ -34,6 +34,22 @@ pnpm -F @web-memo/api test:e2e   # E2E 테스트 (test/**/*.e2e-spec.ts)
   `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY`가 없으면 503 `auth_not_configured`, 브라우저 호출자가 없어 CORS는 열지 않음),
   `POST /blog-catalog/ingest`(수집기 전용 `x-blog-catalog-ingest-secret`, `BLOG_CATALOG_INGEST_SECRET`이 없거나 32자 미만이면 503).
   모두 선택 환경 변수라 비어 있어도 서버는 뜹니다. JSON 본문 한도는 1MB입니다(`src/http/body-parser.ts`, 수집 배치 때문).
+- **로그인 사용자용 엔드포인트는 `SupabaseAuthGuard`로 막습니다**(`src/auth`). `Authorization: Bearer <Supabase access_token>`을
+  GoTrue `GET /auth/v1/user`로 확인하고, 컨트롤러는 `@CurrentUser()`로 `{ id, email }`을 받습니다. 이 프로젝트의 JWT는
+  레거시 HS256 서명이라 공개 키(JWKS)가 비어 있고 서명 비밀이 API에 없어서, 토큰을 직접 검증하지 않고 Auth 서버에 묻습니다.
+  성공 결과는 토큰 해시를 키로 최대 60초(토큰 `exp`가 더 빠르면 그때까지)·1000개까지 메모리에 기억합니다 — 로그아웃·계정 삭제가
+  그 시간 안에는 반영되지 않을 수 있습니다. 응답은 토큰 없음·거절 401 `{ error: "unauthorized" }`,
+  Auth 서버 장애·`SUPABASE_URL`/`SUPABASE_ANON_KEY` 없음 503 `{ error: "auth_unavailable" }`입니다.
+- **CORS는 허용 목록입니다**(`src/http/cors.ts`): 운영·스테이징·로컬 웹, `WEB_URL`의 출처, 배포된 크롬 확장.
+  쿠키가 아니라 Bearer 헤더로 인증하므로 credentials는 열지 않습니다. 웹훅·카카오 로그인은 서버·앱 호출이라 영향이 없고,
+  수신 거부(`/weekly-report/unsubscribe`)는 자체 `*` CORS 응답을 유지합니다.
+- **`GET /memos`는 로그인 사용자의 메모 목록입니다**(`src/memos`). 클라이언트 `getMemosPaginated`와 같은 필터·정렬·커서·`withCount`
+  의미이고, 행은 DB가 `to_jsonb`로 만들어 PostgREST 응답과 같은 모양(snake_case, 시각은 마이크로초까지)입니다 — 시각을 `Date`로 읽으면
+  마이크로초가 잘려 다음 페이지 커서가 같은 시각의 행을 건너뜁니다. `api_server`는 메모 읽기 정책이 모든 행을 열어 두므로
+  쿼리의 `user_id = 토큰의 사용자` 조건이 유일한 소유자 확인입니다. 새 쿼리를 더할 때 이 조건을 빼먹지 마세요.
+- **`POST /weekly-report/test-send`는 설정 화면의 "테스트 발송"입니다**(로그인 필요, Edge Function `weekly-memo-report`의 `mode:"test"`를 옮김).
+  본문 `{ kind?: "report" | "resurface" }`, 성공 `{ status: "ok", email }`. 호출 제한(60초에 한 번)은 DB의 테스트 발송 기록 기준이라 서버를
+  다시 띄워도 이어지고, 같은 사용자의 동시 요청은 메모리에서도 막습니다. `RESEND_API_KEY`가 없으면 503 `mail_not_configured`입니다.
 - **테스트 파일은 `*.test.ts`가 아니라 `*.spec.ts`입니다.** 루트 Vitest는 `*.test.ts`를 SWC 없이
   돌리는데, 그러면 데코레이터 메타데이터가 없어 DI가 깨집니다. 이 앱의 테스트는 SWC 플러그인을 쓰는
   `apps/api/vitest.config*.ts`로만 돌립니다.

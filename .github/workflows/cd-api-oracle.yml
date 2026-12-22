@@ -76,6 +76,10 @@ jobs:
           SLACK_SIGNUP_WEBHOOK_URL: ${{ secrets.SLACK_SIGNUP_WEBHOOK_URL }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           UNSUBSCRIBE_SECRET: ${{ secrets.UNSUBSCRIBE_SECRET }}
+          # 선택 값. 비어 있어도 배포는 진행합니다(없으면 해당 기능이 꺼지거나 메일 작업이 503으로 답합니다)
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESURFACE_ENABLED: ${{ secrets.RESURFACE_ENABLED }}
+          BLOG_DIGEST_ENABLED: ${{ secrets.BLOG_DIGEST_ENABLED }}
         run: |
           for name in WEBHOOK_SECRET SLACK_FEEDBACK_WEBHOOK_URL SLACK_SIGNUP_WEBHOOK_URL DATABASE_URL UNSUBSCRIBE_SECRET; do
             if [ -z "${!name}" ]; then
@@ -92,6 +96,11 @@ jobs:
             echo "UNSUBSCRIBE_SECRET=$UNSUBSCRIBE_SECRET"
             echo "WEB_URL=$API_WEB_URL"
           } > "$RUNNER_TEMP/api.env"
+          for name in RESEND_API_KEY RESURFACE_ENABLED BLOG_DIGEST_ENABLED; do
+            if [ -n "${!name}" ]; then
+              echo "$name=${!name}" >> "$RUNNER_TEMP/api.env"
+            fi
+          done
 
       - name: Setup SSH
         run: |

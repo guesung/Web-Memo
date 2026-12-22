@@ -2,10 +2,12 @@ import { Module, ValidationPipe } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_PIPE } from "@nestjs/core";
 import { validateEnv } from "./config/env.validation.js";
+import { DailyArticleReminderModule } from "./daily-article-reminder/daily-article-reminder.module.js";
 import { FeedbackModule } from "./feedback/feedback.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { SignupModule } from "./signup/signup.module.js";
 import { SlackDeliveryFilter } from "./slack/slack-delivery.filter.js";
+import { WeeklyMemoReportModule } from "./weekly-memo-report/weekly-memo-report.module.js";
 import { WeeklyReportModule } from "./weekly-report/weekly-report.module.js";
 
 @Module({
@@ -15,6 +17,8 @@ import { WeeklyReportModule } from "./weekly-report/weekly-report.module.js";
 		FeedbackModule,
 		SignupModule,
 		WeeklyReportModule,
+		WeeklyMemoReportModule,
+		DailyArticleReminderModule,
 	],
 	providers: [
 		// main.ts의 app.useGlobalPipes 대신 여기 등록하면 테스트 모듈(Test.createTestingModule)에도 똑같이 적용된다

@@ -1,3 +1,10 @@
+/** WEB_URL이 없을 때 쓰는 운영 주소 */
+const DEFAULT_WEB_URL = "https://www.webmemo.xyz";
+
+/** 웹 앱 주소(끝 슬래시 제거). 값이 없거나 비어 있으면 운영 주소 */
+export const readWebUrl = (value: string | undefined) =>
+	(value || DEFAULT_WEB_URL).replace(/\/+$/, "");
+
 const stripWww = (hostname: string) => hostname.replace(/^www\./i, "");
 
 /**

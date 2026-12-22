@@ -1,4 +1,4 @@
-import { isWebUrlDestination } from "./web-url.js";
+import { isWebUrlDestination, readWebUrl } from "./web-url.js";
 
 const WEB_URL = "https://www.webmemo.test";
 
@@ -20,5 +20,15 @@ describe("isWebUrlDestination", () => {
 		["주소가 아닌 값", "not a url"],
 	])("%s 는 막는다", (_, destination) => {
 		expect(isWebUrlDestination(destination, WEB_URL)).toBe(false);
+	});
+});
+
+describe("readWebUrl", () => {
+	it("끝 슬래시를 떼고, 없거나 비어 있으면 운영 주소를 쓴다", () => {
+		expect(readWebUrl("https://www.webmemo.test///")).toBe(
+			"https://www.webmemo.test",
+		);
+		expect(readWebUrl(undefined)).toBe("https://www.webmemo.xyz");
+		expect(readWebUrl("")).toBe("https://www.webmemo.xyz");
 	});
 });

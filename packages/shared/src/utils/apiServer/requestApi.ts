@@ -76,29 +76,24 @@ const readString = (body: unknown, key: "error" | "message") => {
 };
 
 /**
- * 로그인 사용자의 Supabase 액세스 토큰으로 API 서버를 호출하고 JSON 응답을 돌려준다.
- * @description 세션이 없으면 `ApiSessionMissingError`, 2xx가 아니면 `ApiRequestError`를 던진다.
- * 네트워크 실패는 `fetch`의 `TypeError`가 그대로 올라간다.
+ * 이미 가진 액세스 토큰으로 API 서버를 호출하고 JSON 응답을 돌려준다.
+ * @description Supabase 클라이언트가 없는 서버 코드(Next 서버 등)가 쓴다. 2xx가 아니면 `ApiRequestError`를 던진다.
+ * 네트워크 실패는 `fetch`의 `TypeError`가 그대로 올라간다. `init`은 `fetch`에 그대로 얹는다(예: Next의 `next.revalidate`).
  */
-export const requestApi = async <TResponse>(
-	supabaseClient: TApiAuthClient,
+export const requestApiWithToken = async <TResponse>(
+	accessToken: string | null,
 	path: string,
 	{ method = "GET", query, body }: IFRequestApiOptions = {},
+	init: RequestInit = {},
 ): Promise<TResponse> => {
-	const { data } = await supabaseClient.auth.getSession();
-	const accessToken = data.session?.access_token;
-
-	if (!accessToken) {
-		throw new ApiSessionMissingError();
-	}
-
 	const queryString = toSearchParams(query);
 	const url = `${API_SERVER.url}${path}${queryString ? `?${queryString}` : ""}`;
 
 	const response = await fetch(url, {
+		...init,
 		method,
 		headers: {
-			Authorization: `Bearer ${accessToken}`,
+			...(accessToken && { Authorization: `Bearer ${accessToken}` }),
 			...(body !== undefined && { "Content-Type": "application/json" }),
 		},
 		body: body === undefined ? undefined : JSON.stringify(body),
@@ -114,4 +109,24 @@ export const requestApi = async <TResponse>(
 	}
 
 	return json as TResponse;
+};
+
+/**
+ * 로그인 사용자의 Supabase 액세스 토큰으로 API 서버를 호출하고 JSON 응답을 돌려준다.
+ * @description 세션이 없으면 `ApiSessionMissingError`, 2xx가 아니면 `ApiRequestError`를 던진다.
+ * 네트워크 실패는 `fetch`의 `TypeError`가 그대로 올라간다.
+ */
+export const requestApi = async <TResponse>(
+	supabaseClient: TApiAuthClient,
+	path: string,
+	options: IFRequestApiOptions = {},
+): Promise<TResponse> => {
+	const { data } = await supabaseClient.auth.getSession();
+	const accessToken = data.session?.access_token;
+
+	if (!accessToken) {
+		throw new ApiSessionMissingError();
+	}
+
+	return requestApiWithToken<TResponse>(accessToken, path, options);
 };

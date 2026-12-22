@@ -5,7 +5,7 @@ import type {
 	MemoSupabaseClient,
 	MemoTable,
 } from "../../types";
-import { requestApi } from "../apiServer";
+import { type IFRequestApiOptions, requestApi } from "../apiServer";
 import { getMemoSearchFilter } from "../memoSearchFilter";
 import type { IFMemoStore } from "../memoStore/memoStore";
 import {
@@ -76,7 +76,25 @@ const toCursorQuery = (cursor: IFGetMemosPaginatedParams["cursor"]) => {
 	return { cursorValue: cursor.value, cursorId: cursor.id };
 };
 
-/** 메모 조회와 저장 및 휴지통 작업을 처리한다. */
+/** 메모 도메인 목록을 거르는 조건 */
+interface IFGetMemoDomainsParams {
+	category?: string;
+	isWish?: boolean;
+	isStar?: boolean;
+	isReading?: boolean;
+}
+
+/** 메모 API 응답을 supabase-js 결과 모양(`{ data, error }`)으로 맞춘 것. 실패는 던지지 않고 `error`에 담는다. */
+type TMemoApiResult<TData> =
+	| { data: TData; error: null }
+	| { data: null; error: Error };
+
+/**
+ * 메모 조회와 저장 및 휴지통 작업을 처리한다.
+ * @description `API_SERVER.dataApi.memo`가 켜져 있으면 API 서버(`/memos`)로, 꺼져 있으면 Supabase로 처리한다.
+ * (`getMemosPaginated`는 별도 플래그 `memoList`를 따른다.)
+ * 두 경로 모두 supabase-js와 같은 `{ data, error }`를 돌려준다. 다만 `getMyMemoCount`는 원래처럼 실패하면 던진다.
+ */
 export class MemoService implements IFMemoStore {
 	readonly kind = "remote" as const;
 	supabaseClient: MemoSupabaseClient;
@@ -85,7 +103,7 @@ export class MemoService implements IFMemoStore {
 		this.supabaseClient = supabaseClient;
 	}
 
-	insertMemo = async (request: MemoTable["Insert"]) => {
+	private insertMemoFromSupabase = async (request: MemoTable["Insert"]) => {
 		const row = removeNullCharacters(request);
 		return this.supabaseClient
 			.schema(SUPABASE.table.memo)
@@ -98,7 +116,7 @@ export class MemoService implements IFMemoStore {
 	 * 내 삭제되지 않은 메모 개수를 센다.
 	 * @description 행은 가져오지 않고 개수만 받는다. 조회에 실패하면 던진다.
 	 */
-	getMyMemoCount = async (userId: string) => {
+	private getMyMemoCountFromSupabase = async (userId: string) => {
 		const { count, error } = await this.supabaseClient
 			.schema(SUPABASE.table.memo)
 			.from(SUPABASE.table.memo)
@@ -118,7 +136,7 @@ export class MemoService implements IFMemoStore {
 	 * @description 키가 비어 있는 옛 행은 원본 URL 접두로 서버에서 먼저 좁힌다. 키가 있는 행도 같은 접두를
 	 * 가지므로 조건을 공통으로 건다.
 	 */
-	getMemoByUrl = async (url: string) => {
+	private getMemoByUrlFromSupabase = async (url: string) => {
 		const pageKey = getPageKey(url);
 		const { data, error } = await fetchAllByPageKeyBatched<GetMemoResponse>({
 			fetchBatch: (lastId, batchSize) =>
@@ -158,7 +176,7 @@ export class MemoService implements IFMemoStore {
 	 * @description `page_key`가 경로로 시작하는 행과, 아직 키가 없지만 원본 URL이 경로로 시작하는 옛 행을 읽고,
 	 * JS에서 경로 키를 다시 비교해 `/a`가 `/ab`를 잡거나 LIKE 와일드카드가 섞여 넓게 잡힌 행을 걸러 낸다.
 	 */
-	getMemosBySamePath = async (url: string) => {
+	private getMemosBySamePathFromSupabase = async (url: string) => {
 		const pathKey = getPathKey(url);
 		const pathPattern = toLikePrefixPattern(pathKey);
 		// 두 조회는 서로 기다릴 이유가 없다. 차례로 부르면 사이드 패널 입력창이 왕복 한 번만큼 더 잠긴다.
@@ -208,7 +226,7 @@ export class MemoService implements IFMemoStore {
 		return { data: uniqueMemos, error: null };
 	};
 
-	getMemoById = async (id: number) =>
+	private getMemoByIdFromSupabase = async (id: number) =>
 		this.supabaseClient
 			.schema(SUPABASE.table.memo)
 			.from(SUPABASE.table.memo)
@@ -216,7 +234,7 @@ export class MemoService implements IFMemoStore {
 			.is("deleted_at", null)
 			.eq("id", id);
 
-	upsertMemos = async (request: GetMemoResponse[]) => {
+	private upsertMemosFromSupabase = async (request: GetMemoResponse[]) => {
 		const requestMapped = request.map(({ category, ...rest }) =>
 			removeNullCharacters({
 				...rest,
@@ -233,7 +251,8 @@ export class MemoService implements IFMemoStore {
 	 * @deprecated Use getMemosPaginated for better performance.
 	 * This method fetches up to 2000 records at once which is inefficient.
 	 */
-	getMemos = async () => {
+	/** `GetMemoResponse`의 원천 타입이라 `private`을 붙이지 않는다. 서비스 밖에서 부르지 않는다. */
+	getMemosFromSupabase = async () => {
 		const [firstBatch, secondBatch] = await Promise.all([
 			this.supabaseClient
 				.schema(SUPABASE.table.memo)
@@ -266,6 +285,158 @@ export class MemoService implements IFMemoStore {
 		]);
 		const data = [...(firstBatch?.data ?? []), ...(secondBatch?.data ?? [])];
 		return { ...firstBatch, data };
+	};
+
+	insertMemo = (request: MemoTable["Insert"]) =>
+		API_SERVER.dataApi.memo
+			? this.insertMemoFromApi(request)
+			: this.insertMemoFromSupabase(request);
+
+	getMyMemoCount = (userId: string) =>
+		API_SERVER.dataApi.memo
+			? this.getMyMemoCountFromApi()
+			: this.getMyMemoCountFromSupabase(userId);
+
+	getMemoByUrl = (url: string) =>
+		API_SERVER.dataApi.memo
+			? this.requestMemoApi<GetMemoResponse[]>("/memos/by-url", {
+					query: { url },
+				})
+			: this.getMemoByUrlFromSupabase(url);
+
+	getMemosBySamePath = (url: string) =>
+		API_SERVER.dataApi.memo
+			? this.requestMemoApi<GetMemoResponse[]>("/memos/same-path", {
+					query: { url },
+				})
+			: this.getMemosBySamePathFromSupabase(url);
+
+	getMemoById = (id: number) =>
+		API_SERVER.dataApi.memo
+			? this.requestMemoApi<GetMemoResponse[]>(`/memos/${id}`)
+			: this.getMemoByIdFromSupabase(id);
+
+	upsertMemos = (request: GetMemoResponse[]) =>
+		API_SERVER.dataApi.memo
+			? this.upsertMemosFromApi(request)
+			: this.upsertMemosFromSupabase(request);
+
+	/** @deprecated Use getMemosPaginated for better performance. */
+	getMemos = () =>
+		API_SERVER.dataApi.memo
+			? this.requestMemoApi<GetMemoResponse[]>("/memos/all")
+			: this.getMemosFromSupabase();
+
+	getMemoDomains = (params: IFGetMemoDomainsParams = {}) =>
+		API_SERVER.dataApi.memo
+			? this.requestMemoApi<string[]>("/memos/domains", {
+					query: {
+						category: params.category,
+						isWish: params.isWish,
+						isStar: params.isStar,
+						isReading: params.isReading,
+					},
+				})
+			: this.getMemoDomainsFromSupabase(params);
+
+	updateMemo = (params: { id: MemoRow["id"]; request: MemoTable["Update"] }) =>
+		API_SERVER.dataApi.memo
+			? this.updateMemoFromApi(params)
+			: this.updateMemoFromSupabase(params);
+
+	/** 메모 여러 개를 휴지통으로 보낸다 */
+	deleteMemos = (idList: MemoRow["id"][]) =>
+		API_SERVER.dataApi.memo
+			? this.requestMemoApi<MemoRow[]>("/memos", {
+					method: "DELETE",
+					body: { ids: idList },
+				})
+			: this.deleteMemosFromSupabase(idList);
+
+	getDeletedMemos = () =>
+		API_SERVER.dataApi.memo
+			? this.requestMemoApi<GetMemoResponse[]>("/memos/trash")
+			: this.getDeletedMemosFromSupabase();
+
+	/** 휴지통의 메모를 되살린다 */
+	restoreMemos = (idList: MemoRow["id"][]) =>
+		API_SERVER.dataApi.memo
+			? this.requestMemoApi<MemoRow[]>("/memos/restore", {
+					method: "POST",
+					body: { ids: idList },
+				})
+			: this.restoreMemosFromSupabase(idList);
+
+	deleteMemosPermanently = (idList: MemoRow["id"][]) =>
+		API_SERVER.dataApi.memo
+			? this.requestMemoApi<MemoRow[]>("/memos/permanent", {
+					method: "DELETE",
+					body: { ids: idList },
+				})
+			: this.deleteMemosPermanentlyFromSupabase(idList);
+
+	private requestMemoApi = async <TData>(
+		path: string,
+		options?: IFRequestApiOptions,
+	): Promise<TMemoApiResult<TData>> => {
+		try {
+			const { data } = await requestApi<{ data: TData }>(
+				this.supabaseClient,
+				path,
+				options,
+			);
+
+			return { data, error: null };
+		} catch (error) {
+			return {
+				data: null,
+				error: error instanceof Error ? error : new Error(String(error)),
+			};
+		}
+	};
+
+	/** `page_key`·`user_id`는 서버가 정하므로 보내지 않는다. */
+	private insertMemoFromApi = (request: MemoTable["Insert"]) => {
+		const { page_key: _pageKey, user_id: _userId, ...row } = request;
+
+		return this.requestMemoApi<MemoRow[]>("/memos", {
+			method: "POST",
+			body: removeNullCharacters(row),
+		});
+	};
+
+	private getMyMemoCountFromApi = async () => {
+		const { data } = await requestApi<{ data: number }>(
+			this.supabaseClient,
+			"/memos/count",
+		);
+
+		return data;
+	};
+
+	/** 조인 결과 `category`는 `{ id }`만 보내 서버가 `category_id`로 저장하게 한다. `user_id`는 서버가 정한다. */
+	private upsertMemosFromApi = (request: GetMemoResponse[]) =>
+		this.requestMemoApi<MemoRow[]>("/memos", {
+			method: "PUT",
+			body: request.map(({ category, user_id: _userId, ...rest }) => ({
+				...removeNullCharacters(rest),
+				category: category ? { id: category.id } : undefined,
+			})),
+		});
+
+	private updateMemoFromApi = ({
+		id,
+		request,
+	}: {
+		id: MemoRow["id"];
+		request: MemoTable["Update"];
+	}) => {
+		const { user_id: _userId, ...row } = request;
+
+		return this.requestMemoApi<MemoRow[]>(`/memos/${id}`, {
+			method: "PATCH",
+			body: removeNullCharacters(row),
+		});
 	};
 
 	/**
@@ -397,17 +568,12 @@ export class MemoService implements IFMemoStore {
 	 * 첫 배치가 꽉 차면 나머지 4배치는 동시에 읽는다.
 	 * 목록 조회와 같은 탭·카테고리 조건으로 좁혀, 목록에서 고른 도메인이 빈 결과가 되지 않게 한다.
 	 */
-	getMemoDomains = async ({
+	private getMemoDomainsFromSupabase = async ({
 		category,
 		isWish,
 		isStar,
 		isReading,
-	}: {
-		category?: string;
-		isWish?: boolean;
-		isStar?: boolean;
-		isReading?: boolean;
-	} = {}) => {
+	}: IFGetMemoDomainsParams = {}) => {
 		const fetchBatch = (batchIndex: number) => {
 			const from = batchIndex * MEMO_DOMAIN_BATCH_SIZE;
 			let query = this.supabaseClient
@@ -481,7 +647,7 @@ export class MemoService implements IFMemoStore {
 		return { data: sortedDomains, error: null };
 	};
 
-	updateMemo = async ({
+	private updateMemoFromSupabase = async ({
 		id,
 		request,
 	}: {
@@ -504,7 +670,7 @@ export class MemoService implements IFMemoStore {
 	deleteMemo = async (id: MemoRow["id"]) => this.deleteMemos([id]);
 
 	/** 메모 여러 개를 휴지통으로 보낸다 */
-	deleteMemos = async (idList: MemoRow["id"][]) =>
+	private deleteMemosFromSupabase = async (idList: MemoRow["id"][]) =>
 		this.supabaseClient
 			.schema(SUPABASE.table.memo)
 			.from(SUPABASE.table.memo)
@@ -517,7 +683,7 @@ export class MemoService implements IFMemoStore {
 	 * @description 다른 조회는 전부 `deleted_at is null`로 거르므로, 삭제된 행을
 	 * 읽는 경로는 여기 하나뿐이다.
 	 */
-	getDeletedMemos = async () =>
+	private getDeletedMemosFromSupabase = async () =>
 		this.supabaseClient
 			.schema(SUPABASE.table.memo)
 			.from(SUPABASE.table.memo)
@@ -526,7 +692,7 @@ export class MemoService implements IFMemoStore {
 			.order("deleted_at", { ascending: false });
 
 	/** 휴지통의 메모를 되살린다 */
-	restoreMemos = async (idList: MemoRow["id"][]) =>
+	private restoreMemosFromSupabase = async (idList: MemoRow["id"][]) =>
 		this.supabaseClient
 			.schema(SUPABASE.table.memo)
 			.from(SUPABASE.table.memo)
@@ -539,7 +705,9 @@ export class MemoService implements IFMemoStore {
 	 * @description 휴지통 안에서만 부른다. 실수로 살아있는 메모를 지우지 않도록
 	 * `deleted_at`이 찍힌 행으로 대상을 한 번 더 좁힌다.
 	 */
-	deleteMemosPermanently = async (idList: MemoRow["id"][]) =>
+	private deleteMemosPermanentlyFromSupabase = async (
+		idList: MemoRow["id"][],
+	) =>
 		this.supabaseClient
 			.schema(SUPABASE.table.memo)
 			.from(SUPABASE.table.memo)

@@ -195,3 +195,135 @@ describe("MemosStore.list", () => {
 		expect(queryRaw.mock.calls[0]?.[0].values).toEqual([USER_ID, 30]);
 	});
 });
+
+describe("MemosStore 읽기·쓰기·휴지통", () => {
+	const OTHER_ID = "99999999-8888-4777-8666-555555555555";
+	const createStore = (rows: unknown[] = []) => {
+		const queryRaw = vi.fn(async (_sql: Sql) => rows);
+
+		return {
+			store: new MemosStore({
+				$queryRaw: queryRaw,
+			} as unknown as PrismaService),
+			queryRaw,
+		};
+	};
+	const lastSql = (queryRaw: ReturnType<typeof createStore>["queryRaw"]) =>
+		queryRaw.mock.calls.at(-1)?.[0] as Sql;
+
+	describe("읽기", () => {
+		it("모든 읽기 쿼리는 현재 사용자로 시작하고 사용자 id는 첫 번째 바인딩 값이다", async () => {
+			const { store, queryRaw } = createStore();
+
+			await store.countMine(USER_ID);
+			await store.findByUrl(USER_ID, "https://a.com/p");
+			await store.findBySamePath(USER_ID, "https://a.com/p?x=1");
+			await store.findById(USER_ID, 3);
+			await store.findAll(USER_ID);
+			await store.listDomains(USER_ID, {});
+			await store.listCandidates(USER_ID, { offset: 0, limit: 5 });
+
+			expect(queryRaw).toHaveBeenCalledTimes(7);
+			for (const [sql] of queryRaw.mock.calls) {
+				expect(normalize(sql.text)).toContain("m.user_id = $1::uuid");
+				expect(sql.values[0]).toBe(USER_ID);
+				expect(sql.values).not.toContain(OTHER_ID);
+			}
+		});
+
+		it("by-url: page_key·옛 빈 키·URL 접두로 좁히고 읽은 뒤 다시 비교해 최근 수정 순으로 낸다", async () => {
+			const row = (
+				id: number,
+				pageKey: string,
+				url: string,
+				updatedAt: string | null,
+			) => ({
+				row: {
+					id,
+					page_key: pageKey,
+					url,
+					updated_at: updatedAt,
+					category: null,
+				},
+			});
+			const { store, queryRaw } = createStore([
+				row(
+					1,
+					"https://a.com/p",
+					"https://a.com/p",
+					"2026-01-01T00:00:00+00:00",
+				),
+				row(2, "", "https://a.com/p?utm_source=x", "2026-03-01T00:00:00+00:00"),
+				row(3, "", "https://a.com/p?id=2", "2026-04-01T00:00:00+00:00"),
+				row(4, "https://a.com/p", "https://a.com/p", null),
+			]);
+
+			const memos = await store.findByUrl(USER_ID, "https://a.com/p#top");
+
+			// 3번은 옛 행의 URL을 계산한 키(`?id=2`)가 달라 걸러진다. null은 뒤, 같은 시각이면 id 큰 순
+			expect(memos.map((memo) => memo.id)).toEqual([2, 1, 4]);
+			const sql = lastSql(queryRaw);
+
+			expect(normalize(sql.text)).toContain(
+				"m.page_key in ($2, '') and m.url like $3",
+			);
+			expect(sql.values).toEqual([
+				USER_ID,
+				"https://a.com/p",
+				"https://a.com/p%",
+			]);
+		});
+
+		it("same-path: 경로 접두 패턴은 LIKE 와일드카드를 이스케이프한다", async () => {
+			const { store, queryRaw } = createStore();
+
+			await store.findBySamePath(USER_ID, "https://a.com/50%_off?x=1");
+
+			expect(lastSql(queryRaw).values).toEqual([
+				USER_ID,
+				"https://a.com/50\\%\\_off%",
+				"https://a.com/50\\%\\_off%",
+			]);
+		});
+
+		it("domains: 중복 없이 이름순이고 http(s)가 아닌 주소는 뺀다", async () => {
+			const { store } = createStore([
+				{ url: "https://www.zeta.com/a" },
+				{ url: "https://alpha.io/b" },
+				{ url: "https://zeta.com/c" },
+				{ url: "chrome://settings" },
+			]);
+
+			await expect(store.listDomains(USER_ID, {})).resolves.toEqual([
+				"alpha.io",
+				"zeta.com",
+			]);
+		});
+
+		it("candidates: urlPattern은 ilike 바인딩, 없으면 조건을 더하지 않는다", async () => {
+			const { store, queryRaw } = createStore();
+
+			await store.listCandidates(USER_ID, {
+				offset: 10,
+				limit: 50,
+				urlPattern: "%a.com%",
+			});
+			expect(normalize(lastSql(queryRaw).text)).toContain("and m.url ilike $2");
+			expect(lastSql(queryRaw).values).toEqual([USER_ID, "%a.com%", 10, 50]);
+
+			await store.listCandidates(USER_ID, { offset: 0, limit: 5 });
+			expect(normalize(lastSql(queryRaw).text)).not.toContain("ilike");
+		});
+
+		it("공개 메모 수는 60초 동안 한 번만 센다", async () => {
+			const { store, queryRaw } = createStore([{ count: 1234 }]);
+
+			await expect(store.countAll(1_000)).resolves.toBe(1234);
+			await expect(store.countAll(30_000)).resolves.toBe(1234);
+			expect(queryRaw).toHaveBeenCalledTimes(1);
+
+			await store.countAll(62_000);
+			expect(queryRaw).toHaveBeenCalledTimes(2);
+		});
+	});
+});

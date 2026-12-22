@@ -1,0 +1,7559 @@
+{
+	"openapi": "3.0.0",
+	"paths": {
+		"/health": {
+			"get": {
+				"operationId": "HealthController_check",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					}
+				},
+				"tags": [
+					"Health"
+				]
+			}
+		},
+		"/webhooks/feedback": {
+			"post": {
+				"operationId": "FeedbackController_receive",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/FeedbackWebhookDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"401": {
+						"description": "공유 비밀이 틀림",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"webhook-secret": []
+					}
+				],
+				"tags": [
+					"Webhooks"
+				]
+			}
+		},
+		"/feedbacks": {
+			"post": {
+				"operationId": "FeedbackSubmitController_submit",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/SubmitFeedbackDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Feedbacks"
+				]
+			}
+		},
+		"/webhooks/signup": {
+			"post": {
+				"operationId": "SignupController_receive",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/SignupWebhookDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"401": {
+						"description": "공유 비밀이 틀림",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"webhook-secret": []
+					}
+				],
+				"tags": [
+					"Webhooks"
+				]
+			}
+		},
+		"/weekly-report/click": {
+			"get": {
+				"operationId": "WeeklyReportController_click",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					}
+				},
+				"tags": [
+					"WeeklyReport"
+				]
+			}
+		},
+		"/weekly-report/unsubscribe": {
+			"post": {
+				"operationId": "WeeklyReportController_unsubscribe",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					}
+				},
+				"tags": [
+					"WeeklyReport"
+				]
+			},
+			"options": {
+				"operationId": "WeeklyReportController_preflight",
+				"parameters": [],
+				"responses": {
+					"204": {
+						"description": ""
+					}
+				},
+				"tags": [
+					"WeeklyReport"
+				]
+			}
+		},
+		"/jobs/weekly-memo-report": {
+			"post": {
+				"operationId": "WeeklyMemoReportController_run",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"401": {
+						"description": "공유 비밀이 틀림",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"webhook-secret": []
+					}
+				],
+				"tags": [
+					"Jobs"
+				]
+			}
+		},
+		"/weekly-report/test-send": {
+			"post": {
+				"operationId": "WeeklyReportTestController_testSend",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"WeeklyReport"
+				]
+			}
+		},
+		"/jobs/daily-article-reminder": {
+			"post": {
+				"operationId": "DailyArticleReminderController_run",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"401": {
+						"description": "공유 비밀이 틀림",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"webhook-secret": []
+					}
+				],
+				"tags": [
+					"Jobs"
+				]
+			}
+		},
+		"/webhooks/welcome-email": {
+			"post": {
+				"operationId": "WelcomeEmailController_receive",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/WelcomeEmailWebhookDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"401": {
+						"description": "공유 비밀이 틀림",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"webhook-secret": []
+					}
+				],
+				"tags": [
+					"Webhooks"
+				]
+			}
+		},
+		"/auth/kakao": {
+			"post": {
+				"operationId": "KakaoAuthController_login",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Auth"
+				]
+			}
+		},
+		"/blog-catalog/ingest": {
+			"post": {
+				"operationId": "BlogCatalogController_ingest",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					}
+				},
+				"security": [
+					{
+						"blog-catalog-ingest-secret": []
+					}
+				],
+				"tags": [
+					"BlogCatalog"
+				]
+			}
+		},
+		"/memos": {
+			"get": {
+				"operationId": "MemosController_list",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			},
+			"post": {
+				"operationId": "MemosController_create",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateMemoDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			},
+			"put": {
+				"operationId": "MemosController_upsert",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			},
+			"delete": {
+				"operationId": "MemosController_remove",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/MemoIdsDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			}
+		},
+		"/memos/count": {
+			"get": {
+				"operationId": "MemosController_count",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			}
+		},
+		"/memos/by-url": {
+			"get": {
+				"operationId": "MemosController_byUrl",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			}
+		},
+		"/memos/same-path": {
+			"get": {
+				"operationId": "MemosController_samePath",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			}
+		},
+		"/memos/all": {
+			"get": {
+				"operationId": "MemosController_all",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			}
+		},
+		"/memos/domains": {
+			"get": {
+				"operationId": "MemosController_domains",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			}
+		},
+		"/memos/candidates": {
+			"get": {
+				"operationId": "MemosController_candidates",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			}
+		},
+		"/memos/trash": {
+			"get": {
+				"operationId": "MemosController_trash",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			}
+		},
+		"/memos/{id}": {
+			"get": {
+				"operationId": "MemosController_byId",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			},
+			"patch": {
+				"operationId": "MemosController_update",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpdateMemoDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			}
+		},
+		"/memos/restore": {
+			"post": {
+				"operationId": "MemosController_restore",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/MemoIdsDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			}
+		},
+		"/memos/permanent": {
+			"delete": {
+				"operationId": "MemosController_removePermanently",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/MemoIdsDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Memos"
+				]
+			}
+		},
+		"/public/memo-count": {
+			"get": {
+				"operationId": "PublicMemoStatsController_memoCount",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Memos"
+				]
+			}
+		},
+		"/categories": {
+			"get": {
+				"operationId": "CategoriesController_list",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Categories"
+				]
+			},
+			"post": {
+				"operationId": "CategoriesController_create",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateCategoryDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Categories"
+				]
+			},
+			"put": {
+				"operationId": "CategoriesController_upsert",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Categories"
+				]
+			}
+		},
+		"/categories/{id}": {
+			"patch": {
+				"operationId": "CategoriesController_update",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpdateCategoryDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Categories"
+				]
+			},
+			"delete": {
+				"operationId": "CategoriesController_remove",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Categories"
+				]
+			}
+		},
+		"/favorites": {
+			"get": {
+				"operationId": "FavoritesController_list",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Favorites"
+				]
+			},
+			"put": {
+				"operationId": "FavoritesController_addMany",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/AddFavoritesDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Favorites"
+				]
+			},
+			"post": {
+				"operationId": "FavoritesController_create",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateFavoriteDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Favorites"
+				]
+			}
+		},
+		"/favorites/by-url": {
+			"get": {
+				"operationId": "FavoritesController_byUrl",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Favorites"
+				]
+			},
+			"delete": {
+				"operationId": "FavoritesController_removeByUrl",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Favorites"
+				]
+			}
+		},
+		"/favorites/{id}": {
+			"patch": {
+				"operationId": "FavoritesController_update",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpdateFavoriteDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Favorites"
+				]
+			},
+			"delete": {
+				"operationId": "FavoritesController_removeById",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Favorites"
+				]
+			}
+		},
+		"/highlights": {
+			"get": {
+				"operationId": "HighlightsController_list",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Highlights"
+				]
+			},
+			"post": {
+				"operationId": "HighlightsController_create",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateHighlightDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Highlights"
+				]
+			}
+		},
+		"/highlights/by-url": {
+			"get": {
+				"operationId": "HighlightsController_byUrl",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Highlights"
+				]
+			}
+		},
+		"/highlights/by-urls": {
+			"post": {
+				"operationId": "HighlightsController_byUrls",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UrlsDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Highlights"
+				]
+			}
+		},
+		"/highlights/counts": {
+			"post": {
+				"operationId": "HighlightsController_counts",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UrlsDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Highlights"
+				]
+			}
+		},
+		"/highlights/counts-by-page-keys": {
+			"post": {
+				"operationId": "HighlightsController_countsByPageKeys",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/PageKeysDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Highlights"
+				]
+			}
+		},
+		"/highlights/{id}": {
+			"get": {
+				"operationId": "HighlightsController_byId",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Highlights"
+				]
+			},
+			"patch": {
+				"operationId": "HighlightsController_update",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpdateHighlightDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Highlights"
+				]
+			},
+			"delete": {
+				"operationId": "HighlightsController_remove",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Highlights"
+				]
+			}
+		},
+		"/highlight-memos": {
+			"post": {
+				"operationId": "HighlightMemosController_create",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateHighlightMemoDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"HighlightMemos"
+				]
+			}
+		},
+		"/highlight-memos/by-highlights": {
+			"post": {
+				"operationId": "HighlightMemosController_byHighlights",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/IdsDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"HighlightMemos"
+				]
+			}
+		},
+		"/highlight-memos/by-memos": {
+			"post": {
+				"operationId": "HighlightMemosController_byMemos",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/IdsDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"HighlightMemos"
+				]
+			}
+		},
+		"/settings": {
+			"get": {
+				"operationId": "SettingsController_get",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Settings"
+				]
+			},
+			"put": {
+				"operationId": "SettingsController_upsert",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpsertSettingDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Settings"
+				]
+			}
+		},
+		"/notices/latest": {
+			"get": {
+				"operationId": "NoticesController_latest",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Notices"
+				]
+			}
+		},
+		"/notification-settings": {
+			"get": {
+				"operationId": "NotificationSettingsController_get",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Notifications"
+				]
+			},
+			"put": {
+				"operationId": "NotificationSettingsController_upsert",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpsertNotificationSettingDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Notifications"
+				]
+			}
+		},
+		"/push-tokens": {
+			"put": {
+				"operationId": "PushTokensController_upsert",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpsertPushTokenDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Notifications"
+				]
+			},
+			"delete": {
+				"operationId": "PushTokensController_remove",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Notifications"
+				]
+			}
+		},
+		"/notification-schedules": {
+			"get": {
+				"operationId": "NotificationSchedulesController_list",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Notifications"
+				]
+			},
+			"post": {
+				"operationId": "NotificationSchedulesController_create",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateNotificationScheduleDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Notifications"
+				]
+			}
+		},
+		"/notification-schedules/{id}": {
+			"patch": {
+				"operationId": "NotificationSchedulesController_update",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UpdateNotificationScheduleDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Notifications"
+				]
+			},
+			"delete": {
+				"operationId": "NotificationSchedulesController_remove",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Notifications"
+				]
+			}
+		},
+		"/blog-reading/page": {
+			"post": {
+				"operationId": "BlogReadingController_page",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/GetBlogReadingPageDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"BlogReading"
+				]
+			}
+		},
+		"/blog-reading/summary": {
+			"get": {
+				"operationId": "BlogReadingController_summary",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"BlogReading"
+				]
+			}
+		},
+		"/blog-reading/subscriptions/{blogId}": {
+			"put": {
+				"operationId": "BlogReadingController_setSubscription",
+				"parameters": [
+					{
+						"name": "blogId",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/SetBlogSubscriptionDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"BlogReading"
+				]
+			}
+		},
+		"/blog-reading/sync-requests": {
+			"post": {
+				"operationId": "BlogReadingController_requestSync",
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/RequestBlogSyncDto"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"BlogReading"
+				]
+			}
+		},
+		"/admin/me": {
+			"get": {
+				"operationId": "AdminMeController_check",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Admin"
+				]
+			}
+		},
+		"/admin/stats": {
+			"get": {
+				"operationId": "AdminController_stats",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Admin"
+				]
+			}
+		},
+		"/admin/user-growth": {
+			"get": {
+				"operationId": "AdminController_userGrowth",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Admin"
+				]
+			}
+		},
+		"/admin/active-users-stats": {
+			"get": {
+				"operationId": "AdminController_activeUsersStats",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Admin"
+				]
+			}
+		},
+		"/admin/ga-daily-metrics": {
+			"get": {
+				"operationId": "AdminController_gaDailyMetrics",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Admin"
+				]
+			}
+		},
+		"/admin/weekly-retention": {
+			"get": {
+				"operationId": "AdminController_weeklyRetention",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Admin"
+				]
+			}
+		},
+		"/admin/monthly-rewrite-rate": {
+			"get": {
+				"operationId": "AdminController_monthlyRewriteRate",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Admin"
+				]
+			}
+		},
+		"/admin/users": {
+			"get": {
+				"operationId": "AdminController_users",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Admin"
+				]
+			}
+		},
+		"/admin/feedbacks": {
+			"get": {
+				"operationId": "AdminController_feedbacks",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Admin"
+				]
+			}
+		},
+		"/admin/feedbacks/{id}": {
+			"get": {
+				"operationId": "AdminController_feedback",
+				"parameters": [
+					{
+						"name": "id",
+						"required": true,
+						"in": "path",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": ""
+					},
+					"400": {
+						"description": "잘못된 쿼리·본문",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "invalid_query"
+										},
+										"message": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "토큰이 없거나 거절됨",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "unauthorized"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "요청이 너무 많다. `Retry-After`(초) 뒤에 다시 시도한다",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "rate_limited"
+										}
+									}
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "서버 오류",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "internal_error"
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "인증 서버를 확인할 수 없음",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"error": {
+											"type": "string",
+											"example": "auth_unavailable"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"tags": [
+					"Admin"
+				]
+			}
+		}
+	},
+	"info": {
+		"title": "Web Memo API",
+		"description": "Web Memo의 NestJS API. 로그인 사용자는 `Authorization: Bearer <Supabase access_token>`, 웹훅·크론은 `x-webhook-secret`으로 호출한다.",
+		"version": "1.0",
+		"contact": {}
+	},
+	"tags": [],
+	"servers": [],
+	"components": {
+		"securitySchemes": {
+			"bearer": {
+				"scheme": "bearer",
+				"bearerFormat": "JWT",
+				"type": "http"
+			},
+			"webhook-secret": {
+				"type": "apiKey",
+				"in": "header",
+				"name": "x-webhook-secret"
+			},
+			"blog-catalog-ingest-secret": {
+				"type": "apiKey",
+				"in": "header",
+				"name": "x-blog-catalog-ingest-secret"
+			}
+		},
+		"schemas": {
+			"FeedbackWebhookDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"SubmitFeedbackDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"SignupWebhookDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"WelcomeEmailWebhookDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"CreateMemoDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"MemoIdsDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"UpdateMemoDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"CreateCategoryDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"UpdateCategoryDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"AddFavoritesDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"CreateFavoriteDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"UpdateFavoriteDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"UrlsDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"PageKeysDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"CreateHighlightDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"UpdateHighlightDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"CreateHighlightMemoDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"IdsDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"UpsertSettingDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"UpsertNotificationSettingDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"UpsertPushTokenDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"CreateNotificationScheduleDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"UpdateNotificationScheduleDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"GetBlogReadingPageDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"SetBlogSubscriptionDto": {
+				"type": "object",
+				"properties": {}
+			},
+			"RequestBlogSyncDto": {
+				"type": "object",
+				"properties": {}
+			}
+		}
+	}
+}

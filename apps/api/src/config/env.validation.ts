@@ -94,6 +94,25 @@ class EnvironmentVariables {
 	@IsOptional()
 	@IsString()
 	BLOG_CATALOG_INGEST_SECRET?: string;
+
+	/** 정확히 "true"일 때만 OpenAPI 문서(`/docs` UI, `/docs-json`)를 연다. 스테이징·운영이 같은 서버라 기본은 꺼짐(404) */
+	@IsOptional()
+	@IsString()
+	OPENAPI_ENABLED?: string;
+
+	/** 로그인 사용자 한 명이 1분에 보낼 수 있는 요청 수. 없으면 120 */
+	@IsOptional()
+	@Type(() => Number)
+	@IsInt()
+	@Min(1)
+	RATE_LIMIT_USER_PER_MINUTE?: number;
+
+	/** 로그인하지 않은(또는 토큰이 거절된) 호출자 IP 하나가 1분에 보낼 수 있는 요청 수. 없으면 60 */
+	@IsOptional()
+	@Type(() => Number)
+	@IsInt()
+	@Min(1)
+	RATE_LIMIT_IP_PER_MINUTE?: number;
 }
 
 export type Env = EnvironmentVariables;

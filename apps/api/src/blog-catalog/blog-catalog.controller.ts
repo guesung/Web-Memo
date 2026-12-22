@@ -9,6 +9,8 @@ import {
 	Post,
 	UseGuards,
 } from "@nestjs/common";
+import { ApiSecurity, ApiTags } from "@nestjs/swagger";
+import { BLOG_CATALOG_INGEST_SCHEME } from "../openapi/api-docs.js";
 import {
 	BlogCatalogService,
 	IngestRejectedError,
@@ -22,6 +24,8 @@ import { parseIngestRequest } from "./validate.js";
  * 성공 200 + DB 함수 결과(JSON). 실패는 `{ message, code }` 형태로
  * 400(요청 형식) · 401(secret) · 409(stale lease/세대) · 413(본문 1MB 초과) · 422(DB 검증 거절) · 500 · 503(secret 미설정).
  */
+@ApiTags("BlogCatalog")
+@ApiSecurity(BLOG_CATALOG_INGEST_SCHEME)
 @Controller("blog-catalog/ingest")
 @UseGuards(IngestSecretGuard)
 export class BlogCatalogController {

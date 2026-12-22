@@ -24,6 +24,7 @@ import {
 	parseMemoId,
 	parseUrlQuery,
 } from "../memos/memo-read-query.js";
+import { ApiUserController } from "../openapi/api-docs.js";
 import { parseHighlightListQuery } from "./highlight-list-query.js";
 import {
 	CreateHighlightDto,
@@ -68,6 +69,7 @@ const readId = (rawId: string): number => {
  * 잘못된 쿼리는 400 `invalid_query`, 잘못된 본문은 400 `invalid_body`·`invalid_highlight`(주소 형식 오류·바꿀 필드 없음), 그 밖의 실패는 500 `internal_error`.
  * 고정 경로(`by-url`·`by-urls`·`counts`…)는 `:id`보다 앞에 둔다.
  */
+@ApiUserController("Highlights")
 @Controller("highlights")
 @UseGuards(SupabaseAuthGuard)
 @UseFilters(InvalidBodyFilter)

@@ -12,6 +12,7 @@ import {
 	ServiceUnavailableException,
 	UseGuards,
 } from "@nestjs/common";
+import { ApiWebhookController } from "../openapi/api-docs.js";
 import { WebhookSecretGuard } from "../webhook/webhook-secret.guard.js";
 import { parseWeeklyJobBody } from "./parse-job-body.js";
 import {
@@ -24,6 +25,7 @@ import {
  * @description 호출자는 x-webhook-secret 헤더로 확인한다. 본문은 Edge Function weekly-memo-report와 같다:
  * `{}`면 정기 report, `{ kind: "resurface" }`면 resurface, weekStart·userId·resurfaceLimit은 수동 재발송용이다.
  */
+@ApiWebhookController("Jobs")
 @Controller("jobs/weekly-memo-report")
 @UseGuards(WebhookSecretGuard)
 export class WeeklyMemoReportController {

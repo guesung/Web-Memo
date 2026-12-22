@@ -46,7 +46,7 @@
 
 <!-- env-manifest:start -->
 
-### GitHub Secrets (68개)
+### GitHub Secrets (71개)
 
 | 이름 | 없으면 생기는 일 | 읽는 곳 |
 | --- | --- | --- |
@@ -86,11 +86,14 @@
 | `OCI_CLI_KEY_CONTENT` (선택) | Oracle API 인증에 실패해 VM 생성 재시도가 멈춘다 | `.github/workflows/chore-oracle-vm-retry.yml` |
 | `OCI_CLI_TENANCY` (선택) | Oracle API 인증과 컴파트먼트 조회가 실패해 VM 생성 재시도가 멈춘다 | `.github/workflows/chore-oracle-vm-retry.yml` |
 | `OCI_CLI_USER` (선택) | Oracle API 인증에 실패해 VM 생성 재시도(chore-oracle-vm-retry)가 멈춘다 | `.github/workflows/chore-oracle-vm-retry.yml` |
+| `OPENAPI_ENABLED` (선택) | 정확히 true일 때만 API 서버가 OpenAPI 문서(/docs UI, /docs-json)를 연다. 없거나 다른 값이면 두 경로 모두 404다(서버 동작에는 영향이 없다) | `apps/api/src/config/env.validation.ts`, `apps/api/src/main.ts`, `.github/workflows/cd-api-oracle.yml` |
 | `ORACLE_DEPLOY_ENABLED` (선택) | 값이 \"true\"가 아니면 develop 푸시가 Oracle VM staging에 배포되지 않는다. Vercel 배포는 그대로다 | `.github/workflows/ci.yml` |
 | `ORACLE_SSH_HOST` (선택) | Oracle VM에 접속하지 못해 VM staging 배포·롤백이 멈춘다. Vercel 배포에는 영향 없다 | `.github/workflows/cd-web-oracle.yml`, `.github/workflows/cd-api-oracle.yml` |
 | `ORACLE_SSH_KEY` (선택) | Oracle VM의 deploy 사용자로 SSH 인증하지 못해 VM 배포·롤백이 멈춘다 | `.github/workflows/cd-web-oracle.yml`, `.github/workflows/cd-api-oracle.yml` |
 | `ORACLE_SSH_KNOWN_HOSTS` (선택) | 호스트 키 검증이 실패해 VM 배포·롤백이 멈춘다 | `.github/workflows/cd-web-oracle.yml`, `.github/workflows/cd-api-oracle.yml` |
 | `ORACLE_SSH_PUBLIC_KEY` (선택) | 새 VM에 SSH 공개키가 들어가지 않아 접속·배포를 할 수 없다 | `.github/workflows/chore-oracle-vm-retry.yml` |
+| `RATE_LIMIT_IP_PER_MINUTE` (선택) | 로그인하지 않은(또는 토큰이 거절된) 호출자 IP 하나의 분당 요청 한도(전역 rate limit). 없으면 60으로 동작한다 | `apps/api/src/config/env.validation.ts`, `apps/api/src/rate-limit/global-rate-limit.guard.ts`, `.github/workflows/cd-api-oracle.yml` |
+| `RATE_LIMIT_USER_PER_MINUTE` (선택) | 로그인 사용자 한 명의 분당 요청 한도(전역 rate limit). 없으면 120으로 동작한다 | `apps/api/src/config/env.validation.ts`, `apps/api/src/rate-limit/global-rate-limit.guard.ts`, `.github/workflows/cd-api-oracle.yml` |
 | `REFRESH_TOKEN` | 크롬 웹스토어 API 인증이 실패해 확장 배포와 스토어 현황 조회가 멈춘다 | `.github/workflows/cd-extension.yml`, `.github/workflows/ci.yml`, `.github/workflows/versions.yml` |
 | `RESEND_API_KEY` (선택) | Supabase 쪽에 없으면 가입 안내 메일이 발송되지 않는다. API 쪽에 없으면 서버는 뜨지만 POST /jobs/weekly-memo-report가 503으로 답해 주간 리포트·resurface가 발송되지 않는다 | `packages/supabase-edge-functions/supabase/functions/send-welcome-email/index.ts`, `packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts`, `apps/api/src/config/env.validation.ts`, `apps/api/src/mail/resend.service.ts`, `.github/workflows/cd-api-oracle.yml` |
 | `RESURFACE_ENABLED` (선택) | 정확히 true일 때만 크론이 다시 꺼내기(resurface) 메일을 보낸다. 없거나 다른 값이면 크론 resurface는 건너뛰고, resurfaceLimit를 준 수동 호출만 보낸다 | `packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts`, `apps/api/src/config/env.validation.ts`, `apps/api/src/weekly-memo-report/weekly-memo-report.service.ts`, `.github/workflows/cd-api-oracle.yml` |

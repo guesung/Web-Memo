@@ -17,6 +17,7 @@ import { CurrentUser } from "../auth/current-user.decorator.js";
 import { SupabaseAuthGuard } from "../auth/supabase-auth.guard.js";
 import { type DbErrorCodes, runDb } from "../common/db-errors.js";
 import { InvalidBodyFilter } from "../memos/invalid-body.filter.js";
+import { ApiUserController } from "../openapi/api-docs.js";
 import {
 	GetBlogReadingPageDto,
 	MAX_BLOG_ID_LENGTH,
@@ -46,6 +47,7 @@ const readBlogId = (blogId: string): string => {
  * (본문 타입 오류는 `invalid_body`), 구독하지 않은 블로그의 수집 요청 403 `{ error: "subscription_required" }`, 그 밖의 실패는 500 `{ error: "internal_error" }`.
  * 클라이언트의 `unauthenticated`(원본 PT401/42501)는 401, `invalid_request`는 400, `subscription_required`는 403으로 옮긴다.
  */
+@ApiUserController("BlogReading")
 @Controller("blog-reading")
 @UseGuards(SupabaseAuthGuard)
 @UseFilters(InvalidBodyFilter)

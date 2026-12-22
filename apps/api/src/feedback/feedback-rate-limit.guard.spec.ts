@@ -3,11 +3,9 @@ import {
 	HttpException,
 	HttpStatus,
 } from "@nestjs/common";
-import type { Request } from "express";
 import {
 	FEEDBACK_LIMIT_PER_MINUTE,
 	FeedbackRateLimitGuard,
-	readClientIp,
 } from "./feedback-rate-limit.guard.js";
 
 const createContext = (
@@ -66,17 +64,5 @@ describe("FeedbackRateLimitGuard", () => {
 		expect(
 			guard.canActivate(createContext({ "x-real-ip": "2.2.2.2" }).context),
 		).toBe(true);
-	});
-
-	it("readClientIp: X-Real-IP를 먼저, 없으면 소켓 주소", () => {
-		expect(
-			readClientIp(
-				createContext({ "x-real-ip": " 1.2.3.4 " })
-					.request as unknown as Request,
-			),
-		).toBe("1.2.3.4");
-		expect(readClientIp(createContext({}).request as unknown as Request)).toBe(
-			"10.0.0.9",
-		);
 	});
 });

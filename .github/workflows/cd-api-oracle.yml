@@ -80,6 +80,10 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESURFACE_ENABLED: ${{ secrets.RESURFACE_ENABLED }}
           BLOG_DIGEST_ENABLED: ${{ secrets.BLOG_DIGEST_ENABLED }}
+          # OpenAPI 문서 공개(정확히 true일 때만)와 전역 rate limit 한도 덮어쓰기. 모두 선택입니다
+          OPENAPI_ENABLED: ${{ secrets.OPENAPI_ENABLED }}
+          RATE_LIMIT_USER_PER_MINUTE: ${{ secrets.RATE_LIMIT_USER_PER_MINUTE }}
+          RATE_LIMIT_IP_PER_MINUTE: ${{ secrets.RATE_LIMIT_IP_PER_MINUTE }}
           # 블로그 카탈로그 수집(POST /blog-catalog/ingest)의 비밀. 없으면 그 엔드포인트만 503으로 답합니다
           BLOG_CATALOG_INGEST_SECRET: ${{ secrets.BLOG_CATALOG_INGEST_SECRET }}
           # 카카오 로그인(POST /auth/kakao)이 Supabase Auth Admin API를 부를 때 쓰는 값. 키가 없으면 그 엔드포인트만 503으로 답합니다.
@@ -107,7 +111,7 @@ jobs:
             echo "SUPABASE_URL=$SUPABASE_URL"
             echo "SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
           } > "$RUNNER_TEMP/api.env"
-          for name in RESEND_API_KEY RESURFACE_ENABLED BLOG_DIGEST_ENABLED BLOG_CATALOG_INGEST_SECRET SUPABASE_SERVICE_ROLE_KEY; do
+          for name in RESEND_API_KEY RESURFACE_ENABLED BLOG_DIGEST_ENABLED BLOG_CATALOG_INGEST_SECRET SUPABASE_SERVICE_ROLE_KEY OPENAPI_ENABLED RATE_LIMIT_USER_PER_MINUTE RATE_LIMIT_IP_PER_MINUTE; do
             if [ -n "${!name}" ]; then
               echo "$name=${!name}" >> "$RUNNER_TEMP/api.env"
             fi

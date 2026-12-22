@@ -12,6 +12,7 @@ import { CurrentUser } from "../auth/current-user.decorator.js";
 import { SupabaseAuthGuard } from "../auth/supabase-auth.guard.js";
 import { type DbErrorCodes, runDb } from "../common/db-errors.js";
 import { InvalidBodyFilter } from "../memos/invalid-body.filter.js";
+import { ApiUserController } from "../openapi/api-docs.js";
 import { UpsertSettingDto } from "./setting-write.dto.js";
 import { SettingsStore } from "./settings.store.js";
 
@@ -22,6 +23,7 @@ const ERROR_CODES: DbErrorCodes = { invalid: "invalid_setting" };
  * @description 클라이언트 `SettingService`의 메서드와 1:1이다. 응답은 `{ data }`이고 `data`는 원본 supabase-js 호출 결과의 `data`와 같은 모양이다.
  * 잘못된 본문은 400 `{ error: "invalid_body" | "invalid_setting", message }`, 그 밖의 실패는 500 `{ error: "internal_error" }`.
  */
+@ApiUserController("Settings")
 @Controller("settings")
 @UseGuards(SupabaseAuthGuard)
 @UseFilters(InvalidBodyFilter)

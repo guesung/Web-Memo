@@ -93,6 +93,22 @@ pnpm -F @web-memo/api test:e2e   # E2E 테스트 (test/**/*.e2e-spec.ts)
 - **`POST /weekly-report/test-send`는 설정 화면의 "테스트 발송"입니다**(로그인 필요, Edge Function `weekly-memo-report`의 `mode:"test"`를 옮김).
   본문 `{ kind?: "report" | "resurface" }`, 성공 `{ status: "ok", email }`. 호출 제한(60초에 한 번)은 DB의 테스트 발송 기록 기준이라 서버를
   다시 띄워도 이어지고, 같은 사용자의 동시 요청은 메모리에서도 막습니다. `RESEND_API_KEY`가 없으면 503 `mail_not_configured`입니다.
+- **OpenAPI 문서는 `OPENAPI_ENABLED=true`일 때만 열립니다**(`src/openapi`). 켜면 `/docs`(Swagger UI)와 `/docs-json`이 생기고, 꺼져 있으면(기본) 둘 다 404입니다.
+  스테이징과 운영이 같은 서버라 켜면 운영에도 공개되므로 접근을 막은 뒤에만 켭니다. 컨트롤러마다 태그·Bearer(또는 `x-webhook-secret`) 보안 스키마·공통 오류 응답(400·401·429·500·503)을
+  데코레이터(`src/openapi/api-docs.ts`)로 답니다 — **새 컨트롤러를 만들면 `ApiUserController`·`ApiPublicController`·`ApiWebhookController` 중 하나를 같이 답니다.**
+  요청 본문(DTO)의 필드 스키마는 싣지 않습니다(Nest CLI의 swagger 플러그인을 쓰지 않아 `@ApiProperty`가 없으면 본문이 빈 객체로 보입니다). 본문 형태는 DTO와 이 README를 봅니다.
+  `pnpm -F @web-memo/api openapi`가 `apps/api/openapi.json`을 다시 만듭니다(서버를 띄우지 않고 앱만 초기화, DB 연결 없음). 컨트롤러·라우트를 바꾸면 다시 만들어 함께 커밋합니다(CI가 어긋남을 검사하지는 않습니다).
+- **전역 rate limit이 모든 엔드포인트에 걸려 있습니다**(`src/rate-limit`, `APP_GUARD`). 토큰이 확인된 로그인 사용자는 사용자 id로 분당 120회, 그 밖(비로그인·거절된 토큰)은 클라이언트 IP로 분당 60회이고,
+  넘으면 429 `{ error: "rate_limited" }`와 `Retry-After`(초)입니다. 컨트롤러 가드보다 먼저 돌아 토큰을 직접 확인하지만(`SupabaseTokenVerifier`가 60초 기억하므로 컨트롤러 가드가 다시 묻지 않음),
+  거절된 토큰은 IP 한도로 세어 위조 토큰으로 인증 서버를 두드릴 수 없게 합니다. **제외 경로**(`rate-limit-exempt.ts`): `/health`, `/webhooks/*`, `/jobs/*`, `/weekly-report/click`·`/weekly-report/unsubscribe`, `/blog-catalog/ingest` —
+  서버·pg_cron·메일 스캐너가 부르는 경로라 한도에 걸리면 알림·발송이 유실됩니다. **새 서버 호출 전용 경로를 만들면 제외 목록에도 넣습니다.** 한도는 `RATE_LIMIT_USER_PER_MINUTE`·`RATE_LIMIT_IP_PER_MINUTE`(선택)로 바꿉니다.
+  IP는 `X-Real-IP`(Caddy가 덮어씀) → `CF-Connecting-IP` → `X-Forwarded-For` 첫 값 → 소켓 순입니다(`src/common/client-ip.ts`). 상태는 메모리(키 2만 개 상한)라 재시작하면 초기화되고 서버를 여러 대로 늘리면 대수만큼 한도가 늘어납니다.
+  `POST /feedbacks`의 IP당 분당 5회 제한은 그대로 따로 걸립니다.
+- **클라이언트(anon·authenticated)의 직접 접근 회수 마이그레이션은 `20261222200000`~`20261222230000`이고 운영에는 아직 적용하지 않았습니다**(도메인 플래그별 4개:
+  memo · category_favorite_highlight · setting_notice_feedback_notification_blog · admin). 파일 머리의 **적용 조건**(플래그를 켠 웹 배포, 구버전 확장·앱 사용자 비율, 직전 확인)을 모두 확인한 뒤에만
+  적용합니다 — 구버전 클라이언트는 Supabase에 직접 접근해서 회수하면 깨집니다. 각 파일에 롤백 SQL이 주석으로 있고, 앞선 `*_for_user`·api_server 권한 마이그레이션이 없으면 시작 부분에서 중단합니다.
+  **`memo.memo`·`memo.category`·`memo.highlight`는 아직 회수하지 않았습니다** — e2e(`e2e/tests/lib/cleanup.ts`, `*.real.test.ts`)가 테스트 계정 JWT로 직접 쓰기 때문입니다. e2e를 API 경유로 바꾼 뒤
+  해당 파일의 "[보류]" 블록 주석을 풀어 적용합니다. 새 클라이언트 직접 접근(`.from(`·`.rpc(`)을 추가하지 마세요 — 회수 대상이 늘어납니다.
 - **테스트 파일은 `*.test.ts`가 아니라 `*.spec.ts`입니다.** 루트 Vitest는 `*.test.ts`를 SWC 없이
   돌리는데, 그러면 데코레이터 메타데이터가 없어 DI가 깨집니다. 이 앱의 테스트는 SWC 플러그인을 쓰는
   `apps/api/vitest.config*.ts`로만 돌립니다.

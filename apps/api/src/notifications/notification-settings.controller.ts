@@ -12,6 +12,7 @@ import { CurrentUser } from "../auth/current-user.decorator.js";
 import { SupabaseAuthGuard } from "../auth/supabase-auth.guard.js";
 import { type DbErrorCodes, runDb } from "../common/db-errors.js";
 import { InvalidBodyFilter } from "../memos/invalid-body.filter.js";
+import { ApiUserController } from "../openapi/api-docs.js";
 import { NotificationSettingsStore } from "./notification-settings.store.js";
 import { UpsertNotificationSettingDto } from "./notification-write.dto.js";
 
@@ -22,6 +23,7 @@ const ERROR_CODES: DbErrorCodes = { invalid: "invalid_notification_setting" };
  * @description 앱 `syncNotificationTimezone`의 두 호출과 1:1이다. 응답은 `{ data }`(원본 supabase-js의 `data`와 같은 모양).
  * 잘못된 본문은 400 `{ error: "invalid_body" | "invalid_notification_setting", message }`, 그 밖의 실패는 500 `{ error: "internal_error" }`.
  */
+@ApiUserController("Notifications")
 @Controller("notification-settings")
 @UseGuards(SupabaseAuthGuard)
 @UseFilters(InvalidBodyFilter)

@@ -6,3 +6,4 @@ export {
 	requestApiWithToken,
 	type TApiAuthClient,
 } from "./requestApi";
+export { requestApiResult, type TApiResult } from "./requestApiResult";

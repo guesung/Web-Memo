@@ -75,7 +75,7 @@ const readBoolean = (
 	return new Error(`${name}은(는) true 또는 false여야 합니다`);
 };
 
-const isValidTimestamp = (value: string) =>
+export const isValidTimestamp = (value: string) =>
 	TIMESTAMP_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
 
 /**

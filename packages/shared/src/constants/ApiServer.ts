@@ -6,6 +6,12 @@ interface IFDataApiFlags {
 	memo: boolean;
 	/** 주간 리포트 테스트 발송(`useWeeklyReportTestMutation`)을 `POST /weekly-report/test-send`로 */
 	weeklyReportTest: boolean;
+	/** 카테고리 조회·저장·수정·삭제(`CategoryService`)를 `/categories`로 */
+	category: boolean;
+	/** 즐겨찾기 조회·저장·수정·삭제(`FavoriteService`)를 `/favorites`로 */
+	favorite: boolean;
+	/** 하이라이트(`HighlightService`)와 하이라이트 연결 메모(`HighlightMemoService`)를 `/highlights`·`/highlight-memos`로 */
+	highlight: boolean;
 }
 
 /**
@@ -17,6 +23,9 @@ const dataApi: IFDataApiFlags = {
 	memoList: false,
 	memo: false,
 	weeklyReportTest: false,
+	category: false,
+	favorite: false,
+	highlight: false,
 };
 
 /**

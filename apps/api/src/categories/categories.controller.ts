@@ -19,6 +19,7 @@ import { SupabaseAuthGuard } from "../auth/supabase-auth.guard.js";
 import { type DbErrorCodes, runDb } from "../common/db-errors.js";
 import { InvalidBodyFilter } from "../memos/invalid-body.filter.js";
 import { parseMemoId } from "../memos/memo-read-query.js";
+import { ApiUserController } from "../openapi/api-docs.js";
 import { CategoriesStore } from "./categories.store.js";
 import {
 	CreateCategoryDto,
@@ -50,6 +51,7 @@ const readId = (rawId: string): number => {
  * 잘못된 본문은 400 `{ error: "invalid_body" | "invalid_category", message }`, 같은 이름(대소문자 무시)이 있으면 409 `{ error: "conflict" }`,
  * 그 밖의 실패는 500 `{ error: "internal_error" }`.
  */
+@ApiUserController("Categories")
 @Controller("categories")
 @UseGuards(SupabaseAuthGuard)
 @UseFilters(InvalidBodyFilter)

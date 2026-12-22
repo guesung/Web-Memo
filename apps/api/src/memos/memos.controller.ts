@@ -21,6 +21,7 @@ import {
 import type { AuthUser } from "../auth/auth-user.js";
 import { CurrentUser } from "../auth/current-user.decorator.js";
 import { SupabaseAuthGuard } from "../auth/supabase-auth.guard.js";
+import { ApiUserController } from "../openapi/api-docs.js";
 import { InvalidBodyFilter } from "./invalid-body.filter.js";
 import { parseMemoListQuery } from "./memo-list-query.js";
 import {
@@ -65,6 +66,7 @@ const unwrapQuery = <T>(parsed: ParseResult<T>): T => {
  * 저장할 수 없는 값(필수 값 누락·없는 카테고리)은 400 `invalid_memo`, 그 밖의 실패는 500 `{ error: "internal_error" }`.
  * 고정 경로(`count`·`all`…)는 `:id`보다 앞에 둔다.
  */
+@ApiUserController("Memos")
 @Controller("memos")
 @UseGuards(SupabaseAuthGuard)
 @UseFilters(InvalidBodyFilter)

@@ -17,6 +17,7 @@ import { SupabaseAuthGuard } from "../auth/supabase-auth.guard.js";
 import { type DbErrorCodes, runDb } from "../common/db-errors.js";
 import { InvalidBodyFilter } from "../memos/invalid-body.filter.js";
 import { parseMemoId } from "../memos/memo-read-query.js";
+import { ApiUserController } from "../openapi/api-docs.js";
 import { NotificationSchedulesStore } from "./notification-schedules.store.js";
 import {
 	CreateNotificationScheduleDto,
@@ -49,6 +50,7 @@ const readId = (rawId: string): number => {
  * 같은 시각이 이미 있으면 409 `{ error: "schedule_duplicate" }`(원본 23505), 5개를 넘기면 409 `{ error: "schedule_limit_reached" }`(원본 23514).
  * 잘못된 본문은 400 `{ error: "invalid_body" | "invalid_notification_schedule", message }`, 그 밖의 실패는 500 `{ error: "internal_error" }`.
  */
+@ApiUserController("Notifications")
 @Controller("notification-schedules")
 @UseGuards(SupabaseAuthGuard)
 @UseFilters(InvalidBodyFilter)

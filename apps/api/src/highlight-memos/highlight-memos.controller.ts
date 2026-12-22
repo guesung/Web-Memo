@@ -14,6 +14,7 @@ import { SupabaseAuthGuard } from "../auth/supabase-auth.guard.js";
 import { type DbErrorCodes, runDb } from "../common/db-errors.js";
 import { IdsDto } from "../highlights/highlight-write.dto.js";
 import { InvalidBodyFilter } from "../memos/invalid-body.filter.js";
+import { ApiUserController } from "../openapi/api-docs.js";
 import { CreateHighlightMemoDto } from "./highlight-memo.dto.js";
 import { HighlightMemosStore } from "./highlight-memos.store.js";
 
@@ -28,6 +29,7 @@ const ERROR_CODES: DbErrorCodes = {
  * 잘못된 본문은 400 `invalid_body`, 비어 있는 메모는 400 `invalid_highlight_memo`, 내 것이 아니거나 없는 하이라이트는 404 `highlight_not_found`,
  * 그 밖의 실패는 500 `internal_error`.
  */
+@ApiUserController("HighlightMemos")
 @Controller("highlight-memos")
 @UseGuards(SupabaseAuthGuard)
 @UseFilters(InvalidBodyFilter)

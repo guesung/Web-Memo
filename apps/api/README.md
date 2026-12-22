@@ -93,6 +93,11 @@ pnpm -F @web-memo/api test:e2e   # E2E 테스트 (test/**/*.e2e-spec.ts)
 - **`POST /weekly-report/test-send`는 설정 화면의 "테스트 발송"입니다**(로그인 필요, Edge Function `weekly-memo-report`의 `mode:"test"`를 옮김).
   본문 `{ kind?: "report" | "resurface" }`, 성공 `{ status: "ok", email }`. 호출 제한(60초에 한 번)은 DB의 테스트 발송 기록 기준이라 서버를
   다시 띄워도 이어지고, 같은 사용자의 동시 요청은 메모리에서도 막습니다. `RESEND_API_KEY`가 없으면 503 `mail_not_configured`입니다.
+- **OpenAPI 문서는 `OPENAPI_ENABLED=true`일 때만 열립니다**(`src/openapi`). 켜면 `/docs`(Swagger UI)와 `/docs-json`이 생기고, 꺼져 있으면(기본) 둘 다 404입니다.
+  스테이징과 운영이 같은 서버라 켜면 운영에도 공개되므로 접근을 막은 뒤에만 켭니다. 컨트롤러마다 태그·Bearer(또는 `x-webhook-secret`) 보안 스키마·공통 오류 응답(400·401·429·500·503)을
+  데코레이터(`src/openapi/api-docs.ts`)로 답니다 — **새 컨트롤러를 만들면 `ApiUserController`·`ApiPublicController`·`ApiWebhookController` 중 하나를 같이 답니다.**
+  요청 본문(DTO)의 필드 스키마는 싣지 않습니다(Nest CLI의 swagger 플러그인을 쓰지 않아 `@ApiProperty`가 없으면 본문이 빈 객체로 보입니다). 본문 형태는 DTO와 이 README를 봅니다.
+  `pnpm -F @web-memo/api openapi`가 `apps/api/openapi.json`을 다시 만듭니다(서버를 띄우지 않고 앱만 초기화, DB 연결 없음). 컨트롤러·라우트를 바꾸면 다시 만들어 함께 커밋합니다(CI가 어긋남을 검사하지는 않습니다).
 - **테스트 파일은 `*.test.ts`가 아니라 `*.spec.ts`입니다.** 루트 Vitest는 `*.test.ts`를 SWC 없이
   돌리는데, 그러면 데코레이터 메타데이터가 없어 DI가 깨집니다. 이 앱의 테스트는 SWC 플러그인을 쓰는
   `apps/api/vitest.config*.ts`로만 돌립니다.

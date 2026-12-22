@@ -94,6 +94,11 @@ class EnvironmentVariables {
 	@IsOptional()
 	@IsString()
 	BLOG_CATALOG_INGEST_SECRET?: string;
+
+	/** 정확히 "true"일 때만 OpenAPI 문서(`/docs` UI, `/docs-json`)를 연다. 스테이징·운영이 같은 서버라 기본은 꺼짐(404) */
+	@IsOptional()
+	@IsString()
+	OPENAPI_ENABLED?: string;
 }
 
 export type Env = EnvironmentVariables;

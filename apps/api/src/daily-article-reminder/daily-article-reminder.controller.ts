@@ -8,6 +8,7 @@ import {
 	Post,
 	UseGuards,
 } from "@nestjs/common";
+import { ApiWebhookController } from "../openapi/api-docs.js";
 import { WebhookSecretGuard } from "../webhook/webhook-secret.guard.js";
 import {
 	DailyArticleReminderService,
@@ -18,6 +19,7 @@ import {
  * 일일 아티클 리마인더 푸시 발송. pg_cron(pg_net)이 30분마다 부른다.
  * @description 호출자는 x-webhook-secret 헤더로 확인한다. 본문은 쓰지 않는다(Edge Function 때도 `{}`였다).
  */
+@ApiWebhookController("Jobs")
 @Controller("jobs/daily-article-reminder")
 @UseGuards(WebhookSecretGuard)
 export class DailyArticleReminderController {

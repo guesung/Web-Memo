@@ -14,6 +14,7 @@ import {
 import type { AuthUser } from "../auth/auth-user.js";
 import { CurrentUser } from "../auth/current-user.decorator.js";
 import { SupabaseAuthGuard } from "../auth/supabase-auth.guard.js";
+import { ApiUserController } from "../openapi/api-docs.js";
 import {
 	type TestReportKind,
 	TestSendError,
@@ -35,6 +36,7 @@ const TEST_SEND_STATUS: Record<TestSendErrorCode, HttpStatus> = {
  * 실패 `{ error }` — 401 unauthorized · 400 invalid_kind/invalid_email · 404 no_resurface_memos ·
  * 429 rate_limited(60초에 한 번) · 502 send_failed · 503 mail_not_configured.
  */
+@ApiUserController("WeeklyReport")
 @Controller("weekly-report")
 @UseGuards(SupabaseAuthGuard)
 export class WeeklyReportTestController {

@@ -9,6 +9,7 @@ import {
 	ServiceUnavailableException,
 	UseGuards,
 } from "@nestjs/common";
+import { ApiWebhookController } from "../openapi/api-docs.js";
 import { WebhookSecretGuard } from "../webhook/webhook-secret.guard.js";
 import { WelcomeEmailService } from "./welcome-email.service.js";
 import { WelcomeEmailWebhookDto } from "./welcome-email-webhook.dto.js";
@@ -18,6 +19,7 @@ import { WelcomeEmailWebhookDto } from "./welcome-email-webhook.dto.js";
  * @description 호출자는 x-webhook-secret 헤더로 확인한다. 응답은 Edge Function send-welcome-email과 같다:
  * `{ status: "sent" | "skipped" }`. 트리거는 비동기라 응답을 읽지 않으므로 실패는 로그로 남는다.
  */
+@ApiWebhookController("Webhooks")
 @Controller("webhooks/welcome-email")
 @UseGuards(WebhookSecretGuard)
 export class WelcomeEmailController {

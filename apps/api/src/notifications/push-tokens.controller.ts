@@ -15,6 +15,7 @@ import { CurrentUser } from "../auth/current-user.decorator.js";
 import { SupabaseAuthGuard } from "../auth/supabase-auth.guard.js";
 import { type DbErrorCodes, runDb } from "../common/db-errors.js";
 import { InvalidBodyFilter } from "../memos/invalid-body.filter.js";
+import { ApiUserController } from "../openapi/api-docs.js";
 import {
 	MAX_PUSH_TOKEN_LENGTH,
 	UpsertPushTokenDto,
@@ -44,6 +45,7 @@ const readToken = (raw: unknown): string => {
  * @description 앱 `registerPushToken`·`removePushToken`과 1:1이다. 응답은 `{ data: null }`(원본도 데이터를 돌려주지 않는다).
  * 잘못된 본문은 400 `{ error: "invalid_body" | "invalid_push_token", message }`, 그 밖의 실패는 500 `{ error: "internal_error" }`.
  */
+@ApiUserController("Notifications")
 @Controller("push-tokens")
 @UseGuards(SupabaseAuthGuard)
 @UseFilters(InvalidBodyFilter)

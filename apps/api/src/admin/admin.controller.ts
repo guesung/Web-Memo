@@ -12,6 +12,7 @@ import { CurrentUser } from "../auth/current-user.decorator.js";
 import { SupabaseAuthGuard } from "../auth/supabase-auth.guard.js";
 import { runDb } from "../common/db-errors.js";
 import { InvalidBodyFilter } from "../memos/invalid-body.filter.js";
+import { ApiUserController } from "../openapi/api-docs.js";
 import { AdminGuard } from "./admin.guard.js";
 import { AdminStore } from "./admin.store.js";
 import {
@@ -32,6 +33,7 @@ const ERROR_CODES = { invalid: "invalid_query" };
  * 실패: 토큰 없음 401 `{ error: "unauthorized" }`, 관리자 아님 403 `{ error: "forbidden" }`, 잘못된 쿼리 400 `{ error: "invalid_query", message }`,
  * 그 밖의 실패는 500 `{ error: "internal_error" }`. 읽기 전용이라 쓰기 엔드포인트는 없다.
  */
+@ApiUserController("Admin")
 @Controller("admin")
 @UseGuards(SupabaseAuthGuard, AdminGuard)
 @UseFilters(InvalidBodyFilter)

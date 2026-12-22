@@ -11,6 +11,7 @@ import { OptionalUser } from "../auth/current-user.decorator.js";
 import { OptionalSupabaseAuthGuard } from "../auth/optional-supabase-auth.guard.js";
 import { type DbErrorCodes, runDb } from "../common/db-errors.js";
 import { InvalidBodyFilter } from "../memos/invalid-body.filter.js";
+import { ApiUserController } from "../openapi/api-docs.js";
 import { FeedbackStore } from "./feedback.store.js";
 import { FeedbackRateLimitGuard } from "./feedback-rate-limit.guard.js";
 import { SubmitFeedbackDto } from "./feedback-submit.dto.js";
@@ -23,6 +24,7 @@ const ERROR_CODES: DbErrorCodes = { invalid: "invalid_feedback" };
  * 클라이언트가 보낸 `user_id`는 무시한다. IP당 분당 5회까지(넘으면 429 `{ error: "rate_limited" }`).
  * 잘못된 본문은 400 `{ error: "invalid_body" | "invalid_feedback", message }`, 그 밖의 실패는 500 `{ error: "internal_error" }`.
  */
+@ApiUserController("Feedbacks")
 @Controller("feedbacks")
 @UseGuards(FeedbackRateLimitGuard, OptionalSupabaseAuthGuard)
 @UseFilters(InvalidBodyFilter)

@@ -9,6 +9,7 @@ import {
 	Post,
 	ServiceUnavailableException,
 } from "@nestjs/common";
+import { ApiPublicController } from "../openapi/api-docs.js";
 import { KakaoAuthError } from "./kakao-auth.error.js";
 import { KakaoAuthService } from "./kakao-auth.service.js";
 
@@ -17,6 +18,7 @@ import { KakaoAuthService } from "./kakao-auth.service.js";
  * @description 공개 엔드포인트다(인증 헤더 없음). 요청·응답·에러 형태는 Edge Function kakao-auth와 같다:
  * 성공 `{ email, token }`, 실패 `{ error }`(400·401·500). 브라우저 호출자가 없어 CORS는 열지 않는다.
  */
+@ApiPublicController("Auth")
 @Controller("auth/kakao")
 export class KakaoAuthController {
 	private readonly logger = new Logger(KakaoAuthController.name);

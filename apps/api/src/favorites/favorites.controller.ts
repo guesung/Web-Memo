@@ -24,6 +24,7 @@ import {
 	parseMemoId,
 	parseUrlQuery,
 } from "../memos/memo-read-query.js";
+import { ApiUserController } from "../openapi/api-docs.js";
 import {
 	AddFavoritesDto,
 	CreateFavoriteDto,
@@ -69,6 +70,7 @@ const readId = (rawId: string): number => {
  * 같은 페이지가 이미 있으면 409 `{ error: "favorite_duplicate" }`(`isFavoriteDuplicateError`와 같은 경우), 그 밖의 실패는 500 `internal_error`.
  * 고정 경로(`by-url`)는 `:id`보다 앞에 둔다.
  */
+@ApiUserController("Favorites")
 @Controller("favorites")
 @UseGuards(SupabaseAuthGuard)
 @UseFilters(InvalidBodyFilter)

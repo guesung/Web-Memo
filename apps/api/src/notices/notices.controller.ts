@@ -4,12 +4,14 @@ import {
 	InternalServerErrorException,
 	Logger,
 } from "@nestjs/common";
+import { ApiPublicController } from "../openapi/api-docs.js";
 import { NoticesStore } from "./notices.store.js";
 
 /**
  * 확장 공지. 로그인 없이 부른다(원본도 anon에게 SELECT만 열려 있었다).
  * @description 응답 `{ data: Notice | null }`(원본 maybeSingle), 실패 500 `{ error: "internal_error" }`.
  */
+@ApiPublicController("Notices")
 @Controller("notices")
 export class NoticesController {
 	private readonly logger = new Logger(NoticesController.name);

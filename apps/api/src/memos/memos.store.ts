@@ -19,6 +19,7 @@ import {
 	columnList,
 	INSERT_COLUMNS,
 	InvalidMemoError,
+	idList,
 	pageKeyOf,
 	quoteColumn,
 	toPayload,
@@ -177,6 +178,9 @@ const PUBLIC_COUNT_TTL_MS = 60_000;
 
 /** 목록 전체 조회(`getMemos`)가 돌려주는 최대 행 수. 원본이 1000건씩 2번 읽은 결과와 같다 */
 const ALL_MEMOS_LIMIT = 2000;
+
+/** 휴지통 조회가 돌려주는 최대 행 수 */
+const TRASH_LIMIT = 1000;
 
 /** 도메인 목록을 만들 때 읽는 최근 메모 수. 원본이 1000건씩 최대 5번 읽은 결과와 같다 */
 const DOMAIN_SOURCE_LIMIT = 5000;
@@ -484,6 +488,65 @@ export class MemosStore {
 			update memo.memo as t set ${assignments}
 			from jsonb_populate_record(null::memo.memo, ${JSON.stringify(payload)}::jsonb) r
 			where t.id = ${String(id)}::bigint and t.user_id = ${userId}::uuid
+			returning to_jsonb(t) as row`);
+
+		return rows.map(({ row }) => row);
+	}
+
+	/** 내 메모를 휴지통으로 보낸다(`deleteMemo`·`deleteMemos`). 행은 지우지 않고 `deleted_at`만 찍으며 바뀐 행을 돌려준다 */
+	async softDelete(userId: string, ids: number[]): Promise<MemoRow[]> {
+		if (ids.length === 0) {
+			return [];
+		}
+
+		const rows = await this.prisma.$queryRaw<{ row: MemoRow }[]>(Prisma.sql`
+			update memo.memo as t set deleted_at = now()
+			where t.user_id = ${userId}::uuid and t.id in (${idList(ids)})
+			returning to_jsonb(t) as row`);
+
+		return rows.map(({ row }) => row);
+	}
+
+	/**
+	 * 휴지통의 내 메모를 최근에 버린 순으로(`getDeletedMemos`). 최대 1000건이다(원본은 PostgREST의 행 수 상한이 같은 효과였다).
+	 * @description 삭제된 행을 읽는 경로는 여기 하나뿐이다.
+	 */
+	async listTrash(userId: string): Promise<MemoRow[]> {
+		const rows = await this.prisma.$queryRaw<{ row: MemoRow }[]>(Prisma.sql`
+			select ${ROW_WITH_CATEGORY} ${LEFT_JOIN_CATEGORY}
+			where m.user_id = ${userId}::uuid and m.deleted_at is not null
+			order by m.deleted_at desc
+			limit ${TRASH_LIMIT}`);
+
+		return rows.map(({ row }) => row);
+	}
+
+	/** 휴지통의 내 메모를 되살리고 바뀐 행을 돌려준다(`restoreMemos`) */
+	async restore(userId: string, ids: number[]): Promise<MemoRow[]> {
+		if (ids.length === 0) {
+			return [];
+		}
+
+		const rows = await this.prisma.$queryRaw<{ row: MemoRow }[]>(Prisma.sql`
+			update memo.memo as t set deleted_at = null
+			where t.user_id = ${userId}::uuid and t.id in (${idList(ids)})
+			returning to_jsonb(t) as row`);
+
+		return rows.map(({ row }) => row);
+	}
+
+	/**
+	 * 휴지통의 내 메모를 완전히 지우고 지운 행을 돌려준다(`deleteMemosPermanently`). 되돌릴 수 없다.
+	 * @description 실수로 살아 있는 메모를 지우지 않도록 `deleted_at`이 찍힌 행으로 한 번 더 좁힌다. DB 쪽 DELETE 정책도 같은 조건이다.
+	 */
+	async deletePermanently(userId: string, ids: number[]): Promise<MemoRow[]> {
+		if (ids.length === 0) {
+			return [];
+		}
+
+		const rows = await this.prisma.$queryRaw<{ row: MemoRow }[]>(Prisma.sql`
+			delete from memo.memo as t
+			where t.user_id = ${userId}::uuid and t.deleted_at is not null and t.id in (${idList(ids)})
 			returning to_jsonb(t) as row`);
 
 		return rows.map(({ row }) => row);

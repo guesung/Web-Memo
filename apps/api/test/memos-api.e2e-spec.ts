@@ -84,10 +84,14 @@ describe("메모 읽기·쓰기·휴지통 API", () => {
 		["GET", "/memos/all"],
 		["GET", "/memos/domains"],
 		["GET", "/memos/candidates?limit=5"],
+		["GET", "/memos/trash"],
 		["GET", "/memos/1"],
 		["POST", "/memos"],
 		["PUT", "/memos"],
 		["PATCH", "/memos/1"],
+		["DELETE", "/memos"],
+		["POST", "/memos/restore"],
+		["DELETE", "/memos/permanent"],
 	] as const;
 
 	describe("인증", () => {
@@ -114,6 +118,7 @@ describe("메모 읽기·쓰기·휴지통 API", () => {
 			expect((await alice.get("/memos/count")).body).toEqual({ data: 3 });
 			expect((await alice.get("/memos/all")).body).toEqual({ data: [MEMO_ROW] });
 			expect((await alice.get("/memos/1")).body).toEqual({ data: [MEMO_ROW] });
+			expect((await alice.get("/memos/trash")).body).toEqual({ data: [MEMO_ROW] });
 			expect((await alice.get("/memos/domains")).body).toEqual({ data: ["a.com", "b.com"] });
 		});
 
@@ -127,6 +132,7 @@ describe("메모 읽기·쓰기·휴지통 API", () => {
 				"/memos/all",
 				"/memos/domains",
 				"/memos/candidates",
+				"/memos/trash",
 				"/memos/1",
 			]) {
 				prisma.$queryRaw.mockClear();
@@ -280,6 +286,60 @@ describe("메모 읽기·쓰기·휴지통 API", () => {
 			expect(failed.status).toBe(500);
 			expect(failed.body).toEqual({ error: "internal_error" });
 			expect(JSON.stringify(failed.body)).not.toContain("secret-host");
+		});
+	});
+
+	describe("휴지통", () => {
+		it.each([
+			["DELETE", "/memos", "deleted_at = now()"],
+			["POST", "/memos/restore", "deleted_at = null"],
+			["DELETE", "/memos/permanent", "delete from memo.memo"],
+		] as const)("%s %s: id 목록과 토큰의 사용자로 좁힌다", async (method, path, fragment) => {
+			const send = method === "POST" ? alice.post : alice.delete;
+			const response = await send(path, { ids: [1, 2], userId: BOB.id });
+
+			expect(response.status).toBe(200);
+			expect(response.body).toEqual({ data: [MEMO_ROW] });
+
+			const sql = prisma.$queryRaw.mock.calls[0]?.[0] as Sql;
+
+			expect(sql.text.replace(/\s+/g, " ")).toContain(fragment);
+			expect(sql.values).toEqual([ALICE.id, "1", "2"]);
+		});
+
+		it("영구 삭제는 휴지통에 있는 행만 대상으로 한다", async () => {
+			await alice.delete("/memos/permanent", { ids: [1] });
+
+			const sql = prisma.$queryRaw.mock.calls[0]?.[0] as Sql;
+
+			expect(sql.text).toContain("t.deleted_at is not null");
+		});
+
+		it.each([
+			[{}],
+			[{ ids: "1" }],
+			[{ ids: ["a"] }],
+			[{ ids: [0] }],
+			[{ ids: [1.5] }],
+			[{ ids: Array.from({ length: 501 }, (_, index) => index + 1) }],
+		])("잘못된 ids %j는 400 invalid_body", async (body) => {
+			for (const response of [
+				await alice.delete("/memos", body),
+				await alice.post("/memos/restore", body),
+				await alice.delete("/memos/permanent", body),
+			]) {
+				expect(response.status).toBe(400);
+				expect(response.body).toMatchObject({ error: "invalid_body" });
+			}
+			expect(prisma.$queryRaw).not.toHaveBeenCalled();
+		});
+
+		it("빈 ids는 아무것도 하지 않고 빈 결과", async () => {
+			const response = await alice.delete("/memos", { ids: [] });
+
+			expect(response.status).toBe(200);
+			expect(response.body).toEqual({ data: [] });
+			expect(prisma.$queryRaw).not.toHaveBeenCalled();
 		});
 	});
 });

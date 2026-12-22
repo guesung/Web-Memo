@@ -223,8 +223,9 @@ describe("MemosStore 읽기·쓰기·휴지통", () => {
 			await store.findAll(USER_ID);
 			await store.listDomains(USER_ID, {});
 			await store.listCandidates(USER_ID, { offset: 0, limit: 5 });
+			await store.listTrash(USER_ID);
 
-			expect(queryRaw).toHaveBeenCalledTimes(7);
+			expect(queryRaw).toHaveBeenCalledTimes(8);
 			for (const [sql] of queryRaw.mock.calls) {
 				expect(normalize(sql.text)).toContain("m.user_id = $1::uuid");
 				expect(sql.values[0]).toBe(USER_ID);
@@ -443,6 +444,52 @@ describe("MemosStore 읽기·쓰기·휴지통", () => {
 				store.upsert(USER_ID, [{ id: 1 }, { title: "x" }] as never),
 			).rejects.toBeInstanceOf(InvalidMemoError);
 			expect(queryRaw).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("휴지통", () => {
+		it("softDelete·restore: user_id와 id 목록으로 걸러 한 문장으로 바꾼다", async () => {
+			const { store, queryRaw } = createStore();
+
+			await store.softDelete(USER_ID, [1, 2]);
+			expect(normalize(lastSql(queryRaw).text)).toContain(
+				"set deleted_at = now() where t.user_id = $1::uuid and t.id in ($2::bigint, $3::bigint)",
+			);
+			expect(lastSql(queryRaw).values).toEqual([USER_ID, "1", "2"]);
+
+			await store.restore(USER_ID, [3]);
+			expect(normalize(lastSql(queryRaw).text)).toContain(
+				"set deleted_at = null where t.user_id = $1::uuid",
+			);
+		});
+
+		it("deletePermanently: 휴지통(deleted_at이 있는 행)만 지운다", async () => {
+			const { store, queryRaw } = createStore();
+
+			await store.deletePermanently(USER_ID, [4]);
+
+			expect(normalize(lastSql(queryRaw).text)).toContain(
+				"delete from memo.memo as t where t.user_id = $1::uuid and t.deleted_at is not null and t.id in ($2::bigint)",
+			);
+		});
+
+		it("id가 비어 있으면 DB에 가지 않는다", async () => {
+			const { store, queryRaw } = createStore();
+
+			await expect(store.softDelete(USER_ID, [])).resolves.toEqual([]);
+			await expect(store.restore(USER_ID, [])).resolves.toEqual([]);
+			await expect(store.deletePermanently(USER_ID, [])).resolves.toEqual([]);
+			expect(queryRaw).not.toHaveBeenCalled();
+		});
+
+		it("trash 조회는 삭제된 행만, 최근에 버린 순으로 읽는다", async () => {
+			const { store, queryRaw } = createStore();
+
+			await store.listTrash(USER_ID);
+
+			expect(normalize(lastSql(queryRaw).text)).toContain(
+				"m.deleted_at is not null order by m.deleted_at desc limit $2",
+			);
 		});
 	});
 });

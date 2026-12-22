@@ -3,7 +3,10 @@ import {
 	Body,
 	ConflictException,
 	Controller,
+	Delete,
 	Get,
+	HttpCode,
+	HttpStatus,
 	InternalServerErrorException,
 	Logger,
 	Param,
@@ -30,6 +33,7 @@ import {
 import {
 	CreateMemoDto,
 	MAX_BATCH_SIZE,
+	MemoIdsDto,
 	UpdateMemoDto,
 	UpsertMemoDto,
 } from "./memo-write.dto.js";
@@ -161,6 +165,14 @@ export class MemosController {
 		}));
 	}
 
+	/** `getDeletedMemos`: `{ data: Memo[] }` 휴지통의 메모, 최근에 버린 순 */
+	@Get("trash")
+	async trash(@CurrentUser() user: AuthUser) {
+		return this.run("휴지통 조회", async () => ({
+			data: await this.memosStore.listTrash(user.id),
+		}));
+	}
+
 	/** `getMemoById`: `{ data: Memo[] }` 원본처럼 배열이다(없거나 남의 메모면 빈 배열) */
 	@Get(":id")
 	async byId(
@@ -215,6 +227,17 @@ export class MemosController {
 	}
 
 	/**
+	 * `deleteMemo`·`deleteMemos`: 휴지통으로 보낸다. 본문 `{ ids: number[] }` → `{ data: [바뀐 행] }`.
+	 * @description 행을 지우지 않고 deleted_at만 찍는다. 완전히 지우는 것은 `DELETE /memos/permanent`다.
+	 */
+	@Delete()
+	async remove(@CurrentUser() user: AuthUser, @Body() body: MemoIdsDto) {
+		return this.run("메모 삭제", async () => ({
+			data: await this.memosStore.softDelete(user.id, body.ids),
+		}));
+	}
+
+	/**
 	 * `updateMemo`: 메모 한 건의 필드 수정. 본문은 바꿀 필드만 → `{ data: [바뀐 행] }`(없거나 남의 메모면 빈 배열).
 	 */
 	@Patch(":id")
@@ -234,6 +257,29 @@ export class MemosController {
 
 		return this.run("메모 수정", async () => ({
 			data: await this.memosStore.update(user.id, id, body),
+		}));
+	}
+
+	/** `restoreMemos`: 휴지통의 메모를 되살린다. 본문 `{ ids: number[] }` → `{ data: [바뀐 행] }` */
+	@Post("restore")
+	@HttpCode(HttpStatus.OK)
+	async restore(@CurrentUser() user: AuthUser, @Body() body: MemoIdsDto) {
+		return this.run("메모 복구", async () => ({
+			data: await this.memosStore.restore(user.id, body.ids),
+		}));
+	}
+
+	/**
+	 * `deleteMemosPermanently`: 휴지통의 메모를 완전히 지운다(되돌릴 수 없다). 본문 `{ ids: number[] }` → `{ data: [지운 행] }`.
+	 * @description 휴지통에 있지 않은 메모는 id를 보내도 지우지 않는다.
+	 */
+	@Delete("permanent")
+	async removePermanently(
+		@CurrentUser() user: AuthUser,
+		@Body() body: MemoIdsDto,
+	) {
+		return this.run("메모 영구 삭제", async () => ({
+			data: await this.memosStore.deletePermanently(user.id, body.ids),
 		}));
 	}
 

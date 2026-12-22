@@ -82,6 +82,14 @@ pnpm -F @web-memo/api test:e2e   # E2E 테스트 (test/**/*.e2e-spec.ts)
   짝 함수 `memo.*_for_user`(SECURITY DEFINER, `api_server`만 실행)를 마이그레이션 `20261222180000`에 더했습니다 — 원본 함수의 **인자를 바꾸면 짝 함수도 같이 고칩니다.**
   오류는 입력 거절 400 `{ error: "invalid_request", message: "invalid_cursor" | "invalid_blog_id" | "invalid_sort" | "invalid_page_size" }`(`message`가 원본 `reason`),
   구독 안 한 블로그의 수집 재개 403 `subscription_required`입니다. 도메인별 오류 코드는 `invalid_setting`·`invalid_feedback`·`invalid_notification_setting`·`invalid_push_token`·`invalid_notification_schedule`(400)입니다.
+- **관리자 API는 `/admin` 아래에 있습니다**(`src/admin`). 클라이언트 `AdminService`의 RPC 9개와 `checkIsAdmin`을 옮겼고 응답은 `{ data }`(원본 RPC의 `data`와 같은 모양)입니다.
+  `GET /admin/me`(로그인만 필요, 관리자가 아니어도 `{ data: false }`)를 뺀 모든 엔드포인트는 `SupabaseAuthGuard` 뒤의 `AdminGuard`로 막고, 관리자가 아니면 403 `{ error: "forbidden" }`입니다.
+  관리자 판정 기준은 원본 RPC와 같은 `memo.profiles`의 `role = 'admin'`이며 DB의 `memo.is_admin_for_user`가 갖습니다(api_server에 `profiles` 읽기를 열지 않으려고 함수로 좁힘).
+  RPC는 `auth.uid()`에 기대 api_server에서 쓸 수 없어, 블로그 정주행과 같은 방식의 짝 함수 `memo.*_for_user`(마이그레이션 `20261222190000`, `request.jwt.claims`에 사용자를 심고 **원본을 그대로 호출** — 원본의 관리자 검사도 한 번 더 돌고,
+  그 오류는 403으로 옮김)를 부릅니다. **원본 함수의 인자·반환 모양을 바꾸면 짝 함수도 같이 고칩니다.** 모두 읽기 전용입니다.
+  `GET /admin/stats`·`/active-users-stats`(`?includeAdmin=true|false`), `/user-growth`(`?daysAgo=0~3650`, 기본 30), `/ga-daily-metrics`(`?days=`, 기본 90, 1~365 보정은 DB),
+  `/weekly-retention`(`?weekStart=YYYY-MM-DD` 필수, `?weeks=1~520` 기본 8), `/monthly-rewrite-rate`, `/users`(`?searchQuery=`), `/feedbacks`(`?searchQuery=&page=1&pageSize=25`, 1~100), `/feedbacks/:id`(없으면 `{ data: null }`).
+  잘못된 쿼리는 400 `{ error: "invalid_query", message }`입니다. 원본과 달라진 점: `pageSize` 100 초과는 DB가 조용히 100으로 자르던 것을 400으로 거절하고, `daysAgo` 상한(3650)을 둡니다.
 - **`POST /weekly-report/test-send`는 설정 화면의 "테스트 발송"입니다**(로그인 필요, Edge Function `weekly-memo-report`의 `mode:"test"`를 옮김).
   본문 `{ kind?: "report" | "resurface" }`, 성공 `{ status: "ok", email }`. 호출 제한(60초에 한 번)은 DB의 테스트 발송 기록 기준이라 서버를
   다시 띄워도 이어지고, 같은 사용자의 동시 요청은 메모리에서도 막습니다. `RESEND_API_KEY`가 없으면 503 `mail_not_configured`입니다.

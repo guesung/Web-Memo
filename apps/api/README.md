@@ -98,6 +98,12 @@ pnpm -F @web-memo/api test:e2e   # E2E 테스트 (test/**/*.e2e-spec.ts)
   데코레이터(`src/openapi/api-docs.ts`)로 답니다 — **새 컨트롤러를 만들면 `ApiUserController`·`ApiPublicController`·`ApiWebhookController` 중 하나를 같이 답니다.**
   요청 본문(DTO)의 필드 스키마는 싣지 않습니다(Nest CLI의 swagger 플러그인을 쓰지 않아 `@ApiProperty`가 없으면 본문이 빈 객체로 보입니다). 본문 형태는 DTO와 이 README를 봅니다.
   `pnpm -F @web-memo/api openapi`가 `apps/api/openapi.json`을 다시 만듭니다(서버를 띄우지 않고 앱만 초기화, DB 연결 없음). 컨트롤러·라우트를 바꾸면 다시 만들어 함께 커밋합니다(CI가 어긋남을 검사하지는 않습니다).
+- **전역 rate limit이 모든 엔드포인트에 걸려 있습니다**(`src/rate-limit`, `APP_GUARD`). 토큰이 확인된 로그인 사용자는 사용자 id로 분당 120회, 그 밖(비로그인·거절된 토큰)은 클라이언트 IP로 분당 60회이고,
+  넘으면 429 `{ error: "rate_limited" }`와 `Retry-After`(초)입니다. 컨트롤러 가드보다 먼저 돌아 토큰을 직접 확인하지만(`SupabaseTokenVerifier`가 60초 기억하므로 컨트롤러 가드가 다시 묻지 않음),
+  거절된 토큰은 IP 한도로 세어 위조 토큰으로 인증 서버를 두드릴 수 없게 합니다. **제외 경로**(`rate-limit-exempt.ts`): `/health`, `/webhooks/*`, `/jobs/*`, `/weekly-report/click`·`/weekly-report/unsubscribe`, `/blog-catalog/ingest` —
+  서버·pg_cron·메일 스캐너가 부르는 경로라 한도에 걸리면 알림·발송이 유실됩니다. **새 서버 호출 전용 경로를 만들면 제외 목록에도 넣습니다.** 한도는 `RATE_LIMIT_USER_PER_MINUTE`·`RATE_LIMIT_IP_PER_MINUTE`(선택)로 바꿉니다.
+  IP는 `X-Real-IP`(Caddy가 덮어씀) → `CF-Connecting-IP` → `X-Forwarded-For` 첫 값 → 소켓 순입니다(`src/common/client-ip.ts`). 상태는 메모리(키 2만 개 상한)라 재시작하면 초기화되고 서버를 여러 대로 늘리면 대수만큼 한도가 늘어납니다.
+  `POST /feedbacks`의 IP당 분당 5회 제한은 그대로 따로 걸립니다.
 - **테스트 파일은 `*.test.ts`가 아니라 `*.spec.ts`입니다.** 루트 Vitest는 `*.test.ts`를 SWC 없이
   돌리는데, 그러면 데코레이터 메타데이터가 없어 DI가 깨집니다. 이 앱의 테스트는 SWC 플러그인을 쓰는
   `apps/api/vitest.config*.ts`로만 돌립니다.

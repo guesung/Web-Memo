@@ -53,4 +53,31 @@ describe("validateEnv", () => {
 			validateEnv({ ...TEST_ENV, SUPABASE_ANON_KEY: "" }),
 		).not.toThrow();
 	});
+
+	it("rate limit 한도는 없으면 기본값을 쓰도록 비워 두고, 있으면 숫자로 바꾸며 1 미만·숫자가 아닌 값은 거부한다", () => {
+		const env = validateEnv(TEST_ENV);
+
+		expect(env.RATE_LIMIT_USER_PER_MINUTE).toBeUndefined();
+		expect(env.RATE_LIMIT_IP_PER_MINUTE).toBeUndefined();
+		expect(
+			validateEnv({
+				...TEST_ENV,
+				RATE_LIMIT_USER_PER_MINUTE: "300",
+				RATE_LIMIT_IP_PER_MINUTE: "90",
+			}),
+		).toMatchObject({
+			RATE_LIMIT_USER_PER_MINUTE: 300,
+			RATE_LIMIT_IP_PER_MINUTE: 90,
+		});
+		expect(() =>
+			validateEnv({ ...TEST_ENV, RATE_LIMIT_IP_PER_MINUTE: "0" }),
+		).toThrow(/RATE_LIMIT_IP_PER_MINUTE/);
+		expect(() =>
+			validateEnv({ ...TEST_ENV, RATE_LIMIT_USER_PER_MINUTE: "many" }),
+		).toThrow(/RATE_LIMIT_USER_PER_MINUTE/);
+	});
+
+	it("OpenAPI 공개 플래그는 없어도 서버가 뜬다(선택 값)", () => {
+		expect(validateEnv(TEST_ENV).OPENAPI_ENABLED).toBeUndefined();
+	});
 });

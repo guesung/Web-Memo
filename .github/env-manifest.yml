@@ -635,6 +635,22 @@
   impact: "정확히 true일 때만 API 서버가 OpenAPI 문서(/docs UI, /docs-json)를 연다. 없거나 다른 값이면 두 경로 모두 404다(서버 동작에는 영향이 없다)"
   note: "기본은 꺼짐이다. 스테이징과 운영이 같은 서버(api.webmemo.xyz)라 켜면 운영에도 문서가 공개된다 — Cloudflare Access 등으로 접근을 막은 뒤에만 켠다. GitHub Secret으로 등록하면 배포 때 VM env/api.env에 실린다"
 
+- name: RATE_LIMIT_USER_PER_MINUTE
+  kind: config
+  stores: [github]
+  required: false
+  consumers: [apps/api/src/config/env.validation.ts, apps/api/src/rate-limit/global-rate-limit.guard.ts, .github/workflows/cd-api-oracle.yml]
+  impact: "로그인 사용자 한 명의 분당 요청 한도(전역 rate limit). 없으면 120으로 동작한다"
+  note: "1 이상의 정수. 한도를 바꿀 때만 GitHub Secret으로 등록한다(배포 때 VM env/api.env에 실린다). 피드백 제출의 IP당 분당 5회는 이 값과 무관하다"
+
+- name: RATE_LIMIT_IP_PER_MINUTE
+  kind: config
+  stores: [github]
+  required: false
+  consumers: [apps/api/src/config/env.validation.ts, apps/api/src/rate-limit/global-rate-limit.guard.ts, .github/workflows/cd-api-oracle.yml]
+  impact: "로그인하지 않은(또는 토큰이 거절된) 호출자 IP 하나의 분당 요청 한도(전역 rate limit). 없으면 60으로 동작한다"
+  note: "1 이상의 정수. 한도를 바꿀 때만 GitHub Secret으로 등록한다(배포 때 VM env/api.env에 실린다)"
+
 - name: UNSUBSCRIBE_SECRET
   kind: secret
   stores: [supabase, github]

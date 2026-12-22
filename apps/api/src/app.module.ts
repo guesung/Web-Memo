@@ -16,6 +16,7 @@ import { KakaoAuthModule } from "./kakao-auth/kakao-auth.module.js";
 import { MemosModule } from "./memos/memos.module.js";
 import { NoticesModule } from "./notices/notices.module.js";
 import { NotificationsModule } from "./notifications/notifications.module.js";
+import { RateLimitModule } from "./rate-limit/rate-limit.module.js";
 import { SettingsModule } from "./settings/settings.module.js";
 import { SignupModule } from "./signup/signup.module.js";
 import { SlackDeliveryFilter } from "./slack/slack-delivery.filter.js";
@@ -26,6 +27,7 @@ import { WelcomeEmailModule } from "./welcome-email/welcome-email.module.js";
 @Module({
 	imports: [
 		ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
+		RateLimitModule,
 		HealthModule,
 		FeedbackModule,
 		SignupModule,

@@ -1,22 +1,27 @@
-import type {
-	PostgrestError,
-	PostgrestSingleResponse,
-} from "@supabase/supabase-js";
 import type { HighlightRow, HighlightTable } from "../../types";
 
 /** 하이라이트가 저장되는 곳. 로그인하면 서버(remote), 비로그인이면 이 기기(local)다. */
 export type THighlightStoreKind = "remote" | "local";
 
-/** 하이라이트 조회 응답. */
+/**
+ * 하이라이트 조회 응답.
+ * @description `error`는 Supabase 경로에서는 `PostgrestError`, API 경로에서는 `ApiRequestError` 등이다.
+ */
 export interface IFHighlightListResponse {
 	data: HighlightRow[] | null;
-	error: PostgrestError | null;
+	error: Error | null;
 }
 
 /** 하이라이트 한 건 조회 응답. */
 export interface IFHighlightResponse {
 	data: HighlightRow | null;
-	error: PostgrestError | null;
+	error: Error | null;
+}
+
+/** 하이라이트 저장·수정·삭제 응답. 바뀐 행을 돌려준다. */
+export interface IFHighlightMutationResponse {
+	data: HighlightRow[] | null;
+	error: Error | null;
 }
 
 /** 수정·삭제를 한 사용자의 한 페이지 행으로 좁히는 범위. */
@@ -39,14 +44,14 @@ export interface IFHighlightStore {
 	}) => PromiseLike<IFHighlightResponse>;
 	insertHighlight: (
 		request: HighlightTable["Insert"],
-	) => PromiseLike<PostgrestSingleResponse<HighlightRow[]>>;
+	) => PromiseLike<IFHighlightMutationResponse>;
 	updateHighlight: (params: {
 		id: number;
 		request: HighlightTable["Update"];
 		scope?: IFHighlightScope;
-	}) => PromiseLike<PostgrestSingleResponse<HighlightRow[]>>;
+	}) => PromiseLike<IFHighlightMutationResponse>;
 	deleteHighlight: (
 		id: number,
 		scope?: IFHighlightScope,
-	) => PromiseLike<PostgrestSingleResponse<HighlightRow[]>>;
+	) => PromiseLike<IFHighlightMutationResponse>;
 }

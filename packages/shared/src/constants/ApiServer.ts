@@ -10,6 +10,8 @@ interface IFDataApiFlags {
 	category: boolean;
 	/** 즐겨찾기 조회·저장·수정·삭제(`FavoriteService`)를 `/favorites`로 */
 	favorite: boolean;
+	/** 하이라이트(`HighlightService`)와 하이라이트 연결 메모(`HighlightMemoService`)를 `/highlights`·`/highlight-memos`로 */
+	highlight: boolean;
 }
 
 /**
@@ -23,6 +25,7 @@ const dataApi: IFDataApiFlags = {
 	weeklyReportTest: false,
 	category: false,
 	favorite: false,
+	highlight: false,
 };
 
 /**

@@ -5,6 +5,7 @@ import { BlogCatalogModule } from "./blog-catalog/blog-catalog.module.js";
 import { CategoriesModule } from "./categories/categories.module.js";
 import { validateEnv } from "./config/env.validation.js";
 import { DailyArticleReminderModule } from "./daily-article-reminder/daily-article-reminder.module.js";
+import { FavoritesModule } from "./favorites/favorites.module.js";
 import { FeedbackModule } from "./feedback/feedback.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { KakaoAuthModule } from "./kakao-auth/kakao-auth.module.js";
@@ -29,6 +30,7 @@ import { WelcomeEmailModule } from "./welcome-email/welcome-email.module.js";
 		BlogCatalogModule,
 		MemosModule,
 		CategoriesModule,
+		FavoritesModule,
 	],
 	providers: [
 		// main.ts의 app.useGlobalPipes 대신 여기 등록하면 테스트 모듈(Test.createTestingModule)에도 똑같이 적용된다

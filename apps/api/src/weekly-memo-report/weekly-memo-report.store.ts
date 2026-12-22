@@ -242,6 +242,15 @@ export class WeeklyMemoReportStore {
 		const rows = await this.prisma.memo.findMany({
 			where: { userId, id: { in: ids.map(BigInt) } },
 			orderBy: { createdAt: "asc" },
+			// 메일에 쓰는 컬럼만 읽는다. 모델에는 목록용 컬럼이 더 있어, 고르지 않으면 전부 읽어 열 단위 권한에 걸린다
+			select: {
+				id: true,
+				userId: true,
+				title: true,
+				url: true,
+				memo: true,
+				createdAt: true,
+			},
 		});
 
 		return rows.map((row) =>

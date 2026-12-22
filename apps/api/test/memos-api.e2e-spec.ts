@@ -85,6 +85,9 @@ describe("메모 읽기·쓰기·휴지통 API", () => {
 		["GET", "/memos/domains"],
 		["GET", "/memos/candidates?limit=5"],
 		["GET", "/memos/1"],
+		["POST", "/memos"],
+		["PUT", "/memos"],
+		["PATCH", "/memos/1"],
 	] as const;
 
 	describe("인증", () => {
@@ -158,6 +161,125 @@ describe("메모 읽기·쓰기·휴지통 API", () => {
 
 			expect(response.status).toBe(200);
 			expect(response.body).toEqual({ data: 42 });
+		});
+	});
+
+	describe("쓰기", () => {
+		it("POST /memos: 201 { data }, 본문의 user_id·page_key는 무시되고 서버 값이 저장된다", async () => {
+			const response = await alice.post("/memos", {
+				title: "t",
+				url: "https://a.com/p?utm_source=x",
+				memo: "m",
+				user_id: BOB.id,
+				page_key: "hack",
+				is_public: true,
+			});
+
+			expect(response.status).toBe(201);
+			expect(response.body).toEqual({ data: [MEMO_ROW] });
+
+			const sql = prisma.$queryRaw.mock.calls[0]?.[0] as Sql;
+
+			expect(JSON.parse(sql.values[0] as string)).toEqual({
+				title: "t",
+				url: "https://a.com/p?utm_source=x",
+				memo: "m",
+				user_id: ALICE.id,
+				page_key: "https://a.com/p",
+			});
+		});
+
+		it.each([
+			[{}],
+			[{ title: "t", url: "https://a.com" }],
+			[{ title: 1, url: "https://a.com", memo: "" }],
+			[{ title: "t", url: "https://a.com", memo: "", isWish: "yes" }],
+			[{ title: "t", url: "https://a.com", memo: "", category_id: 0 }],
+		])("POST /memos 잘못된 본문 %j는 400 invalid_body", async (body) => {
+			const response = await alice.post("/memos", body);
+
+			expect(response.status).toBe(400);
+			expect(response.body).toMatchObject({ error: "invalid_body" });
+			expect(prisma.$queryRaw).not.toHaveBeenCalled();
+		});
+
+		it("POST /memos: 주소 형식이 아닌 url은 400 invalid_memo", async () => {
+			const response = await alice.post("/memos", { title: "t", url: "nope", memo: "" });
+
+			expect(response.status).toBe(400);
+			expect(response.body).toMatchObject({ error: "invalid_memo" });
+			expect(prisma.$queryRaw).not.toHaveBeenCalled();
+		});
+
+		it("PATCH /memos/:id: where에 id와 토큰의 사용자가 들어가고 id·user_id 필드는 버려진다", async () => {
+			const response = await alice.patch("/memos/7", { title: "new", user_id: BOB.id, id: 1 });
+
+			expect(response.status).toBe(200);
+			expect(response.body).toEqual({ data: [MEMO_ROW] });
+
+			const sql = prisma.$queryRaw.mock.calls[0]?.[0] as Sql;
+
+			expect(sql.text).toContain("t.user_id = $3::uuid");
+			expect(sql.values).toEqual([JSON.stringify({ title: "new" }), "7", ALICE.id]);
+		});
+
+		it("PATCH /memos/:id: 바꿀 필드가 없으면 400, 잘못된 id도 400", async () => {
+			expect((await alice.patch("/memos/7", { foo: 1 })).body).toMatchObject({
+				error: "invalid_memo",
+			});
+			expect((await alice.patch("/memos/abc", { title: "x" })).status).toBe(400);
+			expect(prisma.$queryRaw).not.toHaveBeenCalled();
+		});
+
+		it("PUT /memos: 배열을 받아 모든 행의 소유자를 토큰의 사용자로 덮는다", async () => {
+			const response = await alice.put("/memos", [
+				{ id: 1, title: "a", url: "https://a.com", memo: "", user_id: BOB.id, category: { id: 3 } },
+			] as never);
+
+			expect(response.status).toBe(200);
+			expect(response.body).toEqual({ data: [MEMO_ROW] });
+
+			const sql = prisma.$queryRaw.mock.calls[0]?.[0] as Sql;
+			const [row] = JSON.parse(sql.values[0] as string);
+
+			expect(row).toMatchObject({ id: 1, user_id: ALICE.id, category_id: 3 });
+			expect(row).not.toHaveProperty("category");
+			expect(sql.values[1]).toBe(ALICE.id);
+		});
+
+		it.each([
+			["배열이 아님", { id: 1 }],
+			["id가 숫자가 아님", [{ id: "x" }]],
+			["category.id가 없음", [{ id: 1, category: {} }]],
+		])("PUT /memos %s는 400", async (_name, body) => {
+			const response = await alice.put("/memos", body as never);
+
+			expect(response.status).toBe(400);
+			expect(prisma.$queryRaw).not.toHaveBeenCalled();
+		});
+
+		it("PUT /memos: 같은 id가 두 번이면 400 invalid_memo", async () => {
+			const response = await alice.put("/memos", [{ id: 1 }, { id: 1 }] as never);
+
+			expect(response.status).toBe(400);
+			expect(response.body).toMatchObject({ error: "invalid_memo" });
+		});
+
+		it("DB의 제약 위반(없는 카테고리 등)은 400 invalid_memo, 그 밖의 오류는 500이고 내부 정보를 싣지 않는다", async () => {
+			prisma.$queryRaw.mockRejectedValueOnce({
+				meta: { driverAdapterError: { cause: { kind: "ForeignKeyConstraintViolation", originalCode: "23503" } } },
+			});
+			const invalid = await alice.post("/memos", { title: "t", url: "https://a.com", memo: "", category_id: 9 });
+
+			expect(invalid.status).toBe(400);
+			expect(invalid.body).toMatchObject({ error: "invalid_memo" });
+
+			prisma.$queryRaw.mockRejectedValueOnce(new Error("connection refused: secret-host"));
+			const failed = await alice.post("/memos", { title: "t", url: "https://a.com", memo: "" });
+
+			expect(failed.status).toBe(500);
+			expect(failed.body).toEqual({ error: "internal_error" });
+			expect(JSON.stringify(failed.body)).not.toContain("secret-host");
 		});
 	});
 });

@@ -1,6 +1,7 @@
 import type { Sql } from "../generated/prisma/internal/prismaNamespace.js";
 import type { PrismaService } from "../prisma/prisma.service.js";
 import { parseMemoListQuery } from "./memo-list-query.js";
+import { InvalidMemoError } from "./memo-write-payload.js";
 import { buildMemoSource, MemosStore } from "./memos.store.js";
 
 const USER_ID = "11111111-2222-4333-8444-555555555555";
@@ -324,6 +325,124 @@ describe("MemosStore 읽기·쓰기·휴지통", () => {
 
 			await store.countAll(62_000);
 			expect(queryRaw).toHaveBeenCalledTimes(2);
+		});
+	});
+
+	describe("쓰기", () => {
+		it("insert: 본문의 user_id·page_key는 무시하고 토큰의 사용자와 서버가 계산한 page_key를 넣는다", async () => {
+			const { store, queryRaw } = createStore([{ row: { id: 1 } }]);
+			const dto = {
+				title: "t",
+				url: "https://a.com/p?utm_source=x#h",
+				memo: "m",
+				user_id: OTHER_ID,
+				page_key: "hack",
+				is_public: true,
+			};
+
+			await expect(store.insert(USER_ID, dto as never)).resolves.toEqual([
+				{ id: 1 },
+			]);
+
+			const sql = lastSql(queryRaw);
+			const payload = JSON.parse(sql.values[0] as string);
+
+			expect(payload).toEqual({
+				title: "t",
+				url: "https://a.com/p?utm_source=x#h",
+				memo: "m",
+				user_id: USER_ID,
+				page_key: "https://a.com/p",
+			});
+			expect(sql.text).not.toContain("is_public");
+			expect(JSON.stringify(sql.values)).not.toContain(OTHER_ID);
+		});
+
+		it("insert: 주소 형식이 아니면 DB에 가지 않고 InvalidMemoError", async () => {
+			const { store, queryRaw } = createStore();
+
+			await expect(
+				store.insert(USER_ID, { title: "t", url: "nope", memo: "" } as never),
+			).rejects.toBeInstanceOf(InvalidMemoError);
+			expect(queryRaw).not.toHaveBeenCalled();
+		});
+
+		it("update: where에 id와 user_id가 함께 들어가고, 소유자·id는 바꿀 수 없다", async () => {
+			const { store, queryRaw } = createStore();
+
+			await store.update(USER_ID, 7, {
+				title: "new",
+				isStar: true,
+				user_id: OTHER_ID,
+				id: 1,
+			} as never);
+
+			const sql = lastSql(queryRaw);
+
+			expect(normalize(sql.text)).toContain(
+				'set "title" = r."title", "isStar" = r."isStar"',
+			);
+			expect(normalize(sql.text)).toContain(
+				"where t.id = $2::bigint and t.user_id = $3::uuid",
+			);
+			expect(sql.values).toEqual([
+				JSON.stringify({ title: "new", isStar: true }),
+				"7",
+				USER_ID,
+			]);
+		});
+
+		it("update: 바꿀 필드가 없으면 InvalidMemoError", async () => {
+			const { store, queryRaw } = createStore();
+
+			await expect(
+				store.update(USER_ID, 7, {} as never),
+			).rejects.toBeInstanceOf(InvalidMemoError);
+			expect(queryRaw).not.toHaveBeenCalled();
+		});
+
+		it("upsert: 모든 행의 user_id를 현재 사용자로 덮고, 충돌 갱신은 내 행일 때만 한다", async () => {
+			const { store, queryRaw } = createStore();
+
+			await store.upsert(USER_ID, [
+				{
+					id: 1,
+					title: "a",
+					url: "https://a.com",
+					memo: "",
+					user_id: OTHER_ID,
+					category: { id: 5 },
+				},
+				{ id: 2, title: "b", url: "https://b.com", memo: "", category_id: 6 },
+			] as never);
+
+			const sql = lastSql(queryRaw);
+			const payloads = JSON.parse(sql.values[0] as string);
+
+			expect(
+				payloads.map((payload: { user_id: string }) => payload.user_id),
+			).toEqual([USER_ID, USER_ID]);
+			expect(
+				payloads.map((payload: { category_id: number }) => payload.category_id),
+			).toEqual([5, 6]);
+			expect(normalize(sql.text)).toContain("on conflict (id) do update set");
+			expect(normalize(sql.text)).toContain("where t.user_id = $2::uuid");
+			expect(normalize(sql.text)).not.toContain('"user_id" = excluded');
+			expect(normalize(sql.text)).not.toContain('"id" = excluded');
+			expect(sql.values[1]).toBe(USER_ID);
+		});
+
+		it("upsert: 빈 배열은 DB에 가지 않고, 같은 id 중복·id 섞임은 거절한다", async () => {
+			const { store, queryRaw } = createStore();
+
+			await expect(store.upsert(USER_ID, [])).resolves.toEqual([]);
+			await expect(
+				store.upsert(USER_ID, [{ id: 1 }, { id: 1 }] as never),
+			).rejects.toBeInstanceOf(InvalidMemoError);
+			await expect(
+				store.upsert(USER_ID, [{ id: 1 }, { title: "x" }] as never),
+			).rejects.toBeInstanceOf(InvalidMemoError);
+			expect(queryRaw).not.toHaveBeenCalled();
 		});
 	});
 });

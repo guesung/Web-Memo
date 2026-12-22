@@ -10,6 +10,21 @@ import type {
 	MemoCandidatesQuery,
 	MemoDomainsQuery,
 } from "./memo-read-query.js";
+import type {
+	CreateMemoDto,
+	UpdateMemoDto,
+	UpsertMemoDto,
+} from "./memo-write.dto.js";
+import {
+	columnList,
+	INSERT_COLUMNS,
+	InvalidMemoError,
+	pageKeyOf,
+	quoteColumn,
+	toPayload,
+	UPDATE_COLUMNS,
+	UPSERT_COLUMNS,
+} from "./memo-write-payload.js";
 import {
 	getDomainFromUrl,
 	getLegacyUrlPrefixPattern,
@@ -360,5 +375,117 @@ export class MemosStore {
 		this.publicCount = { value, expiresAt: now + PUBLIC_COUNT_TTL_MS };
 
 		return value;
+	}
+
+	/**
+	 * 새 메모를 저장하고 저장된 행을 돌려준다(`insertMemo`). 소유자는 항상 현재 사용자다.
+	 * @description page_key는 url에서 서버가 계산한다. updated_at 같은 DB가 채우는 값은 트리거·기본값에 맡긴다.
+	 * url이 주소 형식이 아니면 InvalidMemoError.
+	 */
+	async insert(userId: string, memo: CreateMemoDto): Promise<MemoRow[]> {
+		const payload = toPayload(memo, INSERT_COLUMNS);
+
+		payload.user_id = userId;
+		payload.page_key = pageKeyOf(memo.url);
+
+		const columns = columnList(Object.keys(payload));
+		const rows = await this.prisma.$queryRaw<{ row: MemoRow }[]>(Prisma.sql`
+			insert into memo.memo as t (${columns})
+			select ${columns} from jsonb_populate_record(null::memo.memo, ${JSON.stringify(payload)}::jsonb)
+			returning to_jsonb(t) as row`);
+
+		return rows.map(({ row }) => row);
+	}
+
+	/**
+	 * 메모 여러 개를 id 기준으로 저장한다(`upsertMemos`). id가 없는 행은 새로 만들고, 있는 행은 내 것일 때만 덮어쓴다.
+	 * @description 한 문장이라 전부 저장되거나 전부 안 된다. 다른 사용자의 id는 `on conflict ... where user_id` 때문에 건너뛰어
+	 * 결과에 나오지 않는다(원본 RLS처럼 영향 0행). 같은 id가 두 번 있거나 id가 있는 행과 없는 행이 섞이면 InvalidMemoError.
+	 */
+	async upsert(userId: string, memos: UpsertMemoDto[]): Promise<MemoRow[]> {
+		if (memos.length === 0) {
+			return [];
+		}
+
+		const ids = memos.flatMap((memo) =>
+			memo.id === undefined ? [] : [memo.id],
+		);
+
+		// 한 문장으로 저장하므로 열 목록이 같다. id가 있는 행과 없는 행이 섞이면 없는 쪽이 id를 NULL로 넣게 된다
+		if (ids.length !== 0 && ids.length !== memos.length) {
+			throw new InvalidMemoError(
+				"id가 있는 메모와 없는 메모를 함께 저장할 수 없습니다",
+			);
+		}
+
+		if (new Set(ids).size !== ids.length) {
+			throw new InvalidMemoError("같은 id의 메모가 여러 번 들어 있습니다");
+		}
+
+		const payloads = memos.map((memo) => {
+			const payload = toPayload(
+				{ ...memo, category_id: memo.category?.id ?? memo.category_id },
+				UPSERT_COLUMNS,
+			);
+
+			payload.user_id = userId;
+
+			return payload;
+		});
+		const columns = Array.from(new Set(payloads.flatMap(Object.keys)));
+		const updatable = columns.filter(
+			(column) => column !== "id" && column !== "user_id",
+		);
+		// 갱신할 열이 없으면(id만 보낸 경우) 값을 바꾸지 않는 대입으로 문법만 맞춘다
+		const assignments = updatable.length
+			? Prisma.join(
+					updatable.map(
+						(column) =>
+							Prisma.sql`${quoteColumn(column)} = excluded.${quoteColumn(column)}`,
+					),
+					", ",
+				)
+			: Prisma.sql`id = t.id`;
+		const columnSql = columnList(columns);
+		const rows = await this.prisma.$queryRaw<{ row: MemoRow }[]>(Prisma.sql`
+			insert into memo.memo as t (${columnSql})
+			select ${columnSql} from jsonb_populate_recordset(null::memo.memo, ${JSON.stringify(payloads)}::jsonb)
+			on conflict (id) do update set ${assignments}
+			where t.user_id = ${userId}::uuid
+			returning to_jsonb(t) as row`);
+
+		return rows.map(({ row }) => row);
+	}
+
+	/**
+	 * 내 메모 한 건의 필드를 바꾸고 바뀐 행을 돌려준다(`updateMemo`). 없거나 남의 메모면 빈 배열이다.
+	 * @description 삭제된 메모도 id로 바꿀 수 있다(원본과 같다). 바꿀 필드가 하나도 없으면 InvalidMemoError.
+	 */
+	async update(
+		userId: string,
+		id: number,
+		changes: UpdateMemoDto,
+	): Promise<MemoRow[]> {
+		const payload = toPayload(changes, UPDATE_COLUMNS);
+		const columns = Object.keys(payload);
+
+		if (columns.length === 0) {
+			throw new InvalidMemoError("바꿀 필드가 없습니다");
+		}
+
+		const assignments = Prisma.join(
+			columns.map(
+				(column) =>
+					Prisma.sql`${quoteColumn(column)} = r.${quoteColumn(column)}`,
+			),
+			", ",
+		);
+		const rows = await this.prisma.$queryRaw<{ row: MemoRow }[]>(Prisma.sql`
+			update memo.memo as t set ${assignments}
+			from jsonb_populate_record(null::memo.memo, ${JSON.stringify(payload)}::jsonb) r
+			where t.id = ${String(id)}::bigint and t.user_id = ${userId}::uuid
+			returning to_jsonb(t) as row`);
+
+		return rows.map(({ row }) => row);
 	}
 }

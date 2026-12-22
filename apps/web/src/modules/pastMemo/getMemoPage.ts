@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
-import { SUPABASE } from "@web-memo/shared/constants";
+import { API_SERVER, SUPABASE } from "@web-memo/shared/constants";
 import type { Database } from "@web-memo/shared/types";
+import { requestApiWithToken } from "@web-memo/shared/utils/api-server";
 
 /**
  * 과거 메모 판정의 후보가 되는 메모 한 건.
@@ -17,21 +18,44 @@ export interface IFMemoCandidate {
 /**
  * 사용자의 비삭제 메모를 최근 수정 순으로 한 페이지씩 읽는다.
  * @description 서비스 롤 키를 쓰지 않고 사용자 토큰을 실은 클라이언트로 조회해 RLS를 그대로 탄다.
- * urlPattern을 주면 원본 URL이 그 ILIKE 패턴에 맞는 메모만 읽는다. 조회에 실패하면 Supabase 오류를 그대로 던진다.
+ * urlPattern을 주면 원본 URL이 그 ILIKE 패턴에 맞는 메모만 읽는다. 조회에 실패하면 오류를 그대로 던진다.
+ * `API_SERVER.dataApi.memo`가 켜져 있으면 API 서버(`GET /memos/candidates`)에서 읽는다. 사용자는 토큰으로 정해지므로 `userId`는 쓰지 않는다.
  */
-export const getMemoPage = async ({
-	accessToken,
-	userId,
-	offset,
-	pageSize,
-	urlPattern,
-}: {
+export const getMemoPage = (params: IFGetMemoPageParams) =>
+	API_SERVER.dataApi.memo
+		? getMemoPageFromApi(params)
+		: getMemoPageFromSupabase(params);
+
+interface IFGetMemoPageParams {
 	accessToken: string;
 	userId: string;
 	offset: number;
 	pageSize: number;
 	urlPattern?: string;
-}): Promise<IFMemoCandidate[]> => {
+}
+
+const getMemoPageFromApi = async ({
+	accessToken,
+	offset,
+	pageSize,
+	urlPattern,
+}: IFGetMemoPageParams): Promise<IFMemoCandidate[]> => {
+	const { data } = await requestApiWithToken<{ data: IFMemoCandidate[] }>(
+		accessToken,
+		"/memos/candidates",
+		{ query: { offset, limit: pageSize, urlPattern } },
+	);
+
+	return data;
+};
+
+const getMemoPageFromSupabase = async ({
+	accessToken,
+	userId,
+	offset,
+	pageSize,
+	urlPattern,
+}: IFGetMemoPageParams): Promise<IFMemoCandidate[]> => {
 	const supabaseClient = createClient<Database, "memo">(
 		SUPABASE.url,
 		SUPABASE.anonKey,

@@ -8,6 +8,8 @@ interface IFDataApiFlags {
 	weeklyReportTest: boolean;
 	/** 카테고리 조회·저장·수정·삭제(`CategoryService`)를 `/categories`로 */
 	category: boolean;
+	/** 즐겨찾기 조회·저장·수정·삭제(`FavoriteService`)를 `/favorites`로 */
+	favorite: boolean;
 }
 
 /**
@@ -20,6 +22,7 @@ const dataApi: IFDataApiFlags = {
 	memo: false,
 	weeklyReportTest: false,
 	category: false,
+	favorite: false,
 };
 
 /**

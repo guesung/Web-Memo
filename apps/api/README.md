@@ -47,6 +47,12 @@ pnpm -F @web-memo/api test:e2e   # E2E 테스트 (test/**/*.e2e-spec.ts)
   의미이고, 행은 DB가 `to_jsonb`로 만들어 PostgREST 응답과 같은 모양(snake_case, 시각은 마이크로초까지)입니다 — 시각을 `Date`로 읽으면
   마이크로초가 잘려 다음 페이지 커서가 같은 시각의 행을 건너뜁니다. `api_server`는 메모 읽기 정책이 모든 행을 열어 두므로
   쿼리의 `user_id = 토큰의 사용자` 조건이 유일한 소유자 확인입니다. 새 쿼리를 더할 때 이 조건을 빼먹지 마세요.
+- **메모 도메인은 `/memos` 아래에 있습니다**(`src/memos`, 모두 `SupabaseAuthGuard`). 클라이언트 `MemoService`의 메서드와 1:1이고, 응답은 `{ data }`이며
+  `data`는 원본 supabase-js 호출 결과의 `data`와 같은 모양입니다(snake_case, `category(id, name, color)` 조인 포함). 읽기: `GET /memos/count`·`/by-url?url=`·`/same-path?url=`·`/all`(최대 2000건)·`/domains`·`/candidates`(과거 메모 판정 후보)·`/trash`·`/:id`.
+  쓰기: `POST /memos`(새 메모, `user_id`·`page_key`는 서버가 채움)·`PUT /memos`(배열 upsert)·`PATCH /memos/:id`. 휴지통: `DELETE /memos`(`{ ids }`, deleted_at만 찍음)·`POST /memos/restore`·`DELETE /memos/permanent`(휴지통 행만).
+  `GET /public/memo-count`는 로그인 없는 공개 통계(RPC `get_memo_count`, 60초 기억)입니다. `api_server`는 메모 정책이 모든 행을 열어 두므로 **모든 쿼리의 `user_id = 토큰의 사용자`가 유일한 소유자 확인**입니다 —
+  남의 id를 보내도 404가 아니라 영향 0행(원본 RLS와 같음). 본문 검증은 DTO whitelist이고 실패는 400 `{ error: "invalid_body" | "invalid_memo" | "invalid_query", message }`입니다.
+  `page_key` 계산(`src/memos/page-key.ts`)은 `packages/shared/src/utils/Url.ts`의 복사본이라 그쪽 규칙이 바뀌면 함께 고칩니다.
 - **`POST /weekly-report/test-send`는 설정 화면의 "테스트 발송"입니다**(로그인 필요, Edge Function `weekly-memo-report`의 `mode:"test"`를 옮김).
   본문 `{ kind?: "report" | "resurface" }`, 성공 `{ status: "ok", email }`. 호출 제한(60초에 한 번)은 DB의 테스트 발송 기록 기준이라 서버를
   다시 띄워도 이어지고, 같은 사용자의 동시 요청은 메모리에서도 막습니다. `RESEND_API_KEY`가 없으면 503 `mail_not_configured`입니다.

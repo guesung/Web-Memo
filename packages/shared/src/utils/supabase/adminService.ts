@@ -1,5 +1,7 @@
-import { SUPABASE } from "../../constants";
+import { API_SERVER, SUPABASE } from "../../constants";
 import type { MemoSupabaseClient } from "../../types";
+import type { Json } from "../../types/supabase";
+import { ApiRequestError, requestApiResult } from "../apiServer";
 
 /** 관리자 조회에 사용하는 IFAdminStats 데이터 계약이다. */
 export interface IFAdminStats {
@@ -67,6 +69,23 @@ export interface IFFeedbacksResponse {
 	count: number;
 }
 
+/** API 서버가 받는 피드백 페이지 크기의 상한. 넘기면 400이라 100으로 줄여 보낸다. */
+const MAX_API_FEEDBACK_PAGE_SIZE = 100;
+
+type IFWeeklyRetentionRow = {
+	cohort_week: string;
+	cohort_size: number;
+	week_offset: number;
+	active_users: number;
+};
+
+type IFMonthlyRewriteRateRow = {
+	cohort_month: string;
+	new_writers: number;
+	rewriters: number;
+	incomplete: boolean;
+};
+
 /** 피드백 목록의 기본 페이지 크기 */
 export const FEEDBACK_PAGE_SIZE = 25;
 
@@ -101,7 +120,16 @@ export interface IFWeeklyRetentionParams {
 	weeks?: number;
 }
 
-/** 관리자 통계와 사용자 및 피드백 조회를 처리한다. */
+/** 원본 RPC가 관리자가 아닐 때 돌려주던 오류 메시지. API의 403 forbidden을 같은 의미로 되돌릴 때 쓴다. */
+const ADMIN_FORBIDDEN_MESSAGE = "Unauthorized: Admin access required";
+
+type TAdminQuery = Record<string, string | number | boolean | undefined>;
+
+/**
+ * 관리자 통계와 사용자 및 피드백 조회를 처리한다.
+ * @description `API_SERVER.dataApi.admin`이 켜져 있으면 API 서버(`/admin/*`)로, 꺼져 있으면 Supabase RPC로 처리한다.
+ * 통계·사용자 조회는 `{ data, error }`를 돌려주고, 피드백 조회는 실패하면 던진다. 두 경로가 같다.
+ */
 export class AdminService {
 	supabaseClient: MemoSupabaseClient;
 
@@ -109,28 +137,54 @@ export class AdminService {
 		this.supabaseClient = supabaseClient;
 	}
 
-	getAdminStats = async ({ includeAdmin = false }: IFAdminStatsParams = {}) =>
-		this.supabaseClient.schema(SUPABASE.schema.memo).rpc("get_admin_stats", {
-			include_admin: includeAdmin,
+	/** API 서버를 부르고, 403 forbidden은 원본 RPC의 관리자 아님 오류 메시지로 바꾼다. */
+	private requestAdmin = async <TData>(path: string, query?: TAdminQuery) => {
+		const result = await requestApiResult<TData>(this.supabaseClient, path, {
+			query,
 		});
+
+		if (
+			result.error instanceof ApiRequestError &&
+			result.error.status === 403
+		) {
+			return { data: null, error: new Error(ADMIN_FORBIDDEN_MESSAGE) };
+		}
+
+		return result;
+	};
+
+	getAdminStats = async ({ includeAdmin = false }: IFAdminStatsParams = {}) =>
+		API_SERVER.dataApi.admin
+			? this.requestAdmin<Json>("/admin/stats", { includeAdmin })
+			: this.supabaseClient
+					.schema(SUPABASE.schema.memo)
+					.rpc("get_admin_stats", {
+						include_admin: includeAdmin,
+					});
 
 	getUserGrowth = async ({
 		daysAgo = 30,
 		includeAdmin = false,
 	}: IFUserGrowthParams = {}) =>
-		this.supabaseClient.schema(SUPABASE.schema.memo).rpc("get_user_growth", {
-			days_ago: daysAgo,
-			include_admin: includeAdmin,
-		});
+		API_SERVER.dataApi.admin
+			? this.requestAdmin<Json>("/admin/user-growth", { daysAgo, includeAdmin })
+			: this.supabaseClient
+					.schema(SUPABASE.schema.memo)
+					.rpc("get_user_growth", {
+						days_ago: daysAgo,
+						include_admin: includeAdmin,
+					});
 
 	getActiveUsersStats = async ({
 		includeAdmin = false,
 	}: IFAdminStatsParams = {}) =>
-		this.supabaseClient
-			.schema(SUPABASE.schema.memo)
-			.rpc("get_active_users_stats", {
-				include_admin: includeAdmin,
-			});
+		API_SERVER.dataApi.admin
+			? this.requestAdmin<Json>("/admin/active-users-stats", { includeAdmin })
+			: this.supabaseClient
+					.schema(SUPABASE.schema.memo)
+					.rpc("get_active_users_stats", {
+						include_admin: includeAdmin,
+					});
 
 	/**
 	 * GA 일별 지표(이벤트별 사용자·발생 수와 active_users)를 읽는다.
@@ -138,32 +192,49 @@ export class AdminService {
 	 * `metric`은 GA 이벤트 이름이거나 `active_users`(events는 null)다.
 	 */
 	getGaDailyMetrics = async ({ days = 90 }: IFGaDailyMetricsParams = {}) =>
-		this.supabaseClient
-			.schema(SUPABASE.schema.memo)
-			.rpc("get_admin_ga_daily_metrics", { p_days: days });
+		API_SERVER.dataApi.admin
+			? this.requestAdmin<Json>("/admin/ga-daily-metrics", { days })
+			: this.supabaseClient
+					.schema(SUPABASE.schema.memo)
+					.rpc("get_admin_ga_daily_metrics", { p_days: days });
 
 	/** 주간 코호트 리텐션. 정의는 `memo.weekly_creation_retention`이 갖는다. */
 	getWeeklyRetention = async ({
 		weekStart,
 		weeks = 8,
 	}: IFWeeklyRetentionParams) =>
-		this.supabaseClient
-			.schema(SUPABASE.schema.memo)
-			.rpc("get_admin_weekly_retention", {
-				p_week_start: weekStart,
-				p_weeks: weeks,
-			});
+		API_SERVER.dataApi.admin
+			? this.requestAdmin<IFWeeklyRetentionRow[]>("/admin/weekly-retention", {
+					weekStart,
+					weeks,
+				})
+			: this.supabaseClient
+					.schema(SUPABASE.schema.memo)
+					.rpc("get_admin_weekly_retention", {
+						p_week_start: weekStart,
+						p_weeks: weeks,
+					});
 
 	/** 첫 메모를 쓴 달별 신규 작성자 수와, 첫 메모 +7~30일에 메모를 더 만든 사람 수. */
 	getMonthlyRewriteRate = async () =>
-		this.supabaseClient
-			.schema(SUPABASE.schema.memo)
-			.rpc("get_admin_monthly_rewrite_rate");
+		API_SERVER.dataApi.admin
+			? this.requestAdmin<IFMonthlyRewriteRateRow[]>(
+					"/admin/monthly-rewrite-rate",
+				)
+			: this.supabaseClient
+					.schema(SUPABASE.schema.memo)
+					.rpc("get_admin_monthly_rewrite_rate");
 
 	getUsers = async ({ searchQuery }: IFGetAdminUsersParams = {}) =>
-		this.supabaseClient.schema(SUPABASE.schema.memo).rpc("get_admin_users", {
-			search_query: searchQuery || undefined,
-		});
+		API_SERVER.dataApi.admin
+			? this.requestAdmin<Json>("/admin/users", {
+					searchQuery: searchQuery || undefined,
+				})
+			: this.supabaseClient
+					.schema(SUPABASE.schema.memo)
+					.rpc("get_admin_users", {
+						search_query: searchQuery || undefined,
+					});
 
 	/**
 	 * 피드백 목록을 최신순으로 읽는다.
@@ -175,13 +246,19 @@ export class AdminService {
 		page = 1,
 		pageSize = FEEDBACK_PAGE_SIZE,
 	}: IFGetFeedbacksParams = {}): Promise<IFFeedbacksResponse> => {
-		const { data, error } = await this.supabaseClient
-			.schema(SUPABASE.schema.memo)
-			.rpc("get_admin_feedbacks", {
-				search_query: searchQuery || undefined,
-				page_offset: (page - 1) * pageSize,
-				page_limit: pageSize,
-			});
+		const { data, error } = API_SERVER.dataApi.admin
+			? await this.requestAdmin<IFFeedbacksResponse>("/admin/feedbacks", {
+					searchQuery: searchQuery || undefined,
+					page,
+					pageSize: Math.min(pageSize, MAX_API_FEEDBACK_PAGE_SIZE),
+				})
+			: await this.supabaseClient
+					.schema(SUPABASE.schema.memo)
+					.rpc("get_admin_feedbacks", {
+						search_query: searchQuery || undefined,
+						page_offset: (page - 1) * pageSize,
+						page_limit: pageSize,
+					});
 
 		if (error) {
 			throw new Error(error.message);
@@ -197,11 +274,13 @@ export class AdminService {
 	 * @description 슬랙 알림의 `?id=` 링크로 들어왔는데 그 행이 현재 페이지에 없을 때 쓴다.
 	 */
 	getFeedback = async (id: number): Promise<IFFeedback | null> => {
-		const { data, error } = await this.supabaseClient
-			.schema(SUPABASE.schema.memo)
-			.rpc("get_admin_feedback", {
-				feedback_id: id,
-			});
+		const { data, error } = API_SERVER.dataApi.admin
+			? await this.requestAdmin<IFFeedback | null>(`/admin/feedbacks/${id}`)
+			: await this.supabaseClient
+					.schema(SUPABASE.schema.memo)
+					.rpc("get_admin_feedback", {
+						feedback_id: id,
+					});
 
 		if (error) {
 			throw new Error(error.message);
@@ -210,7 +289,20 @@ export class AdminService {
 		return (data as IFFeedback | null) ?? null;
 	};
 
-	checkIsAdmin = async (userId: string) => {
+	checkIsAdmin = async (userId: string) =>
+		API_SERVER.dataApi.admin
+			? this.checkIsAdminFromApi()
+			: this.checkIsAdminFromSupabase(userId);
+
+	private checkIsAdminFromApi = async () => {
+		const { data } = await requestApiResult<boolean>(
+			this.supabaseClient,
+			"/admin/me",
+		);
+		return data === true;
+	};
+
+	private checkIsAdminFromSupabase = async (userId: string) => {
 		const { data } = await this.supabaseClient
 			.schema(SUPABASE.schema.memo)
 			.from("profiles")

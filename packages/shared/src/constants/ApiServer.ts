@@ -22,6 +22,8 @@ interface IFDataApiFlags {
 	notification: boolean;
 	/** 블로그 정주행(`blogReadingService`)을 `/blog-reading/*`로 */
 	blogReading: boolean;
+	/** 관리자 통계·사용자·피드백 조회와 관리자 여부(`AdminService`)를 `/admin/*`로 */
+	admin: boolean;
 }
 
 /**
@@ -41,6 +43,7 @@ const dataApi: IFDataApiFlags = {
 	feedback: false,
 	notification: false,
 	blogReading: false,
+	admin: false,
 };
 
 /**

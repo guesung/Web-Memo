@@ -80,6 +80,12 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESURFACE_ENABLED: ${{ secrets.RESURFACE_ENABLED }}
           BLOG_DIGEST_ENABLED: ${{ secrets.BLOG_DIGEST_ENABLED }}
+          # 블로그 카탈로그 수집(POST /blog-catalog/ingest)의 비밀. 없으면 그 엔드포인트만 503으로 답합니다
+          BLOG_CATALOG_INGEST_SECRET: ${{ secrets.BLOG_CATALOG_INGEST_SECRET }}
+          # 카카오 로그인(POST /auth/kakao)이 Supabase Auth Admin API를 부를 때 쓰는 값. 없으면 그 엔드포인트만 503으로 답합니다.
+          # 프로젝트 주소는 비밀이 아닌 고정값입니다(packages/shared의 Supabase 상수와 같음). 키는 service_role 키입니다
+          SUPABASE_URL: https://czwtqukymcqoberdoltq.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.API_SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           for name in WEBHOOK_SECRET SLACK_FEEDBACK_WEBHOOK_URL SLACK_SIGNUP_WEBHOOK_URL DATABASE_URL UNSUBSCRIBE_SECRET; do
             if [ -z "${!name}" ]; then
@@ -96,11 +102,15 @@ jobs:
             echo "UNSUBSCRIBE_SECRET=$UNSUBSCRIBE_SECRET"
             echo "WEB_URL=$API_WEB_URL"
           } > "$RUNNER_TEMP/api.env"
-          for name in RESEND_API_KEY RESURFACE_ENABLED BLOG_DIGEST_ENABLED; do
+          for name in RESEND_API_KEY RESURFACE_ENABLED BLOG_DIGEST_ENABLED BLOG_CATALOG_INGEST_SECRET SUPABASE_SERVICE_ROLE_KEY; do
             if [ -n "${!name}" ]; then
               echo "$name=${!name}" >> "$RUNNER_TEMP/api.env"
             fi
           done
+          # 키가 있을 때만 주소도 싣습니다(둘 중 하나만 있으면 카카오 로그인은 503으로 답합니다)
+          if [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "SUPABASE_URL=$SUPABASE_URL" >> "$RUNNER_TEMP/api.env"
+          fi
 
       - name: Setup SSH
         run: |

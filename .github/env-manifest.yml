@@ -433,9 +433,25 @@
 - name: BLOG_CATALOG_INGEST_SECRET
   kind: secret
   stores: [github, supabase]
-  consumers: [.github/workflows/chore-blog-catalog.yml, .github/scripts/blog-reading/collect.mjs, packages/supabase-edge-functions/supabase/functions/blog-catalog-ingest/index.ts]
-  impact: "블로그 정주행 카탈로그 수집이 멈춘다. GitHub에 없으면 수집기가 시작하지 못하고, Supabase에 없으면 수집 엔드포인트가 500으로 모든 요청을 거절해 토스·당근·긱뉴스의 새 글과 재개 요청이 반영되지 않는다(이미 수집된 글 조회는 그대로다)"
-  note: "카탈로그 쓰기 전용 secret이다. 32자 이상 무작위 값으로 만들어 GitHub Secrets와 Supabase Edge Function secret에 같은 값을 등록한다. 조회 전용 SUPABASE_ACCESS_TOKEN과 가입 트리거용 CRON_SECRET을 재사용하지 않는다. 번들·Vercel에 넣지 않는다"
+  consumers: [.github/workflows/chore-blog-catalog.yml, .github/workflows/cd-api-oracle.yml, .github/scripts/blog-reading/collect.mjs, packages/supabase-edge-functions/supabase/functions/blog-catalog-ingest/index.ts, apps/api/src/config/env.validation.ts, apps/api/src/blog-catalog/ingest-secret.guard.ts]
+  impact: "블로그 정주행 카탈로그 수집이 멈춘다. GitHub에 없으면 수집기가 시작하지 못하고, 수집 엔드포인트 쪽(Supabase Edge Function 또는 API 서버)에 없으면 그 엔드포인트가 모든 요청을 거절해(Edge 500·API 503) 토스·당근·긱뉴스의 새 글과 재개 요청이 반영되지 않는다(이미 수집된 글 조회는 그대로다)"
+  note: "카탈로그 쓰기 전용 secret이다. 32자 이상 무작위 값으로 만들어 GitHub Secrets와 Supabase Edge Function secret에 같은 값을 등록한다. 같은 GitHub Secret이 수집기의 인증과 API 배포(api.env)에 함께 쓰이므로 API로 옮길 때 따로 등록할 값은 없다. API 쪽은 선택이라(비어 있어도 배포는 진행) 배포 워크플로가 값이 있을 때만 싣는다. Edge Function을 제거하면 Supabase 등록을 거둔다. 조회 전용 SUPABASE_ACCESS_TOKEN과 가입 트리거용 CRON_SECRET을 재사용하지 않는다. 번들·Vercel에 넣지 않는다"
+
+- name: BLOG_CATALOG_INGEST_URL
+  kind: config
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/chore-blog-catalog.yml, .github/scripts/blog-reading/collect.mjs]
+  impact: "없으면 수집기가 기존 Supabase Edge Function 주소로 보낸다(동작에는 영향이 없다)"
+  note: "GitHub Actions 변수(vars)다. 비밀이 아니라 주소다. API 서버로 옮길 때 https://api.webmemo.xyz/blog-catalog/ingest를 넣고, 되돌릴 때 비운다"
+
+- name: API_SUPABASE_SERVICE_ROLE_KEY
+  kind: secret
+  stores: [github]
+  required: false
+  consumers: [.github/workflows/cd-api-oracle.yml]
+  impact: "없으면 API는 뜨지만 POST /auth/kakao가 503(auth_not_configured)으로 답한다. 앱의 카카오 로그인이 아직 Edge Function을 부르는 동안은 영향이 없고, 앱이 API를 부르도록 바뀌기 전에 등록해야 한다"
+  note: "Supabase 대시보드의 Project Settings > API Keys에서 service_role 키를 복사한다. 카카오 로그인이 Supabase Auth Admin API(사용자 조회·생성·magiclink 발급)를 부르는 데만 쓴다. 배포 때 api.env에 SUPABASE_SERVICE_ROLE_KEY 이름으로 실린다. Edge Function에 플랫폼이 주입하는 이름·SUPABASE_REPORT_SERVICE_ROLE_KEY와 나눠 따로 돌릴 수 있게 한다. 번들·Vercel에 넣지 않는다"
 
 - name: GA4_SERVICE_ACCOUNT_JSON
   kind: secret
@@ -659,13 +675,13 @@
 
 - name: SUPABASE_URL
   kind: platform
-  consumers: [packages/supabase-edge-functions/supabase/functions/blog-catalog-ingest/index.ts, packages/supabase-edge-functions/supabase/functions/daily-article-reminder/index.ts, packages/supabase-edge-functions/supabase/functions/kakao-auth/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-report-click/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-report-unsubscribe/index.ts]
-  note: "Supabase가 Edge Function에 주입한다"
+  consumers: [packages/supabase-edge-functions/supabase/functions/blog-catalog-ingest/index.ts, packages/supabase-edge-functions/supabase/functions/daily-article-reminder/index.ts, packages/supabase-edge-functions/supabase/functions/kakao-auth/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-report-click/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-report-unsubscribe/index.ts, apps/api/src/config/env.validation.ts, apps/api/src/kakao-auth/supabase-admin.client.ts, .github/workflows/cd-api-oracle.yml]
+  note: "Supabase가 Edge Function에 주입한다. API 서버(카카오 로그인)는 같은 이름을 cd-api-oracle.yml이 고정 주소로 api.env에 싣는다 — 등록하는 값이 아니다"
 
 - name: SUPABASE_SERVICE_ROLE_KEY
   kind: platform
-  consumers: [packages/supabase-edge-functions/supabase/functions/blog-catalog-ingest/index.ts, packages/supabase-edge-functions/supabase/functions/daily-article-reminder/index.ts, packages/supabase-edge-functions/supabase/functions/kakao-auth/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-report-click/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-report-unsubscribe/index.ts]
-  note: "Supabase가 Edge Function에 주입한다. Vercel에는 등록하지 않는다"
+  consumers: [packages/supabase-edge-functions/supabase/functions/blog-catalog-ingest/index.ts, packages/supabase-edge-functions/supabase/functions/daily-article-reminder/index.ts, packages/supabase-edge-functions/supabase/functions/kakao-auth/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-memo-report/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-report-click/index.ts, packages/supabase-edge-functions/supabase/functions/weekly-report-unsubscribe/index.ts, apps/api/src/config/env.validation.ts, apps/api/src/kakao-auth/supabase-admin.client.ts, .github/workflows/cd-api-oracle.yml]
+  note: "Supabase가 Edge Function에 주입한다. Vercel에는 등록하지 않는다. API 서버(카카오 로그인)는 GitHub Secret API_SUPABASE_SERVICE_ROLE_KEY를 이 이름으로 api.env에 싣는다 — 이 이름 자체를 등록하지 않는다"
 
 - name: SUPABASE_ANON_KEY
   kind: platform

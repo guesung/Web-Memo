@@ -6,6 +6,8 @@ interface IFDataApiFlags {
 	memo: boolean;
 	/** 주간 리포트 테스트 발송(`useWeeklyReportTestMutation`)을 `POST /weekly-report/test-send`로 */
 	weeklyReportTest: boolean;
+	/** 카테고리 조회·저장·수정·삭제(`CategoryService`)를 `/categories`로 */
+	category: boolean;
 }
 
 /**
@@ -17,6 +19,7 @@ const dataApi: IFDataApiFlags = {
 	memoList: false,
 	memo: false,
 	weeklyReportTest: false,
+	category: false,
 };
 
 /**

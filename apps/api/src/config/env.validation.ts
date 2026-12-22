@@ -78,6 +78,14 @@ class EnvironmentVariables {
 	@IsOptional()
 	@IsString()
 	SUPABASE_SERVICE_ROLE_KEY?: string;
+
+	/**
+	 * 블로그 카탈로그 수집(POST /blog-catalog/ingest) 전용 비밀. 수집기(GitHub Actions)가 x-blog-catalog-ingest-secret
+	 * 헤더에 싣는다. 없거나 32자 미만이면 서버는 뜨고 그 엔드포인트만 503(not_configured)으로 답한다
+	 */
+	@IsOptional()
+	@IsString()
+	BLOG_CATALOG_INGEST_SECRET?: string;
 }
 
 export type Env = EnvironmentVariables;

@@ -1,6 +1,7 @@
 import { Module, ValidationPipe } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_PIPE } from "@nestjs/core";
+import { BlogCatalogModule } from "./blog-catalog/blog-catalog.module.js";
 import { validateEnv } from "./config/env.validation.js";
 import { DailyArticleReminderModule } from "./daily-article-reminder/daily-article-reminder.module.js";
 import { FeedbackModule } from "./feedback/feedback.module.js";
@@ -23,6 +24,7 @@ import { WelcomeEmailModule } from "./welcome-email/welcome-email.module.js";
 		DailyArticleReminderModule,
 		WelcomeEmailModule,
 		KakaoAuthModule,
+		BlogCatalogModule,
 	],
 	providers: [
 		// main.ts의 app.useGlobalPipes 대신 여기 등록하면 테스트 모듈(Test.createTestingModule)에도 똑같이 적용된다

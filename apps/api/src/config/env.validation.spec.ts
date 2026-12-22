@@ -31,16 +31,18 @@ describe("validateEnv", () => {
 		).not.toThrow();
 	});
 
-	it("카카오 로그인 값은 없거나 비어 있어도 서버가 뜬다(선택 값)", () => {
+	it("카카오 로그인·블로그 수집 값은 없거나 비어 있어도 서버가 뜬다(선택 값)", () => {
 		const env = validateEnv(TEST_ENV);
 
 		expect(env.SUPABASE_URL).toBeUndefined();
 		expect(env.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
+		expect(env.BLOG_CATALOG_INGEST_SECRET).toBeUndefined();
 		expect(() =>
 			validateEnv({
 				...TEST_ENV,
 				SUPABASE_URL: "",
 				SUPABASE_SERVICE_ROLE_KEY: "",
+				BLOG_CATALOG_INGEST_SECRET: "",
 			}),
 		).not.toThrow();
 	});

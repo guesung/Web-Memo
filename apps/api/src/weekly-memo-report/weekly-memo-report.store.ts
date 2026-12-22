@@ -127,6 +127,16 @@ export class WeeklyMemoReportStore {
 		return settings;
 	}
 
+	/** since 이후 이 사용자의 테스트 발송 기록이 있는지(성공·실패 모두). 테스트 발송의 호출 제한에 쓴다 */
+	async hasTestLogSince(userId: string, since: Date) {
+		const row = await this.prisma.weeklyReportLog.findFirst({
+			where: { userId, isTest: true, createdAt: { gte: since } },
+			select: { id: true },
+		});
+
+		return row !== null;
+	}
+
 	/** 그 주 정기 발송이 이미 성공한 사용자 id */
 	async findAlreadySentUserIds(userIds: string[], weekStart: string) {
 		if (userIds.length === 0) {

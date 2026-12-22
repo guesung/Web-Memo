@@ -48,6 +48,7 @@ const createService = (
 		findResurfaceMemoRefs: vi.fn(async () => []),
 		findSentResurfaceMemoIds: vi.fn(async () => new Set()),
 		findMemosByIds: vi.fn(async () => []),
+		hasTestLogSince: vi.fn(async () => false),
 		insertLog: vi.fn(async () => "inserted"),
 		...storeOverrides,
 	};
@@ -406,5 +407,197 @@ describe("WeeklyMemoReportService.runResurface", () => {
 
 		expect(resend.send).toHaveBeenCalledTimes(Math.min(5, senders.length));
 		expect(result.failed).toBe(Math.min(5, senders.length));
+	});
+});
+
+describe("WeeklyMemoReportService.sendTest", () => {
+	const USER = { id: uuid(7), email: "me@example.com" };
+	// 2026-11-21(토) 11:00 KST 이후 → 진행 중인 기간은 11-21(토) 10:00 KST부터
+	const CURRENT_WEEK_START = new Date("2026-11-21T01:00:00Z");
+
+	it("report: 이번 기간 메모로 [테스트] 메일을 로그인 이메일에 보내고 테스트 기록을 남긴다", async () => {
+		const { service, store, resend } = createService({
+			findWeekMemosByUser: vi.fn(async () => new Map([[USER.id, [MEMO]]])),
+		});
+
+		await expect(service.sendTest(USER, "report", NOW)).resolves.toEqual({
+			status: "ok",
+			email: "me@example.com",
+		});
+
+		expect(store.findWeekMemosByUser).toHaveBeenCalledWith(
+			[USER.id],
+			CURRENT_WEEK_START,
+			NOW,
+		);
+		expect(resend.send).toHaveBeenCalledTimes(1);
+		expect(resend.send.mock.calls[0]?.[0]).toMatchObject({
+			to: "me@example.com",
+			subject: "[테스트] 이번 주에 남긴 메모 1개",
+		});
+		expect(store.insertLog).toHaveBeenCalledWith(
+			expect.objectContaining({
+				userId: USER.id,
+				isTest: true,
+				status: "sent",
+				weekStart: "2026-11-21",
+			}),
+		);
+	});
+
+	it("설정에 넣은 주소가 유효하면 그 주소로 보낸다", async () => {
+		const { service, resend } = createService({
+			findSettings: vi.fn(
+				async () =>
+					new Map([
+						[
+							USER.id,
+							{
+								userId: USER.id,
+								weeklyReportEnabled: false,
+								weeklyReportEmail: " other@example.com ",
+							},
+						],
+					]),
+			),
+		});
+
+		await expect(service.sendTest(USER, "report", NOW)).resolves.toMatchObject({
+			email: "other@example.com",
+		});
+		expect(resend.send.mock.calls[0]?.[0]).toMatchObject({
+			to: "other@example.com",
+		});
+	});
+
+	it("메모가 없는 주에도 보낸다(빈 주 안내가 담긴 테스트 메일)", async () => {
+		const { service, resend } = createService();
+
+		await service.sendTest(USER, "report", NOW);
+
+		expect(resend.send.mock.calls[0]?.[0].subject).toBe(
+			"[테스트] 이번 주에 남긴 메모 0개",
+		);
+	});
+
+	it("60초 안에 테스트 기록이 있으면 발송 없이 rate_limited", async () => {
+		const { service, store, resend } = createService({
+			hasTestLogSince: vi.fn(async () => true),
+		});
+
+		await expect(service.sendTest(USER, "report", NOW)).rejects.toMatchObject({
+			code: "rate_limited",
+		});
+		expect(store.hasTestLogSince).toHaveBeenCalledWith(
+			USER.id,
+			new Date(NOW.getTime() - 60_000),
+		);
+		expect(resend.send).not.toHaveBeenCalled();
+		expect(store.insertLog).not.toHaveBeenCalled();
+	});
+
+	it("같은 사용자의 동시 요청은 하나만 보낸다(더블 클릭)", async () => {
+		const { service, resend } = createService();
+		let release: () => void = () => {};
+
+		resend.send.mockImplementation(
+			() =>
+				new Promise<void>((resolve) => {
+					release = resolve;
+				}),
+		);
+
+		const first = service.sendTest(USER, "report", NOW);
+		// 첫 요청이 발송 단계에 들어갈 때까지 기다린다
+		await vi.waitFor(() => expect(resend.send).toHaveBeenCalled());
+
+		await expect(service.sendTest(USER, "report", NOW)).rejects.toMatchObject({
+			code: "rate_limited",
+		});
+
+		release();
+		await expect(first).resolves.toMatchObject({ status: "ok" });
+		expect(resend.send).toHaveBeenCalledTimes(1);
+
+		// 끝나면 풀려서(기록 기준 제한은 DB가 맡는다) 다시 시도할 수 있다
+		resend.send.mockResolvedValue(undefined);
+		await expect(service.sendTest(USER, "report", NOW)).resolves.toMatchObject({
+			status: "ok",
+		});
+	});
+
+	it("받을 주소가 없으면 invalid_email", async () => {
+		const { service, resend } = createService();
+
+		for (const email of [null, "not-an-email"]) {
+			await expect(
+				service.sendTest({ id: USER.id, email }, "report", NOW),
+			).rejects.toMatchObject({ code: "invalid_email" });
+		}
+
+		expect(resend.send).not.toHaveBeenCalled();
+	});
+
+	it("발송이 실패하면 failed 테스트 기록을 남기고 send_failed", async () => {
+		const { service, store, resend } = createService();
+
+		resend.send.mockRejectedValue(new Error("quota"));
+
+		await expect(service.sendTest(USER, "report", NOW)).rejects.toMatchObject({
+			code: "send_failed",
+		});
+		expect(store.insertLog).toHaveBeenCalledWith(
+			expect.objectContaining({ isTest: true, status: "failed" }),
+		);
+	});
+
+	it("발송은 됐지만 기록이 실패해도 성공으로 답한다(에러는 로그로 남는다)", async () => {
+		const { service } = createService({
+			insertLog: vi.fn(async () => {
+				throw new Error("db down");
+			}),
+		});
+
+		await expect(service.sendTest(USER, "report", NOW)).resolves.toMatchObject({
+			status: "ok",
+		});
+	});
+
+	it("resurface: 예전 메모를 골라 보내고, 이전 발송 기록으로 제외하지 않는다", async () => {
+		const refs = [
+			{ id: 1, created_at: "2026-09-01T00:00:00.000Z" },
+			{ id: 2, created_at: "2026-09-02T00:00:00.000Z" },
+		];
+		const { service, store, resend } = createService({
+			findResurfaceMemoRefs: vi.fn(async () => refs),
+			findMemosByIds: vi.fn(async () => [
+				{ ...MEMO, id: 1, created_at: refs[0]?.created_at ?? null },
+			]),
+		});
+
+		await expect(
+			service.sendTest(USER, "resurface", NOW),
+		).resolves.toMatchObject({ status: "ok", email: "me@example.com" });
+
+		expect(store.findSentResurfaceMemoIds).not.toHaveBeenCalled();
+		expect(resend.send.mock.calls[0]?.[0].subject).toMatch(/^\[테스트\]/);
+		expect(store.insertLog).toHaveBeenCalledWith(
+			expect.objectContaining({
+				isTest: true,
+				status: "sent",
+				kind: "resurface",
+				variant: "sent",
+				memoIds: [1],
+			}),
+		);
+	});
+
+	it("resurface: 보낼 예전 메모가 없으면 no_resurface_memos", async () => {
+		const { service, resend } = createService();
+
+		await expect(
+			service.sendTest(USER, "resurface", NOW),
+		).rejects.toMatchObject({ code: "no_resurface_memos" });
+		expect(resend.send).not.toHaveBeenCalled();
 	});
 });

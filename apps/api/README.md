@@ -47,6 +47,9 @@ pnpm -F @web-memo/api test:e2e   # E2E 테스트 (test/**/*.e2e-spec.ts)
   의미이고, 행은 DB가 `to_jsonb`로 만들어 PostgREST 응답과 같은 모양(snake_case, 시각은 마이크로초까지)입니다 — 시각을 `Date`로 읽으면
   마이크로초가 잘려 다음 페이지 커서가 같은 시각의 행을 건너뜁니다. `api_server`는 메모 읽기 정책이 모든 행을 열어 두므로
   쿼리의 `user_id = 토큰의 사용자` 조건이 유일한 소유자 확인입니다. 새 쿼리를 더할 때 이 조건을 빼먹지 마세요.
+- **`POST /weekly-report/test-send`는 설정 화면의 "테스트 발송"입니다**(로그인 필요, Edge Function `weekly-memo-report`의 `mode:"test"`를 옮김).
+  본문 `{ kind?: "report" | "resurface" }`, 성공 `{ status: "ok", email }`. 호출 제한(60초에 한 번)은 DB의 테스트 발송 기록 기준이라 서버를
+  다시 띄워도 이어지고, 같은 사용자의 동시 요청은 메모리에서도 막습니다. `RESEND_API_KEY`가 없으면 503 `mail_not_configured`입니다.
 - **테스트 파일은 `*.test.ts`가 아니라 `*.spec.ts`입니다.** 루트 Vitest는 `*.test.ts`를 SWC 없이
   돌리는데, 그러면 데코레이터 메타데이터가 없어 DI가 깨집니다. 이 앱의 테스트는 SWC 플러그인을 쓰는
   `apps/api/vitest.config*.ts`로만 돌립니다.

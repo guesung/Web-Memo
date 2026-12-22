@@ -8,6 +8,8 @@ import { DailyArticleReminderModule } from "./daily-article-reminder/daily-artic
 import { FavoritesModule } from "./favorites/favorites.module.js";
 import { FeedbackModule } from "./feedback/feedback.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { HighlightMemosModule } from "./highlight-memos/highlight-memos.module.js";
+import { HighlightsModule } from "./highlights/highlights.module.js";
 import { KakaoAuthModule } from "./kakao-auth/kakao-auth.module.js";
 import { MemosModule } from "./memos/memos.module.js";
 import { SignupModule } from "./signup/signup.module.js";
@@ -31,6 +33,8 @@ import { WelcomeEmailModule } from "./welcome-email/welcome-email.module.js";
 		MemosModule,
 		CategoriesModule,
 		FavoritesModule,
+		HighlightsModule,
+		HighlightMemosModule,
 	],
 	providers: [
 		// main.ts의 app.useGlobalPipes 대신 여기 등록하면 테스트 모듈(Test.createTestingModule)에도 똑같이 적용된다

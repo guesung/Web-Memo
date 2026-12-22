@@ -1,10 +1,11 @@
-import { SUPABASE } from "../../constants";
+import { API_SERVER, SUPABASE } from "../../constants";
 import type {
 	GetMemoResponse,
 	MemoRow,
 	MemoSupabaseClient,
 	MemoTable,
 } from "../../types";
+import { requestApi } from "../apiServer";
 import { getMemoSearchFilter } from "../memoSearchFilter";
 import type { IFMemoStore } from "../memoStore/memoStore";
 import {
@@ -42,6 +43,38 @@ export interface IFMemoPageCursor {
 	value: string | null;
 	id: MemoRow["id"];
 }
+
+/** 메모 페이지 조회 조건. */
+export interface IFGetMemosPaginatedParams {
+	cursor?: string | IFMemoPageCursor;
+	limit?: number;
+	category?: string;
+	isWish?: boolean;
+	isStar?: boolean;
+	isReading?: boolean;
+	searchQuery?: string;
+	/** 도메인 하나로 거른다. `parseDomainFilter`를 거친 값이어야 한다. */
+	domain?: string;
+	sortBy?: "updated_at" | "created_at" | "title";
+	/** 전체 개수(`count`)를 함께 센다. 다음 페이지처럼 개수가 필요 없으면 끄면 COUNT 쿼리를 건너뛴다. */
+	withCount?: boolean;
+}
+
+/**
+ * 커서를 `GET /memos`의 쿼리로 바꾼다.
+ * @description 문자열 커서는 `cursor`, 복합 커서는 `cursorValue`·`cursorId`다. 정렬 값이 null이면 `cursorId`만 보낸다.
+ * 시각 문자열은 Date로 바꾸지 않고 그대로 보내 마이크로초를 지킨다.
+ */
+const toCursorQuery = (cursor: IFGetMemosPaginatedParams["cursor"]) => {
+	if (!cursor) {
+		return {};
+	}
+	if (typeof cursor === "string") {
+		return { cursor };
+	}
+
+	return { cursorValue: cursor.value, cursorId: cursor.id };
+};
 
 /** 메모 조회와 저장 및 휴지통 작업을 처리한다. */
 export class MemoService implements IFMemoStore {
@@ -235,8 +268,17 @@ export class MemoService implements IFMemoStore {
 		return { ...firstBatch, data };
 	};
 
-	/** 정렬 값과 id 순서로 메모 페이지를 조회한다. 문자열 커서는 기존 호출에서 사용한다. */
-	getMemosPaginated = async ({
+	/**
+	 * 정렬 값과 id 순서로 메모 페이지를 조회한다. 문자열 커서는 기존 호출에서 사용한다.
+	 * @description `API_SERVER.dataApi.memoList`가 켜져 있으면 API 서버(`GET /memos`)에서, 꺼져 있으면 Supabase에서 읽는다.
+	 * 두 경로 모두 `{ data, count, error }`로 돌려주고 실패도 던지지 않고 `error`에 담는다.
+	 */
+	getMemosPaginated = (params: IFGetMemosPaginatedParams) =>
+		API_SERVER.dataApi.memoList
+			? this.getMemosPaginatedFromApi(params)
+			: this.getMemosPaginatedFromSupabase(params);
+
+	private getMemosPaginatedFromApi = async ({
 		cursor,
 		limit = 20,
 		category,
@@ -247,20 +289,48 @@ export class MemoService implements IFMemoStore {
 		domain,
 		sortBy = "updated_at",
 		withCount = true,
-	}: {
-		cursor?: string | IFMemoPageCursor;
-		limit?: number;
-		category?: string;
-		isWish?: boolean;
-		isStar?: boolean;
-		isReading?: boolean;
-		searchQuery?: string;
-		/** 도메인 하나로 거른다. `parseDomainFilter`를 거친 값이어야 한다. */
-		domain?: string;
-		sortBy?: "updated_at" | "created_at" | "title";
-		/** 전체 개수(`count`)를 함께 센다. 다음 페이지처럼 개수가 필요 없으면 끄면 COUNT 쿼리를 건너뛴다. */
-		withCount?: boolean;
-	}) => {
+	}: IFGetMemosPaginatedParams) => {
+		try {
+			const { data, count } = await requestApi<{
+				data: GetMemoResponse[];
+				count: number | null;
+			}>(this.supabaseClient, "/memos", {
+				query: {
+					limit,
+					category,
+					isWish,
+					isStar,
+					isReading,
+					searchQuery,
+					domain,
+					sortBy,
+					withCount,
+					...toCursorQuery(cursor),
+				},
+			});
+
+			return { data, count, error: null };
+		} catch (error) {
+			return {
+				data: null,
+				count: null,
+				error: error instanceof Error ? error : new Error(String(error)),
+			};
+		}
+	};
+
+	private getMemosPaginatedFromSupabase = ({
+		cursor,
+		limit = 20,
+		category,
+		isWish,
+		isStar,
+		isReading,
+		searchQuery,
+		domain,
+		sortBy = "updated_at",
+		withCount = true,
+	}: IFGetMemosPaginatedParams) => {
 		const selectQuery = category
 			? "*, category!inner(id, name, color)"
 			: "*, category(id, name, color)";

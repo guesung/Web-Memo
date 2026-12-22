@@ -53,6 +53,17 @@ pnpm -F @web-memo/api test:e2e   # E2E 테스트 (test/**/*.e2e-spec.ts)
   `GET /public/memo-count`는 로그인 없는 공개 통계(RPC `get_memo_count`, 60초 기억)입니다. `api_server`는 메모 정책이 모든 행을 열어 두므로 **모든 쿼리의 `user_id = 토큰의 사용자`가 유일한 소유자 확인**입니다 —
   남의 id를 보내도 404가 아니라 영향 0행(원본 RLS와 같음). 본문 검증은 DTO whitelist이고 실패는 400 `{ error: "invalid_body" | "invalid_memo" | "invalid_query", message }`입니다.
   `page_key` 계산(`src/memos/page-key.ts`)은 `packages/shared/src/utils/Url.ts`의 복사본이라 그쪽 규칙이 바뀌면 함께 고칩니다.
+- **카테고리·즐겨찾기·하이라이트도 같은 방식입니다**(`src/categories`·`src/favorites`·`src/highlights`·`src/highlight-memos`, 모두 `SupabaseAuthGuard`).
+  클라이언트 `CategoryService`·`FavoriteService`·`HighlightService`·`HighlightMemoService`의 메서드와 1:1이고 응답은 `{ data }`(원본 supabase-js의 `data`와 같은 모양)입니다.
+  `/categories`(GET·POST·PUT·PATCH `/:id`·DELETE `/:id`), `/favorites`(GET·`/by-url`·PUT 일괄·POST·PATCH `/:id`·DELETE `/by-url`·DELETE `/:id`),
+  `/highlights`(GET 페이지·`/by-url`·POST `/by-urls`·`/counts`·`/counts-by-page-keys`·GET `/:id`·POST·PATCH `/:id`·DELETE `/:id`),
+  `/highlight-memos`(POST·POST `/by-highlights`·POST `/by-memos`). 소유자 확인은 메모와 같이 **모든 쿼리의 `user_id = 토큰의 사용자`가 유일합니다**
+  (`api_server`용 RLS 정책이 모든 행을 열어 둡니다). 남의 id는 404가 아니라 빈 결과이고(단건은 `null`), 즐겨찾기 수정만 원본 `.single()`처럼 행이 없으면 404 `not_found`입니다.
+  `page_key`는 주소에서 서버가 계산하고(`src/memos/page-key.ts`), 키가 빈 옛 하이라이트는 읽은 뒤 주소로 다시 판정합니다.
+  RPC는 둘 다 API 코드로 옮겼습니다: `get_highlight_counts`는 RLS에 기대는 함수라 같은 집계를 사용자 조건과 함께 직접 하고,
+  `create_memo_from_highlight`는 `auth.uid()`로 사용자를 정해 `api_server` 접속에서는 쓸 수 없어 사용자를 인자로 받는 짝 함수
+  `memo.create_memo_from_highlight_for_user`(SECURITY DEFINER, `api_server`만 실행)를 마이그레이션 `20261222170000`에 더했습니다 — **원본 함수를 고치면 이 함수도 같이 고칩니다.**
+  오류 코드는 도메인별로 `invalid_category`·`invalid_favorite`·`invalid_highlight`·`invalid_highlight_memo`(400), `favorite_duplicate`(409), `highlight_not_found`(404)입니다(`src/common/db-errors.ts`).
 - **`POST /weekly-report/test-send`는 설정 화면의 "테스트 발송"입니다**(로그인 필요, Edge Function `weekly-memo-report`의 `mode:"test"`를 옮김).
   본문 `{ kind?: "report" | "resurface" }`, 성공 `{ status: "ok", email }`. 호출 제한(60초에 한 번)은 DB의 테스트 발송 기록 기준이라 서버를
   다시 띄워도 이어지고, 같은 사용자의 동시 요청은 메모리에서도 막습니다. `RESEND_API_KEY`가 없으면 503 `mail_not_configured`입니다.

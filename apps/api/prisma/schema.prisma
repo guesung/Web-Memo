@@ -70,7 +70,7 @@ model Memo {
   @@schema("memo")
 }
 
-/// 메모 카테고리. 내 메모 목록(GET /memos)이 메모에 붙여 읽기만 한다.
+/// 메모 카테고리. 메모 목록(GET /memos)이 메모에 붙여 읽고, 카테고리 API(/categories)가 raw 쿼리로 읽고 쓴다(행을 to_jsonb로 돌려주기 때문).
 model Category {
   id        BigInt   @id
   name      String

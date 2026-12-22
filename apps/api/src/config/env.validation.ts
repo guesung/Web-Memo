@@ -66,6 +66,18 @@ class EnvironmentVariables {
 	@IsOptional()
 	@IsString()
 	BLOG_DIGEST_ENABLED?: string;
+
+	/**
+	 * Supabase 프로젝트 주소와 service_role 키. 카카오 로그인(POST /auth/kakao)이 GoTrue Admin API를 부를 때 쓴다.
+	 * 없어도 서버는 뜨고 그 엔드포인트만 503(auth_not_configured)으로 답한다
+	 */
+	@IsOptional()
+	@IsString()
+	SUPABASE_URL?: string;
+
+	@IsOptional()
+	@IsString()
+	SUPABASE_SERVICE_ROLE_KEY?: string;
 }
 
 export type Env = EnvironmentVariables;

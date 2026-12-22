@@ -30,4 +30,18 @@ describe("validateEnv", () => {
 			validateEnv({ ...TEST_ENV, RESEND_API_KEY: "" }),
 		).not.toThrow();
 	});
+
+	it("카카오 로그인 값은 없거나 비어 있어도 서버가 뜬다(선택 값)", () => {
+		const env = validateEnv(TEST_ENV);
+
+		expect(env.SUPABASE_URL).toBeUndefined();
+		expect(env.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
+		expect(() =>
+			validateEnv({
+				...TEST_ENV,
+				SUPABASE_URL: "",
+				SUPABASE_SERVICE_ROLE_KEY: "",
+			}),
+		).not.toThrow();
+	});
 });

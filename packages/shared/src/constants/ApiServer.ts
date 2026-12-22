@@ -12,6 +12,16 @@ interface IFDataApiFlags {
 	favorite: boolean;
 	/** 하이라이트(`HighlightService`)와 하이라이트 연결 메모(`HighlightMemoService`)를 `/highlights`·`/highlight-memos`로 */
 	highlight: boolean;
+	/** 메모 설정 조회·저장(`SettingService`)을 `/settings`로 */
+	setting: boolean;
+	/** 확장 공지 조회(`NoticeService`)를 `/notices/latest`로 */
+	notice: boolean;
+	/** 피드백 저장(`FeedbackService`)을 `/feedbacks`로 */
+	feedback: boolean;
+	/** 앱의 푸시 토큰·알림 설정·알림 시각(`registerPushToken`, `useNotificationSchedules`)을 `/push-tokens`·`/notification-settings`·`/notification-schedules`로 */
+	notification: boolean;
+	/** 블로그 정주행(`blogReadingService`)을 `/blog-reading/*`로 */
+	blogReading: boolean;
 }
 
 /**
@@ -26,6 +36,11 @@ const dataApi: IFDataApiFlags = {
 	category: false,
 	favorite: false,
 	highlight: false,
+	setting: false,
+	notice: false,
+	feedback: false,
+	notification: false,
+	blogReading: false,
 };
 
 /**

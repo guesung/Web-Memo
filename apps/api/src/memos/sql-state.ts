@@ -13,3 +13,19 @@ export const readSqlState = (error: unknown): string | null => {
 
 	return typeof code === "string" ? code : null;
 };
+
+/**
+ * Prisma raw 쿼리 오류에서 Postgres 오류 메시지(`raise exception '...'`의 문구)를 꺼낸다. 없으면 null.
+ * @description 제약 위반은 어댑터가 `originalMessage`에 원문을 두고, 그 밖의 오류는 `message`에 둔다.
+ * DB 함수가 일부러 정한 짧은 코드 문구(`invalid_cursor` 등)를 구분하는 데만 쓰고, 응답에 그대로 싣지 않는다.
+ */
+export const readSqlMessage = (error: unknown): string | null => {
+	const cause = (
+		error as {
+			meta?: { driverAdapterError?: { cause?: Record<string, unknown> } };
+		} | null
+	)?.meta?.driverAdapterError?.cause;
+	const message = cause?.originalMessage ?? cause?.message;
+
+	return typeof message === "string" ? message : null;
+};

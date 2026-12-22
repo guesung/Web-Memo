@@ -21,3 +21,12 @@ export const CurrentUser = createParamDecorator(
 		return user;
 	},
 );
+
+/**
+ * `OptionalSupabaseAuthGuard`가 확인한 현재 사용자. 토큰 없이 부른 익명 요청이면 null.
+ */
+export const OptionalUser = createParamDecorator(
+	(_data: unknown, context: ExecutionContext): AuthUser | null =>
+		context.switchToHttp().getRequest<AuthenticatedRequest>()[AUTH_USER_KEY] ??
+		null,
+);

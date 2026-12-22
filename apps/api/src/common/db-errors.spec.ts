@@ -1,6 +1,7 @@
 import {
 	BadRequestException,
 	ConflictException,
+	ForbiddenException,
 	InternalServerErrorException,
 	Logger,
 	NotFoundException,
@@ -75,6 +76,36 @@ describe("runDb", () => {
 		).catch((caught) => caught);
 
 		expect(internal).toBeInstanceOf(InternalServerErrorException);
+	});
+
+	it("23514는 checkViolation 코드가 있을 때만 409", async () => {
+		const conflict = await runDb(
+			logger,
+			"작업",
+			{ ...codes, checkViolation: "limit" },
+			async () => {
+				throw sqlError("23514");
+			},
+		).catch((caught) => caught);
+
+		expect(conflict).toBeInstanceOf(ConflictException);
+		expect(conflict.getResponse()).toEqual({ error: "limit" });
+
+		const internal = await runDb(logger, "작업", codes, async () => {
+			throw sqlError("23514");
+		}).catch((caught) => caught);
+
+		expect(internal).toBeInstanceOf(InternalServerErrorException);
+	});
+
+	it("작업이 던진 HttpException은 500으로 바꾸지 않고 그대로 통과시킨다", async () => {
+		const forbidden = new ForbiddenException({ error: "nope" });
+
+		await expect(
+			runDb(logger, "작업", codes, async () => {
+				throw forbidden;
+			}),
+		).rejects.toBe(forbidden);
 	});
 
 	it("그 밖의 오류는 500이고 내부 정보를 싣지 않고 로그를 남긴다", async () => {

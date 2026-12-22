@@ -1,4 +1,5 @@
 import type { PostgrestError } from "@supabase/supabase-js";
+import { API_SERVER } from "../../constants/ApiServer";
 import { BLOG_READING_PAGE_SIZE } from "../../constants/blogCatalog";
 import { SUPABASE } from "../../constants/SupabaseConfig";
 import type {
@@ -11,6 +12,12 @@ import type {
 	TBlogReadingSort,
 } from "../../types/blogReading";
 import type { MemoSupabaseClient } from "../../types/supabaseCustom";
+import {
+	ApiRequestError,
+	ApiSessionMissingError,
+	type IFRequestApiOptions,
+	requestApi,
+} from "../apiServer/requestApi";
 
 // 이 파일은 앱이 좁은 경로로 직접 import한다. 환경 모듈(@web-memo/env)이나 utils·constants 배럴을 끌어오지 않도록
 // 파일 단위 경로로만 import한다.
@@ -132,6 +139,19 @@ export const getBlogReadingPage = async (
 	callBlogReadingRpc<IFBlogReadingPage>({
 		supabaseClient: params.supabaseClient,
 		functionName: "get_blog_reading_page",
+		api: {
+			path: "/blog-reading/page",
+			options: {
+				method: "POST",
+				body: {
+					blogId: params.blogId ?? undefined,
+					sort: params.sort ?? "oldest",
+					pageSize: params.pageSize ?? BLOG_READING_PAGE_SIZE,
+					cursor: params.cursor ?? undefined,
+					catalogVersion: params.catalogVersion ?? undefined,
+				},
+			},
+		},
 		args: {
 			p_blog_id: params.blogId ?? null,
 			p_sort: params.sort ?? "oldest",
@@ -151,6 +171,7 @@ export const getBlogReadingSummary = async (params: {
 	callBlogReadingRpc<IFBlogReadingSummary>({
 		supabaseClient: params.supabaseClient,
 		functionName: "get_blog_reading_summary",
+		api: { path: "/blog-reading/summary" },
 	});
 
 /**
@@ -165,6 +186,10 @@ export const setBlogSubscription = async (params: {
 	callBlogReadingRpc<IFBlogSubscriptionResult>({
 		supabaseClient: params.supabaseClient,
 		functionName: "set_blog_subscription",
+		api: {
+			path: `/blog-reading/subscriptions/${encodeURIComponent(params.blogId)}`,
+			options: { method: "PUT", body: { active: params.active } },
+		},
 		args: { p_blog_id: params.blogId, p_active: params.active },
 	});
 
@@ -180,6 +205,10 @@ export const requestBlogSync = async (params: {
 	callBlogReadingRpc<IFBlogSyncRequestResult>({
 		supabaseClient: params.supabaseClient,
 		functionName: "request_blog_sync",
+		api: {
+			path: "/blog-reading/sync-requests",
+			options: { method: "POST", body: { blogId: params.blogId } },
+		},
 		args: { p_blog_id: params.blogId },
 	});
 
@@ -194,16 +223,74 @@ interface IFBlogReadingRpcClient {
 	}>;
 }
 
+/** API 서버 호출 모양. 같은 동작을 하는 RPC와 짝으로 넘긴다. */
+interface IFBlogReadingApiRequest {
+	path: string;
+	options?: IFRequestApiOptions;
+}
+
+/**
+ * API 서버 오류를 {@link BlogReadingError}로 바꾼다.
+ * @description 401·세션 없음은 로그인 필요, 403은 구독 필요, 400은 잘못된 요청(`message`가 `invalid_cursor` 같은 reason)이다.
+ * 응답을 받지 못한 `fetch` 실패는 네트워크 오류로 본다.
+ */
+const toBlogReadingErrorFromApi = (error: unknown): BlogReadingError => {
+	if (error instanceof ApiSessionMissingError) {
+		return toBlogReadingError({ code: "PT401", message: error.message });
+	}
+
+	if (error instanceof ApiRequestError) {
+		const reason = error.message || null;
+
+		switch (error.status) {
+			case 401:
+				return toBlogReadingError({ code: "PT401", message: error.message });
+			case 403:
+				return toBlogReadingError({
+					code: "42501",
+					message: "subscription_required",
+				});
+			case 400:
+				return toBlogReadingError({ code: "22023", message: reason ?? "" });
+			default:
+				return toBlogReadingError({ code: "unknown", message: reason ?? "" });
+		}
+	}
+
+	return toBlogReadingError({
+		code: "",
+		message: error instanceof Error ? error.message : String(error),
+	});
+};
+
+/** API 서버를 부르고 `{ data }`를 벗긴다. 실패는 {@link BlogReadingError}로 던진다. */
+const fetchFromApi = async (
+	supabaseClient: MemoSupabaseClient,
+	{ path, options }: IFBlogReadingApiRequest,
+): Promise<unknown> => {
+	try {
+		const { data } = await requestApi<{ data: unknown }>(
+			supabaseClient,
+			path,
+			options,
+		);
+
+		return data;
+	} catch (error) {
+		throw toBlogReadingErrorFromApi(error);
+	}
+};
+
 /**
  * memo 스키마 RPC를 부르고 오류를 사용자 친화 오류로 바꾼다.
  * @description 원격 DB에 마이그레이션이 적용되기 전이라 생성 타입(`supabase.ts`)에 블로그 정주행 RPC가 없다.
  * 그래서 RPC 이름·인자·결과를 `blogReading.ts` 타입으로 명시 캐스팅한다. 타입 재생성 뒤에는 캐스팅을 걷어낼 수 있다.
  */
-const callBlogReadingRpc = async <TResult>(params: {
+const fetchFromRpc = async (params: {
 	supabaseClient: MemoSupabaseClient;
 	functionName: string;
 	args?: Record<string, unknown>;
-}): Promise<TResult> => {
+}): Promise<unknown> => {
 	const memoSchema = params.supabaseClient.schema(
 		SUPABASE.schema.memo,
 	) as unknown as IFBlogReadingRpcClient;
@@ -213,7 +300,24 @@ const callBlogReadingRpc = async <TResult>(params: {
 		throw toBlogReadingError(response.error);
 	}
 
-	if (response.data === null || response.data === undefined) {
+	return response.data;
+};
+
+/**
+ * `API_SERVER.dataApi.blogReading`이 켜져 있으면 API 서버로, 꺼져 있으면 RPC로 부르고 같은 결과 검사를 거친다.
+ * @description 응답이 비어 있으면 `empty_response` 오류를 던진다.
+ */
+const callBlogReadingRpc = async <TResult>(params: {
+	supabaseClient: MemoSupabaseClient;
+	functionName: string;
+	args?: Record<string, unknown>;
+	api: IFBlogReadingApiRequest;
+}): Promise<TResult> => {
+	const data = API_SERVER.dataApi.blogReading
+		? await fetchFromApi(params.supabaseClient, params.api)
+		: await fetchFromRpc(params);
+
+	if (data === null || data === undefined) {
 		throw new BlogReadingError({
 			code: "unknown",
 			reason: "empty_response",
@@ -221,5 +325,5 @@ const callBlogReadingRpc = async <TResult>(params: {
 		});
 	}
 
-	return response.data as TResult;
+	return data as TResult;
 };

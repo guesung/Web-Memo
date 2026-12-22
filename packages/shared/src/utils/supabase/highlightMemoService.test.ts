@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { API_SERVER } from "../../constants";
 import type { MemoSupabaseClient } from "../../types";
+import { ApiRequestError } from "../apiServer";
 import { HighlightMemoService } from "./highlightMemoService";
 
 const makeClient = () => {
@@ -101,5 +103,115 @@ describe("하이라이트 연결 메모 서비스", () => {
 		const { service, query } = makeClient();
 		expect(await service.getByHighlightIds([])).toEqual([]);
 		expect(query.in).not.toHaveBeenCalled();
+	});
+});
+
+const createApiClient = () =>
+	({
+		auth: {
+			getSession: vi.fn(async () => ({
+				data: { session: { access_token: "token-1" } },
+			})),
+		},
+		schema: () => {
+			throw new Error("Supabase 경로를 타면 안 된다");
+		},
+	}) as unknown as MemoSupabaseClient;
+
+const mockFetch = (status: number, body: unknown) => {
+	const fetchMock = vi.fn(
+		async () => new Response(JSON.stringify(body), { status }),
+	);
+	vi.stubGlobal("fetch", fetchMock);
+	return fetchMock;
+};
+
+const requestAt = (fetchMock: ReturnType<typeof mockFetch>, index = 0) => {
+	const [url, init] = fetchMock.mock.calls[index] as unknown as [
+		string,
+		RequestInit,
+	];
+	return {
+		url: new URL(url),
+		method: init.method,
+		body: init.body ? JSON.parse(String(init.body)) : undefined,
+	};
+};
+
+describe("HighlightMemoService의 API 전환 플래그", () => {
+	afterEach(() => {
+		API_SERVER.dataApi.highlight = false;
+		vi.unstubAllGlobals();
+	});
+
+	it("플래그가 꺼져 있으면 API를 부르지 않는다", async () => {
+		const fetchMock = mockFetch(200, { data: [] });
+		const { service, query } = makeClient();
+
+		await service.getByMemoIds([1]);
+
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(query.in).toHaveBeenCalled();
+	});
+
+	it("켜져 있으면 POST /highlight-memos로 저장한다", async () => {
+		API_SERVER.dataApi.highlight = true;
+		const result = {
+			memo_id: 20,
+			highlight_id: 7,
+			created: true,
+			deleted_at: null,
+		};
+		const fetchMock = mockFetch(200, { data: result });
+
+		const created = await new HighlightMemoService(createApiClient()).create(
+			7,
+			"생각",
+		);
+
+		expect(created).toEqual(result);
+		expect(requestAt(fetchMock)).toMatchObject({
+			method: "POST",
+			body: { highlightId: 7, memo: "생각" },
+		});
+		expect(requestAt(fetchMock).url.pathname).toBe("/highlight-memos");
+	});
+
+	it("404 highlight_not_found는 던진다", async () => {
+		API_SERVER.dataApi.highlight = true;
+		mockFetch(404, { error: "highlight_not_found", message: "없음" });
+
+		await expect(
+			new HighlightMemoService(createApiClient()).create(7, "생각"),
+		).rejects.toMatchObject({ status: 404, code: "highlight_not_found" });
+	});
+
+	it("연결 조회는 중복을 없애고 500개씩 by-highlights·by-memos로 보낸다", async () => {
+		API_SERVER.dataApi.highlight = true;
+		const fetchMock = mockFetch(200, { data: [{ memo_id: 1 }] });
+		const service = new HighlightMemoService(createApiClient());
+		const ids = Array.from({ length: 501 }, (_, index) => index + 1);
+
+		const links = await service.getByHighlightIds([1, ...ids]);
+		await service.getByMemoIds([3]);
+
+		expect(links).toHaveLength(2);
+		expect(requestAt(fetchMock, 0).url.pathname).toBe(
+			"/highlight-memos/by-highlights",
+		);
+		expect(requestAt(fetchMock, 0).body.ids).toHaveLength(500);
+		expect(requestAt(fetchMock, 1).body.ids).toHaveLength(1);
+		expect(requestAt(fetchMock, 2).url.pathname).toBe(
+			"/highlight-memos/by-memos",
+		);
+	});
+
+	it("연결 조회 실패는 숨기지 않고 던진다", async () => {
+		API_SERVER.dataApi.highlight = true;
+		mockFetch(500, { error: "internal_error", message: "실패" });
+
+		await expect(
+			new HighlightMemoService(createApiClient()).getByMemoIds([1]),
+		).rejects.toBeInstanceOf(ApiRequestError);
 	});
 });

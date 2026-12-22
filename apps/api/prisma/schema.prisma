@@ -28,12 +28,147 @@ model WeeklyReportClick {
   @@schema("memo")
 }
 
-/// 사용자 설정. 사용자당 한 행(user_id unique). API는 주간 리포트 수신 여부만 바꾼다.
+/// 사용자 설정. 사용자당 한 행(user_id unique). API는 주간 리포트 수신 여부만 바꾸고, 수신 주소는 읽기만 한다.
 model Setting {
   id                  BigInt  @id @default(autoincrement())
   userId              String? @unique @map("user_id") @db.Uuid
   weeklyReportEnabled Boolean @default(true) @map("weekly_report_enabled")
+  weeklyReportEmail   String? @map("weekly_report_email")
 
   @@map("setting")
+  @@schema("memo")
+}
+
+/// 메모. 메일·푸시 작업은 읽기만 하고, 메모 API(/memos)는 읽기·쓰기·휴지통 모두 raw 쿼리로 한다(검색·커서·본문 유무 판정, 행을 to_jsonb로 돌려주기 때문).
+/// 아래 컬럼이 DB의 memo.memo 컬럼 전부다.
+model Memo {
+  id            BigInt    @id
+  userId        String    @map("user_id") @db.Uuid
+  title         String
+  url           String
+  memo          String
+  createdAt     DateTime? @map("created_at") @db.Timestamptz
+  updatedAt     DateTime? @map("updated_at") @db.Timestamptz
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz
+  /// 위시리스트 여부. NULL은 위시가 아닌 것으로 본다
+  isWish        Boolean?  @map("isWish")
+  isStar        Boolean?  @map("isStar")
+  isReading     Boolean?  @map("isReading")
+  favIconUrl    String?   @map("favIconUrl")
+  categoryId    BigInt?   @map("category_id")
+  impression    String?
+  actionItem    String?   @map("actionItem")
+  pageKey       String    @map("page_key")
+  plannedDate   DateTime? @map("plannedDate") @db.Date
+  isPublic      Boolean?  @map("is_public")
+  sharedAt      DateTime? @map("shared_at") @db.Timestamptz
+  likeCount     Int?      @map("like_count")
+  bookmarkCount Int?      @map("bookmark_count")
+  commentCount  Int?      @map("comment_count")
+
+  @@map("memo")
+  @@schema("memo")
+}
+
+/// 메모 카테고리. 메모 목록(GET /memos)이 메모에 붙여 읽고, 카테고리 API(/categories)가 raw 쿼리로 읽고 쓴다(행을 to_jsonb로 돌려주기 때문).
+model Category {
+  id        BigInt   @id
+  name      String
+  userId    String?  @map("user_id") @db.Uuid
+  createdAt DateTime @map("created_at") @db.Timestamptz
+  color     String?
+  memoCount Int?     @map("memo_count")
+
+  @@map("category")
+  @@schema("memo")
+}
+
+/// 주간 리포트·resurface 발송 기록. 정기 발송은 사용자·주당 sent/holdout 한 행만 DB 유니크 인덱스가 보장한다(중복 발송 방지의 근거).
+model WeeklyReportLog {
+  id        BigInt   @id @default(autoincrement())
+  userId    String   @map("user_id") @db.Uuid
+  weekStart DateTime @map("week_start") @db.Date
+  email     String
+  isTest    Boolean  @default(false) @map("is_test")
+  /// sent | failed | holdout
+  status    String
+  /// report | resurface
+  kind      String   @default("report")
+  /// resurface 전용. sent | holdout
+  variant   String?
+  memoIds   BigInt[] @map("memo_ids")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("weekly_report_log")
+  @@schema("memo")
+}
+
+/// 리마인더 알림 시각(사용자당 여러 개). 읽기만 한다.
+model NotificationSchedule {
+  id         BigInt   @id @default(autoincrement())
+  userId     String   @map("user_id") @db.Uuid
+  notifyTime DateTime @map("notifyTime") @db.Time
+  isEnabled  Boolean  @default(true) @map("isEnabled")
+
+  @@map("notification_schedule")
+  @@schema("memo")
+}
+
+/// 알림 설정. 시간대를 읽기만 한다.
+model NotificationSetting {
+  userId   String @id @map("user_id") @db.Uuid
+  timezone String @default("Asia/Seoul")
+
+  @@map("notification_setting")
+  @@schema("memo")
+}
+
+/// 위시 리마인더 발송 기록. (user_id, memo_id)가 유니크라 같은 글은 한 번만 보낸다.
+model NotificationLog {
+  id         BigInt    @id @default(autoincrement())
+  userId     String    @map("user_id") @db.Uuid
+  memoId     BigInt    @map("memo_id")
+  sentAt     DateTime  @default(now()) @map("sent_at") @db.Timestamptz
+  notifyTime DateTime? @map("notifyTime") @db.Time
+
+  @@unique([userId, memoId])
+  @@map("notification_log")
+  @@schema("memo")
+}
+
+/// Expo 푸시 토큰. 읽고, 죽은 토큰(DeviceNotRegistered)만 지운다.
+model PushToken {
+  id     BigInt @id @default(autoincrement())
+  userId String @map("user_id") @db.Uuid
+  token  String @unique
+
+  @@map("push_token")
+  @@schema("memo")
+}
+
+/// 블로그 구독. 읽기만 한다.
+model BlogSubscription {
+  userId         String    @map("user_id") @db.Uuid
+  blogId         String    @map("blog_id")
+  active         Boolean   @default(true)
+  unsubscribedAt DateTime? @map("unsubscribed_at") @db.Timestamptz
+
+  @@id([userId, blogId])
+  @@map("blog_subscription")
+  @@schema("memo")
+}
+
+/// 블로그 묶음 알림 발송 기록. (user_id, blog_id, sent_on)이 유니크라 같은 날 두 번 보내지 않는다.
+model BlogDigestLog {
+  id           BigInt   @id @default(autoincrement())
+  userId       String   @map("user_id") @db.Uuid
+  blogId       String   @map("blog_id")
+  /// 사용자 시간대 기준 발송 날짜
+  sentOn       DateTime @map("sent_on") @db.Date
+  sentAt       DateTime @default(now()) @map("sent_at") @db.Timestamptz
+  articleCount Int      @map("article_count")
+
+  @@unique([userId, blogId, sentOn])
+  @@map("blog_digest_log")
   @@schema("memo")
 }

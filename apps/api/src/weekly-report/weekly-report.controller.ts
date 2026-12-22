@@ -14,12 +14,14 @@ import {
 	Res,
 	UnauthorizedException,
 } from "@nestjs/common";
+import { ApiTags } from "@nestjs/swagger";
 import type { Request, Response } from "express";
 import { WeeklyReportService } from "./weekly-report.service.js";
 
 /**
  * 주간 리포트 메일의 링크가 부르는 엔드포인트. 로그인 없이 호출되고, 인증은 메일에 실린 HMAC 토큰이 맡는다.
  */
+@ApiTags("WeeklyReport")
 @Controller("weekly-report")
 export class WeeklyReportController {
 	private readonly logger = new Logger(WeeklyReportController.name);

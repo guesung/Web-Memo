@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { API_SERVER } from "../constants";
 import type { MemoSupabaseClient } from "../types";
 import {
 	HighlightService,
@@ -527,5 +528,322 @@ describe("memosInfiniteQueryOptions", () => {
 			totalCount: 2,
 			error,
 		});
+	});
+});
+
+describe("MemoService.getMemosPaginated의 API 전환 플래그", () => {
+	const createApiClient = () => {
+		const select = vi.fn(() => {
+			throw new Error("Supabase 경로를 타면 안 된다");
+		});
+		return {
+			auth: {
+				getSession: vi.fn(async () => ({
+					data: { session: { access_token: "token-1" } },
+				})),
+			},
+			schema: () => ({ from: () => ({ select }) }),
+		} as never;
+	};
+
+	const mockFetch = (status: number, body: unknown) => {
+		const fetchMock = vi.fn(
+			async () => new Response(JSON.stringify(body), { status }),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+		return fetchMock;
+	};
+
+	const requestedUrl = (fetchMock: ReturnType<typeof mockFetch>) =>
+		new URL((fetchMock.mock.calls[0] as unknown as [string])[0]);
+
+	afterEach(() => {
+		API_SERVER.dataApi.memoList = false;
+		vi.unstubAllGlobals();
+	});
+
+	it("플래그가 꺼져 있으면 API를 부르지 않고 Supabase 쿼리를 만든다", () => {
+		const fetchMock = mockFetch(200, { data: [], count: 0 });
+		const { client, calls } = createMockClient();
+
+		new MemoService(client).getMemosPaginated({ limit: 5 });
+
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(calls.is).toEqual([["deleted_at", null]]);
+	});
+
+	it("플래그가 켜져 있으면 GET /memos로 읽고 { data, count, error }를 돌려준다", async () => {
+		API_SERVER.dataApi.memoList = true;
+		const memos = [{ id: 1, title: "a" }];
+		const fetchMock = mockFetch(200, { data: memos, count: 7 });
+
+		const result = await new MemoService(createApiClient()).getMemosPaginated({
+			limit: 20,
+			category: "작업",
+			isStar: true,
+			searchQuery: "리액트",
+			domain: "a.com",
+			sortBy: "created_at",
+			withCount: false,
+		});
+
+		expect(result).toEqual({ data: memos, count: 7, error: null });
+		const url = requestedUrl(fetchMock);
+		expect(url.pathname).toBe("/memos");
+		expect(Object.fromEntries(url.searchParams)).toEqual({
+			limit: "20",
+			category: "작업",
+			isStar: "true",
+			searchQuery: "리액트",
+			domain: "a.com",
+			sortBy: "created_at",
+			withCount: "false",
+		});
+	});
+
+	it("문자열 커서는 cursor로 보낸다", async () => {
+		API_SERVER.dataApi.memoList = true;
+		const fetchMock = mockFetch(200, { data: [], count: null });
+
+		await new MemoService(createApiClient()).getMemosPaginated({
+			sortBy: "title",
+			cursor: "마지막 제목",
+		});
+
+		const { searchParams } = requestedUrl(fetchMock);
+		expect(searchParams.get("cursor")).toBe("마지막 제목");
+		expect(searchParams.has("cursorId")).toBe(false);
+	});
+
+	it("복합 커서는 시각 문자열을 그대로 cursorValue·cursorId로 보낸다", async () => {
+		API_SERVER.dataApi.memoList = true;
+		const fetchMock = mockFetch(200, { data: [], count: null });
+
+		await new MemoService(createApiClient()).getMemosPaginated({
+			cursor: { value: "2026-09-23T01:02:03.123456+00:00", id: 42 },
+		});
+
+		const { searchParams } = requestedUrl(fetchMock);
+		expect(searchParams.get("cursorValue")).toBe(
+			"2026-09-23T01:02:03.123456+00:00",
+		);
+		expect(searchParams.get("cursorId")).toBe("42");
+		expect(searchParams.has("cursor")).toBe(false);
+	});
+
+	it("정렬 값이 null인 커서는 cursorId만 보낸다", async () => {
+		API_SERVER.dataApi.memoList = true;
+		const fetchMock = mockFetch(200, { data: [], count: null });
+
+		await new MemoService(createApiClient()).getMemosPaginated({
+			cursor: { value: null, id: 42 },
+		});
+
+		const { searchParams } = requestedUrl(fetchMock);
+		expect(searchParams.get("cursorId")).toBe("42");
+		expect(searchParams.has("cursorValue")).toBe(false);
+	});
+
+	it("API 오류는 던지지 않고 error에 담는다", async () => {
+		API_SERVER.dataApi.memoList = true;
+		mockFetch(500, { error: "internal_error" });
+
+		const result = await new MemoService(createApiClient()).getMemosPaginated(
+			{},
+		);
+
+		expect(result.data).toBeNull();
+		expect(result.count).toBeNull();
+		expect(result.error).toMatchObject({ status: 500, code: "internal_error" });
+	});
+
+	it("세션이 없으면 요청하지 않고 로그아웃 오류를 error에 담는다", async () => {
+		API_SERVER.dataApi.memoList = true;
+		const fetchMock = mockFetch(200, {});
+		const client = {
+			auth: { getSession: vi.fn(async () => ({ data: { session: null } })) },
+		} as never;
+
+		const result = await new MemoService(client).getMemosPaginated({});
+
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(result.error?.name).toBe("AuthSessionMissingError");
+	});
+});
+
+describe("MemoService의 memo API 전환 플래그", () => {
+	const createApiClient = () => {
+		const guard = () => {
+			throw new Error("Supabase 경로를 타면 안 된다");
+		};
+		return {
+			auth: {
+				getSession: vi.fn(async () => ({
+					data: { session: { access_token: "token-1" } },
+				})),
+			},
+			schema: guard,
+		} as never;
+	};
+
+	const mockFetch = (status: number, body: unknown) => {
+		const fetchMock = vi.fn(
+			async () => new Response(JSON.stringify(body), { status }),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+		return fetchMock;
+	};
+
+	const lastRequest = (fetchMock: ReturnType<typeof mockFetch>) => {
+		const [url, init] = fetchMock.mock.calls[0] as unknown as [
+			string,
+			RequestInit,
+		];
+		return { url: new URL(url), init };
+	};
+
+	afterEach(() => {
+		API_SERVER.dataApi.memo = false;
+		vi.unstubAllGlobals();
+	});
+
+	it("플래그가 꺼져 있으면 API를 부르지 않고 Supabase 쿼리를 만든다", async () => {
+		const fetchMock = mockFetch(200, { data: [] });
+		const { client, calls } = createMockClient();
+
+		await new MemoService(client).restoreMemos([1, 2]);
+
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(calls.in).toEqual([["id", [1, 2]]]);
+	});
+
+	it("insertMemo는 POST /memos로 보내고 page_key·user_id는 싣지 않는다", async () => {
+		API_SERVER.dataApi.memo = true;
+		const rows = [{ id: 1 }];
+		const fetchMock = mockFetch(201, { data: rows });
+
+		const result = await new MemoService(createApiClient()).insertMemo({
+			title: "제목",
+			url: "https://a.com/x",
+			memo: "본\u0000문",
+			user_id: "someone",
+			page_key: "a.com/x",
+		});
+
+		const { url, init } = lastRequest(fetchMock);
+		expect(result).toEqual({ data: rows, error: null });
+		expect(url.pathname).toBe("/memos");
+		expect(init.method).toBe("POST");
+		expect(JSON.parse(init.body as string)).toEqual({
+			title: "제목",
+			url: "https://a.com/x",
+			memo: "본문",
+		});
+	});
+
+	it("updateMemo는 PATCH /memos/:id로 바꿀 필드만 보낸다", async () => {
+		API_SERVER.dataApi.memo = true;
+		const fetchMock = mockFetch(200, { data: [{ id: 5 }] });
+
+		await new MemoService(createApiClient()).updateMemo({
+			id: 5,
+			request: { title: "새 제목" },
+		});
+
+		const { url, init } = lastRequest(fetchMock);
+		expect(url.pathname).toBe("/memos/5");
+		expect(init.method).toBe("PATCH");
+		expect(JSON.parse(init.body as string)).toEqual({ title: "새 제목" });
+	});
+
+	it("deleteMemos는 DELETE /memos에 ids 본문을 싣는다", async () => {
+		API_SERVER.dataApi.memo = true;
+		const fetchMock = mockFetch(200, { data: [] });
+
+		await new MemoService(createApiClient()).deleteMemo(3);
+
+		const { url, init } = lastRequest(fetchMock);
+		expect(url.pathname).toBe("/memos");
+		expect(init.method).toBe("DELETE");
+		expect(JSON.parse(init.body as string)).toEqual({ ids: [3] });
+	});
+
+	it("restoreMemos는 POST /memos/restore, deleteMemosPermanently는 DELETE /memos/permanent", async () => {
+		API_SERVER.dataApi.memo = true;
+		const fetchMock = mockFetch(200, { data: [] });
+		const service = new MemoService(createApiClient());
+
+		await service.restoreMemos([1, 2]);
+		await service.deleteMemosPermanently([2]);
+
+		const [restore, permanent] = fetchMock.mock.calls as unknown as [
+			string,
+			RequestInit,
+		][];
+		expect(new URL(restore[0]).pathname).toBe("/memos/restore");
+		expect(restore[1].method).toBe("POST");
+		expect(JSON.parse(restore[1].body as string)).toEqual({ ids: [1, 2] });
+		expect(new URL(permanent[0]).pathname).toBe("/memos/permanent");
+		expect(permanent[1].method).toBe("DELETE");
+	});
+
+	it("getMemoByUrl은 GET /memos/by-url?url=로 읽는다", async () => {
+		API_SERVER.dataApi.memo = true;
+		const memos = [{ id: 1, category: null }];
+		const fetchMock = mockFetch(200, { data: memos });
+
+		const result = await new MemoService(createApiClient()).getMemoByUrl(
+			"https://a.com/x?y=1",
+		);
+
+		const { url } = lastRequest(fetchMock);
+		expect(result).toEqual({ data: memos, error: null });
+		expect(url.pathname).toBe("/memos/by-url");
+		expect(url.searchParams.get("url")).toBe("https://a.com/x?y=1");
+	});
+
+	it("upsertMemos는 category를 { id }로 줄이고 user_id를 뺀다", async () => {
+		API_SERVER.dataApi.memo = true;
+		const fetchMock = mockFetch(200, { data: [] });
+
+		await new MemoService(createApiClient()).upsertMemos([
+			{
+				id: 1,
+				title: "t",
+				user_id: "u",
+				category: { id: 9, name: "작업", color: "red" },
+			} as never,
+		]);
+
+		const { url, init } = lastRequest(fetchMock);
+		expect(url.pathname).toBe("/memos");
+		expect(init.method).toBe("PUT");
+		expect(JSON.parse(init.body as string)).toEqual([
+			{ id: 1, title: "t", category: { id: 9 } },
+		]);
+	});
+
+	it("getMyMemoCount는 숫자를 돌려주고 실패하면 던진다", async () => {
+		API_SERVER.dataApi.memo = true;
+		const service = new MemoService(createApiClient());
+		const fetchMock = mockFetch(200, { data: 12 });
+
+		await expect(service.getMyMemoCount("u")).resolves.toBe(12);
+		expect(lastRequest(fetchMock).url.pathname).toBe("/memos/count");
+
+		mockFetch(500, { error: "internal_error" });
+		await expect(service.getMyMemoCount("u")).rejects.toMatchObject({
+			status: 500,
+		});
+	});
+
+	it("API 오류는 던지지 않고 error에 담는다", async () => {
+		API_SERVER.dataApi.memo = true;
+		mockFetch(400, { error: "invalid_body" });
+
+		const result = await new MemoService(createApiClient()).restoreMemos([1]);
+
+		expect(result.data).toBeNull();
+		expect(result.error).toMatchObject({ status: 400, code: "invalid_body" });
 	});
 });

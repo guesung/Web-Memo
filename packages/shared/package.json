@@ -65,6 +65,10 @@
 			"types": "./src/modules/highlight/index.ts",
 			"default": "./src/modules/highlight/index.ts"
 		},
+		"./utils/api-server": {
+			"types": "./src/utils/apiServer/index.ts",
+			"default": "./src/utils/apiServer/index.ts"
+		},
 		"./utils/blog-reading": {
 			"types": "./src/utils/blogReading/index.ts",
 			"default": "./src/utils/blogReading/index.ts"
@@ -140,6 +144,9 @@
 			],
 			"modules/highlight": [
 				"./src/modules/highlight/index.ts"
+			],
+			"utils/api-server": [
+				"./src/utils/apiServer/index.ts"
 			],
 			"utils/blog-reading": [
 				"./src/utils/blogReading/index.ts"

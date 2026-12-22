@@ -96,6 +96,8 @@ jobs:
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.smoke) }}
         env:
           BLOG_CATALOG_INGEST_SECRET: ${{ secrets.BLOG_CATALOG_INGEST_SECRET }}
+          # 수집 엔드포인트 주소. 비우면 기존 Edge Function을 쓴다. API로 옮길 때 GitHub 변수에 https://api.webmemo.xyz/blog-catalog/ingest를 넣는다
+          BLOG_CATALOG_INGEST_URL: ${{ vars.BLOG_CATALOG_INGEST_URL }}
           COLLECT_SOURCE: ${{ github.event_name == 'workflow_dispatch' && inputs.source || 'all' }}
           # schedule 이벤트는 실행을 일으킨 cron 문자열이 github.event.schedule에 담깁니다.
           COLLECT_TRIGGER: ${{ github.event_name == 'workflow_dispatch' && inputs.trigger || (github.event.schedule == '17 18 * * *' && 'daily' || (github.event.schedule == '37 */3 * * *' && 'feed' || 'request')) }}

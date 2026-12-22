@@ -39,8 +39,8 @@ model Setting {
   @@schema("memo")
 }
 
-/// 메모. 메일·푸시 작업과 내 메모 목록(GET /memos)이 읽기만 한다. 본문 유무 판정(정규식)·검색(ilike)·커서 조건은 raw 쿼리로 한다.
-/// 목록은 행 전체를 to_jsonb로 읽으므로 아래 컬럼이 DB의 memo.memo 컬럼 전부다.
+/// 메모. 메일·푸시 작업은 읽기만 하고, 메모 API(/memos)는 읽기·쓰기·휴지통 모두 raw 쿼리로 한다(검색·커서·본문 유무 판정, 행을 to_jsonb로 돌려주기 때문).
+/// 아래 컬럼이 DB의 memo.memo 컬럼 전부다.
 model Memo {
   id            BigInt    @id
   userId        String    @map("user_id") @db.Uuid

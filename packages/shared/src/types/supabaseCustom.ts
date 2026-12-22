@@ -3,6 +3,7 @@ import type {
 	QueryData,
 	SupabaseClient,
 } from "@supabase/supabase-js";
+import type { IFMemoStoreResponse } from "../utils/memoStore/memoStore";
 import type { MemoService } from "../utils/Supabase";
 
 import type { Database } from "./supabase";
@@ -13,9 +14,8 @@ export type MemoSupabaseClient = SupabaseClient<Database, "memo">;
 
 export type MemoTable = Database["memo"]["Tables"]["memo"];
 export type MemoRow = MemoTable["Row"];
-export type MemoSupabaseResponse = PostgrestSingleResponse<
-	Array<MemoTable["Row"]>
->;
+/** 메모 쓰기 결과. Supabase 경로와 API 경로가 같은 `{ data, error }` 모양으로 돌려준다. */
+export type MemoSupabaseResponse = IFMemoStoreResponse<Array<MemoTable["Row"]>>;
 
 export type CategoryTable = Database["memo"]["Tables"]["category"];
 export type CategoryRow = CategoryTable["Row"];
@@ -34,7 +34,7 @@ export type NoticeTable = Database["memo"]["Tables"]["notice"];
 export type NoticeRow = NoticeTable["Row"];
 
 export type GetMemoResponse = QueryData<
-	ReturnType<MemoService["getMemos"]>
+	ReturnType<MemoService["getMemosFromSupabase"]>
 >[number];
 
 export type FeedbackSupabaseClient = SupabaseClient<Database, "feedback">;

@@ -2,6 +2,8 @@
 interface IFDataApiFlags {
 	/** 메모 목록 조회(`MemoService.getMemosPaginated`)를 `GET /memos`로 */
 	memoList: boolean;
+	/** 메모 목록 조회를 뺀 메모 읽기·쓰기·휴지통(`MemoService`), 과거 메모 후보(`getMemoPage`), 소개 페이지 메모 수를 `/memos`·`/public/memo-count`로 */
+	memo: boolean;
 	/** 주간 리포트 테스트 발송(`useWeeklyReportTestMutation`)을 `POST /weekly-report/test-send`로 */
 	weeklyReportTest: boolean;
 }
@@ -13,6 +15,7 @@ interface IFDataApiFlags {
  */
 const dataApi: IFDataApiFlags = {
 	memoList: false,
+	memo: false,
 	weeklyReportTest: false,
 };
 

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { API_SERVER } from "@web-memo/shared/constants";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
 	createClient: vi.fn(),
@@ -95,5 +96,81 @@ describe("getMemoPage", () => {
 				pageSize: 200,
 			}),
 		).rejects.toBe(error);
+	});
+});
+
+describe("getMemoPage의 API 전환 플래그", () => {
+	afterEach(() => {
+		API_SERVER.dataApi.memo = false;
+		vi.unstubAllGlobals();
+	});
+
+	it("플래그가 꺼져 있으면 API를 부르지 않는다", async () => {
+		const fetchMock = vi.fn();
+		vi.stubGlobal("fetch", fetchMock);
+		mocks.range.mockResolvedValue({ data: [], error: null });
+
+		await getMemoPage({
+			accessToken: "token",
+			userId: "owner",
+			offset: 0,
+			pageSize: 200,
+		});
+
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(mocks.createClient).toHaveBeenCalled();
+	});
+
+	it("플래그가 켜져 있으면 GET /memos/candidates를 사용자 토큰으로 부른다", async () => {
+		API_SERVER.dataApi.memo = true;
+		const memos = [{ id: 1, title: "a", url: "https://a.com" }];
+		const fetchMock = vi.fn(
+			async () => new Response(JSON.stringify({ data: memos })),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+
+		const result = await getMemoPage({
+			accessToken: "user-token",
+			userId: "owner",
+			offset: 200,
+			pageSize: 100,
+			urlPattern: "%blog.com%",
+		});
+
+		const [url, init] = fetchMock.mock.calls[0] as unknown as [
+			string,
+			RequestInit,
+		];
+		expect(result).toEqual(memos);
+		expect(mocks.createClient).not.toHaveBeenCalled();
+		expect(new URL(url).pathname).toBe("/memos/candidates");
+		expect(Object.fromEntries(new URL(url).searchParams)).toEqual({
+			offset: "200",
+			limit: "100",
+			urlPattern: "%blog.com%",
+		});
+		expect(init.headers).toMatchObject({ Authorization: "Bearer user-token" });
+	});
+
+	it("API 오류는 던져서 상위 fail-open 처리로 넘긴다", async () => {
+		API_SERVER.dataApi.memo = true;
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(
+				async () =>
+					new Response(JSON.stringify({ error: "unauthorized" }), {
+						status: 401,
+					}),
+			),
+		);
+
+		await expect(
+			getMemoPage({
+				accessToken: "token",
+				userId: "owner",
+				offset: 0,
+				pageSize: 200,
+			}),
+		).rejects.toMatchObject({ status: 401, code: "unauthorized" });
 	});
 });

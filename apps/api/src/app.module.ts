@@ -9,6 +9,7 @@ import { SignupModule } from "./signup/signup.module.js";
 import { SlackDeliveryFilter } from "./slack/slack-delivery.filter.js";
 import { WeeklyMemoReportModule } from "./weekly-memo-report/weekly-memo-report.module.js";
 import { WeeklyReportModule } from "./weekly-report/weekly-report.module.js";
+import { WelcomeEmailModule } from "./welcome-email/welcome-email.module.js";
 
 @Module({
 	imports: [
@@ -19,6 +20,7 @@ import { WeeklyReportModule } from "./weekly-report/weekly-report.module.js";
 		WeeklyReportModule,
 		WeeklyMemoReportModule,
 		DailyArticleReminderModule,
+		WelcomeEmailModule,
 	],
 	providers: [
 		// main.ts의 app.useGlobalPipes 대신 여기 등록하면 테스트 모듈(Test.createTestingModule)에도 똑같이 적용된다

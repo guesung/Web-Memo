@@ -104,6 +104,11 @@ pnpm -F @web-memo/api test:e2e   # E2E 테스트 (test/**/*.e2e-spec.ts)
   서버·pg_cron·메일 스캐너가 부르는 경로라 한도에 걸리면 알림·발송이 유실됩니다. **새 서버 호출 전용 경로를 만들면 제외 목록에도 넣습니다.** 한도는 `RATE_LIMIT_USER_PER_MINUTE`·`RATE_LIMIT_IP_PER_MINUTE`(선택)로 바꿉니다.
   IP는 `X-Real-IP`(Caddy가 덮어씀) → `CF-Connecting-IP` → `X-Forwarded-For` 첫 값 → 소켓 순입니다(`src/common/client-ip.ts`). 상태는 메모리(키 2만 개 상한)라 재시작하면 초기화되고 서버를 여러 대로 늘리면 대수만큼 한도가 늘어납니다.
   `POST /feedbacks`의 IP당 분당 5회 제한은 그대로 따로 걸립니다.
+- **클라이언트(anon·authenticated)의 직접 접근 회수 마이그레이션은 `20261222200000`~`20261222230000`이고 운영에는 아직 적용하지 않았습니다**(도메인 플래그별 4개:
+  memo · category_favorite_highlight · setting_notice_feedback_notification_blog · admin). 파일 머리의 **적용 조건**(플래그를 켠 웹 배포, 구버전 확장·앱 사용자 비율, 직전 확인)을 모두 확인한 뒤에만
+  적용합니다 — 구버전 클라이언트는 Supabase에 직접 접근해서 회수하면 깨집니다. 각 파일에 롤백 SQL이 주석으로 있고, 앞선 `*_for_user`·api_server 권한 마이그레이션이 없으면 시작 부분에서 중단합니다.
+  **`memo.memo`·`memo.category`·`memo.highlight`는 아직 회수하지 않았습니다** — e2e(`e2e/tests/lib/cleanup.ts`, `*.real.test.ts`)가 테스트 계정 JWT로 직접 쓰기 때문입니다. e2e를 API 경유로 바꾼 뒤
+  해당 파일의 "[보류]" 블록 주석을 풀어 적용합니다. 새 클라이언트 직접 접근(`.from(`·`.rpc(`)을 추가하지 마세요 — 회수 대상이 늘어납니다.
 - **테스트 파일은 `*.test.ts`가 아니라 `*.spec.ts`입니다.** 루트 Vitest는 `*.test.ts`를 SWC 없이
   돌리는데, 그러면 데코레이터 메타데이터가 없어 DI가 깨집니다. 이 앱의 테스트는 SWC 플러그인을 쓰는
   `apps/api/vitest.config*.ts`로만 돌립니다.

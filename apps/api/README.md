@@ -23,6 +23,12 @@ pnpm -F @web-memo/api test:e2e   # E2E 테스트 (test/**/*.e2e-spec.ts)
 - **환경 변수는 서버가 뜰 때 검증합니다**(`src/config/env.validation.ts`). 필수 값이 빠지면 요청을 받기 전에
   시작이 실패합니다. 로컬 실행에는 `WEBHOOK_SECRET`(32자 이상)·`SLACK_FEEDBACK_WEBHOOK_URL`·`SLACK_SIGNUP_WEBHOOK_URL`·
   `DATABASE_URL`·`UNSUBSCRIBE_SECRET`(32자 이상)이 필요합니다.
+  `RESEND_API_KEY`·`RESURFACE_ENABLED`·`BLOG_DIGEST_ENABLED`는 선택입니다. 키가 없으면 서버는 뜨고
+  메일을 보내는 `POST /jobs/weekly-memo-report`만 503으로 답합니다.
+- **`/jobs/*`는 pg_cron이 부르는 발송 작업입니다**(`x-webhook-secret` 헤더). 주간 리포트·resurface(`weekly-memo-report`)와
+  일일 리마인더(`daily-article-reminder`)를 Edge Function에서 옮겨 왔고, 같은 종류의 작업은 한 번에 하나만 돕니다(겹치면 409).
+  작업이 끊겨도 같은 호출을 다시 하면 발송 기록이 있는 사용자는 건너뜁니다. 로컬 DB 시간대와 무관하게 `api_server` 역할의
+  세션 시간대는 UTC로 고정돼 있어야 합니다(Prisma의 pg 어댑터가 timestamptz를 세션 시간대로 읽으면 시각이 어긋납니다).
 - **테스트 파일은 `*.test.ts`가 아니라 `*.spec.ts`입니다.** 루트 Vitest는 `*.test.ts`를 SWC 없이
   돌리는데, 그러면 데코레이터 메타데이터가 없어 DI가 깨집니다. 이 앱의 테스트는 SWC 플러그인을 쓰는
   `apps/api/vitest.config*.ts`로만 돌립니다.

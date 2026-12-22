@@ -35,6 +35,12 @@
 --   revoke execute on function memo.weekly_resurface_candidates(date, timestamptz, timestamptz) from api_server;
 --   revoke execute on function memo.get_blog_digest_candidates(uuid, text) from api_server;
 --   drop function memo.get_auth_user_emails(uuid[]);
+--   alter role api_server reset timezone;
+
+-- 세션 시간대를 UTC로 고정한다. Prisma의 pg 어댑터는 timestamptz를 세션 시간대로 받은 문자열을 UTC로 잘못 읽고,
+-- 시각 파라미터도 같은 만큼 어긋나게 보낸다(시간대가 KST인 로컬 DB에서 9시간 밀리는 것을 확인). 기간 경계로 메모를
+-- 고르는 주간 리포트가 엉뚱한 주를 읽지 않도록 이 역할의 기본 시간대를 못 박는다.
+alter role api_server set timezone to 'UTC';
 
 -- 메모: 읽기만. 메일 본문·후보 선별에 쓰는 컬럼으로 좁힌다.
 grant select (id, user_id, title, url, memo, created_at, deleted_at, "isWish") on memo.memo to api_server;

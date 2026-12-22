@@ -64,6 +64,24 @@ pnpm -F @web-memo/api test:e2e   # E2E 테스트 (test/**/*.e2e-spec.ts)
   `create_memo_from_highlight`는 `auth.uid()`로 사용자를 정해 `api_server` 접속에서는 쓸 수 없어 사용자를 인자로 받는 짝 함수
   `memo.create_memo_from_highlight_for_user`(SECURITY DEFINER, `api_server`만 실행)를 마이그레이션 `20261222170000`에 더했습니다 — **원본 함수를 고치면 이 함수도 같이 고칩니다.**
   오류 코드는 도메인별로 `invalid_category`·`invalid_favorite`·`invalid_highlight`·`invalid_highlight_memo`(400), `favorite_duplicate`(409), `highlight_not_found`(404)입니다(`src/common/db-errors.ts`).
+- **설정·공지·피드백·알림·블로그 정주행도 같은 방식입니다**(`src/settings`·`src/notices`·`src/feedback`·`src/notifications`·`src/blog-reading`). 클라이언트 `SettingService`·`NoticeService`·
+  `FeedbackService`·앱의 알림 호출(`registerPushToken`·`useNotificationSchedules`)·`blogReadingService`의 호출과 1:1이고 응답은 `{ data }`(원본 supabase-js·RPC의 `data`와 같은 모양)입니다.
+  `GET·PUT /settings`(바꿀 필드만 보내는 upsert), `GET /notices/latest`(**로그인 없는 공개**, 지금 노출 중인 최신 공지 또는 `null`),
+  `POST /feedbacks`(**로그인 선택**), `GET·PUT /notification-settings`(기기 시간대), `PUT·DELETE /push-tokens`(삭제는 `?token=`),
+  `GET·POST /notification-schedules`·`PATCH·DELETE /notification-schedules/:id`,
+  `POST /blog-reading/page`(커서가 객체라 읽기도 POST)·`GET /blog-reading/summary`·`PUT /blog-reading/subscriptions/:blogId`·`POST /blog-reading/sync-requests`.
+  소유자 확인은 역시 **모든 쿼리의 `user_id = 토큰의 사용자`가 유일합니다**.
+  `POST /feedbacks`는 `Authorization` 헤더를 빼면 익명(원본 RLS가 anon에게도 INSERT를 열어 두었음), 보내면 작성자로 기록하며(본문의 `user_id`는 무시)
+  **거절된 토큰은 익명으로 받지 않고 401**입니다 — 익명으로 보낼 때는 헤더 자체를 빼야 합니다(anon key를 Bearer로 보내면 401).
+  남용 방지로 이 엔드포인트에만 IP당 분당 5회 제한(초과 429 `{ error: "rate_limited" }` + `Retry-After`)이 있고, 상태는 메모리라 재시작하면 초기화됩니다.
+  IP는 Caddy가 덮어써 보내는 `X-Real-IP`(`infra/oracle/caddy/Caddyfile`)에서 읽습니다. 저장하면 지금처럼 DB 트리거가 `POST /webhooks/feedback`을 불러 Slack으로 알립니다(트리거는 SECURITY DEFINER).
+  `PUT /push-tokens`는 이미 **다른 사용자**가 등록한 토큰이면 409 `push_token_taken`(원본 RLS가 거절하던 경우, 로그아웃 때 `DELETE /push-tokens`로 지우면 다시 등록됩니다).
+  알림 시각은 같은 시각 409 `schedule_duplicate`·5개 초과 409 `schedule_limit_reached`(DB 트리거의 23505·23514를 옮김)입니다.
+  원본이 데이터를 돌려주지 않던 쓰기는 `{ data: null }`이고, 없거나 남의 알림 시각·푸시 토큰을 바꾸거나 지우면 영향 0행으로 같은 응답을 줍니다(원본 RLS와 같음).
+  블로그 정주행 RPC 4개는 `auth.uid()`에 기대 api_server에서 쓸 수 없어, 본문을 복사하지 않고 **요청 범위의 `request.jwt.claims`에 사용자를 심고 원본을 그대로 부르는**
+  짝 함수 `memo.*_for_user`(SECURITY DEFINER, `api_server`만 실행)를 마이그레이션 `20261222180000`에 더했습니다 — 원본 함수의 **인자를 바꾸면 짝 함수도 같이 고칩니다.**
+  오류는 입력 거절 400 `{ error: "invalid_request", message: "invalid_cursor" | "invalid_blog_id" | "invalid_sort" | "invalid_page_size" }`(`message`가 원본 `reason`),
+  구독 안 한 블로그의 수집 재개 403 `subscription_required`입니다. 도메인별 오류 코드는 `invalid_setting`·`invalid_feedback`·`invalid_notification_setting`·`invalid_push_token`·`invalid_notification_schedule`(400)입니다.
 - **`POST /weekly-report/test-send`는 설정 화면의 "테스트 발송"입니다**(로그인 필요, Edge Function `weekly-memo-report`의 `mode:"test"`를 옮김).
   본문 `{ kind?: "report" | "resurface" }`, 성공 `{ status: "ok", email }`. 호출 제한(60초에 한 번)은 DB의 테스트 발송 기록 기준이라 서버를
   다시 띄워도 이어지고, 같은 사용자의 동시 요청은 메모리에서도 막습니다. `RESEND_API_KEY`가 없으면 503 `mail_not_configured`입니다.

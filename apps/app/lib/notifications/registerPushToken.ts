@@ -1,3 +1,5 @@
+import { API_SERVER } from "@web-memo/shared/constants";
+import { requestApiResult } from "@web-memo/shared/utils/api-server";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
@@ -60,6 +62,15 @@ export async function registerPushToken(): Promise<void> {
 		return;
 	}
 
+	if (API_SERVER.dataApi.notification) {
+		await requestApiResult(supabase, "/push-tokens", {
+			method: "PUT",
+			body: { token, platform: Platform.OS },
+		});
+
+		return;
+	}
+
 	await supabase.from("push_token").upsert(
 		{
 			user_id: userId,
@@ -83,6 +94,15 @@ export async function removePushToken(): Promise<void> {
 			return;
 		}
 
+		if (API_SERVER.dataApi.notification) {
+			await requestApiResult(supabase, "/push-tokens", {
+				method: "DELETE",
+				query: { token },
+			});
+
+			return;
+		}
+
 		await supabase.from("push_token").delete().eq("token", token);
 	} catch {
 		// 삭제 실패가 로그아웃을 막지 않는다
@@ -102,6 +122,24 @@ export async function syncNotificationTimezone(): Promise<void> {
 	}
 
 	const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+	if (API_SERVER.dataApi.notification) {
+		const { data: row, error } = await requestApiResult<{
+			timezone: string;
+		} | null>(supabase, "/notification-settings");
+
+		if (error || row?.timezone === timezone) {
+			return;
+		}
+
+		await requestApiResult(supabase, "/notification-settings", {
+			method: "PUT",
+			body: { timezone },
+		});
+
+		return;
+	}
+
 	const { data: row, error } = await supabase
 		.from("notification_setting")
 		.select("timezone")
